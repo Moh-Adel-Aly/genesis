@@ -136,9 +136,33 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
         from .delivery import create_delivery
         delivery = create_delivery(config, coordinator, token)
 
+    def submit_internal(req: Dict[str, Any]):
+        """Validation + submit for requests built inside the service (device presses)."""
+        errs = structural_errors(req)
+        if not errs and request_validator is not None:
+            errs = list(request_validator(req))
+        if errs:
+            log_event("job_rejected", requestId=req.get("requestId"), reason="invalid_request")
+            return False, "invalid_request: " + "; ".join(str(e) for e in errs[:3])
+        try:
+            job, _ = coordinator.submit(req)
+        except CoordinatorError as exc:
+            return False, exc.code
+        return True, job.view()
+
+    watcher = None
+    if (delivery is not None and config.press_watch
+            and getattr(getattr(delivery, "transport", None), "name", "") == "bridge"):
+        from .press import PressWatcher
+        watcher = PressWatcher(delivery, submit_internal)
+
     @asynccontextmanager
     async def lifespan(_app):
+        if watcher is not None:
+            watcher.start()
         yield
+        if watcher is not None:
+            watcher.stop()
         if delivery is not None:
             delivery.shutdown()
         coordinator.shutdown(wait=False)   # cancel in-flight jobs; late results are discarded
@@ -148,6 +172,7 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
     app.state.coordinator = coordinator
     app.state.config = config
     app.state.delivery = delivery
+    app.state.press_watcher = watcher
     app.state.model_selector = model_selector
 
     @app.middleware("http")
@@ -283,6 +308,36 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
         if view is None:
             return error_response(404, "unknown_delivery", "no delivery for this job")
         return view
+
+    # -- device setup values (song analysis "apply to device") ----------------------------
+    @app.post("/v1/slots/{slot}/settings")
+    async def put_slot_settings(slot: int, request: Request):
+        """Write genre/key/scale/phrase length onto the GENESIS device of bridge slot 1..4,
+        as if turned by hand. Takes effect for the next press (the playing bank is unchanged)."""
+        if delivery is None or getattr(delivery.transport, "name", "") != "bridge":
+            return error_response(409, "bridge_unavailable", "needs --delivery bridge")
+        if not 1 <= slot <= 4:
+            return error_response(400, "invalid_request", "slot must be 1..4")
+        try:
+            body = json.loads((await request.body()).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return error_response(400, "invalid_request", "body is not valid UTF-8 JSON")
+        from .press import encode_settings
+        try:
+            writes = encode_settings(body if isinstance(body, dict) else {})
+        except ValueError as exc:
+            return error_response(422, "invalid_request", str(exc))
+        if not writes:
+            return error_response(400, "invalid_request", "nothing to write")
+        from .delivery import BridgeRefused, TransportError
+        try:
+            delivery.transport.send_params(slot, writes, at_next_bar=False)
+        except BridgeRefused as exc:
+            return error_response(409, "bridge_refused", exc.code)
+        except TransportError:
+            return error_response(503, "bridge_unreachable", "Bitwig / GENESIS Bridge not reachable")
+        log_event("slot_settings_written", slot=slot, writes=len(writes))
+        return envelope("ok", slot=slot, written=[w[0] for w in writes])
 
     # -- model selection (applies to the next job) and per-model metrics ------------------
     def _model_view():

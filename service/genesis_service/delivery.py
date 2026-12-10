@@ -39,6 +39,7 @@ import math
 import socket
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -49,6 +50,9 @@ from .config import ServiceConfig, is_loopback_host
 from .logs import log_event
 
 PPQ = 960
+# Fixed instance ids for bridge slots 1..4 when no --instance-slot mapping is given.
+DEFAULT_SLOT_INSTANCES = {k: str(uuid.uuid5(uuid.NAMESPACE_URL, f"genesis://bridge/slot/{k}"))
+                          for k in range(1, 5)}
 SCHEMA_VERSION = 1
 
 # delivery states (contracts/schemas/delivery_status.v1.json)
@@ -365,6 +369,7 @@ class DeliveryRecord:
     revoke_reason: str = ""
     snapshot_hash: str = ""
     kind: str = ""
+    snapshot: Optional[Dict[str, Any]] = field(default=None, repr=False)
 
     def view(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {"schemaVersion": SCHEMA_VERSION, "jobId": self.job_id,
@@ -411,6 +416,11 @@ class HostDelivery:
         self._verify_timeout = verify_timeout_s
         self._chunk = chunk
         self._slots: Dict[str, int] = {iid: slot for iid, slot in config.instance_slots}
+        if not self._slots and getattr(transport, "name", "") == "bridge":
+            # No explicit mapping: each bridge slot k gets its own fixed instance id, so device
+            # presses (press.py) work without configuration.
+            self._slots = {iid: k for k, iid in DEFAULT_SLOT_INSTANCES.items()}
+        self._commit_listeners: List[Callable[[DeliveryRecord], None]] = []
         if getattr(transport, "name", "") == "midi" and len(self._slots) > 1:
             raise ValueError("M1 (midi) delivery has a single note stream: map exactly one instance")
         self._lock = threading.Lock()
@@ -421,6 +431,17 @@ class HostDelivery:
         self._threads: List[threading.Thread] = []
         self._closed = False
         coordinator.add_listener(self.on_job_event)
+
+    @property
+    def transport(self) -> Any:
+        return self._tx
+
+    def slot_instances(self) -> Dict[int, str]:
+        """bridge slot -> instance id."""
+        return {slot: iid for iid, slot in self._slots.items()}
+
+    def add_commit_listener(self, fn: Callable[[DeliveryRecord], None]) -> None:
+        self._commit_listeners.append(fn)
 
     # -- events from the coordinator / API ------------------------------------------------
     def on_job_event(self, event: str, job_id: str, instance_id: str) -> None:
@@ -524,6 +545,11 @@ class HostDelivery:
                 provider = ""
             model = provider.split(":", 1)[1] if provider.startswith("anthropic:") else (provider or None)
             metrics.record_commit(job_id=rec.job_id, model=model, snap_hash=rec.snapshot_hash, action=rec.kind)
+            for fn in list(self._commit_listeners):
+                try:
+                    fn(rec)
+                except Exception as exc:       # a listener must never break delivery
+                    log_event("commit_listener_failed", logging.WARNING, errorType=type(exc).__name__)
         log_event("delivery_state", jobId=rec.job_id, instanceId=rec.instance_id, slot=rec.slot,
                   deliveryState=state, reason=reason or None, attempt=rec.attempts, gen=rec.gen,
                   transport=rec.transport)
@@ -545,6 +571,7 @@ class HostDelivery:
             raise DeliveryError(ABORTED, "stale_or_canceled")
         kind, snapshot, request = payload
         rec.snapshot_hash, rec.kind = metrics.snapshot_hash(snapshot), kind
+        rec.snapshot = snapshot
         try:
             cells = [int(c) for c in snapshot["pitch"]["bank"]]
         except (KeyError, TypeError, ValueError):

@@ -56,6 +56,7 @@ STATE_SIZE = 256
 STATE_EVENT_TYPE = f"[ {STATE_SIZE} x float ]"
 STATE_ID = "GENESIS_STATE_V1_P{page:02d}"
 NOTE_ABI = "{i32, i32, i32, float, i32, i32, i32, [ 16 x i8 ]}"
+DRAWING_ID = "GENESIS_DRAWING"  # stable project-state key for the panel shader; see build_document
 
 # Audio-rate decimal parameters, in core port order: (port, stable id, title, short, default, percent).
 DECIMALS = (
@@ -250,9 +251,17 @@ def build_document(payload: bytes, profile: dict) -> dict:
         panel.connections(state, [wire(core, 2 + page)])  # saved[page] -> data array (feedback boundary)
 
     shader = (HERE / "panel.sksl").read_text(encoding="utf-8")
-    shader_hash = hashlib.sha256(shader.encode("utf-8")).hexdigest()[:16].upper()
+    # Bitwig saves the drawing's shader text in the project (class 5516: identifier#697 =
+    # this preset_identifier, #16331 = text) and on load restores it by that key, over the
+    # device file's #16316. A key that changes per build (the former GENESIS_DRAWING_{sha256})
+    # makes every project saved with an older build restore an empty text ("missing 'main'
+    # function", blank strip), and the empty text is then re-saved. Keep the key stable.
+    # Saved projects may therefore show the shader they were saved with until GENESIS is
+    # re-inserted. Non-ASCII text is saved in a wide form no other device uses: keep it ASCII.
+    if not shader.isascii():
+        raise ValueError("panel.sksl must be ASCII-only")
     panel.field(drawing, "#16316", shader)
-    panel.field(drawing, "preset_identifier#701", f"GENESIS_DRAWING_{shader_hash}")
+    panel.field(drawing, "preset_identifier#701", DRAWING_ID)
     panel.connections(drawing, [wire(core, 0), wire(core, 1)] + [panel.connection() for _ in range(7)])
     panel.layout(surface, 2, 7, 88, 14)
     bind(surface, "data_model#6220", drawing)

@@ -38,6 +38,8 @@ class FakeBridge:
         self.beat_step = 0.25                    # advanced on every status request
         self.bar_beats = 4.0
         self.revert_edges = {k: 0 for k in range(1, 5)}
+        self.presses = {k: [0, 0, 0] for k in range(1, 5)}   # rhythm, melody, composition edges
+        self.values = {k: {} for k in range(1, 5)}            # device values (normalized)
         self.drop_after_notes: Optional[int] = None   # close the connection after this many N (once)
         self.note_delay = 0.0
         self.on_note_message = None              # callback(slot) after each N
@@ -110,7 +112,9 @@ class FakeBridge:
                             self.beat += self.beat_step
                         slots = [{"slot": k, "track": f"T{k}", "ready": k in self.ready,
                                   "problem": None if k in self.ready else "slot_unbound", "devices": 1,
-                                  "deferred": 0, "revertEdges": self.revert_edges[k], "paramIds": 9}
+                                  "deferred": 0, "revertEdges": self.revert_edges[k], "paramIds": 9,
+                                  **({"presses": list(self.presses[k]), "values": dict(self.values[k])}
+                                     if k in self.ready else {})}
                                  for k in range(1, 5)]
                         st = dict(proto=2, playing=self.playing, beat=self.beat, barBeats=self.bar_beats,
                                   testOps=False, symbols=0, rejected=0, slots=slots)

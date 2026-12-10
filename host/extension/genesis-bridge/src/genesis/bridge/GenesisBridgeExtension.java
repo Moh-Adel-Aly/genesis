@@ -5,8 +5,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -56,9 +58,21 @@ final class GenesisBridgeExtension extends ControllerExtension {
     static final int TRACKS = 64;
     static final int MAX_CONNECTIONS = 4;
     static final long HELLO_TIMEOUT_MS = 3000;
-    /** GENESIS Bank Spike (host-tested). Change in preferences for the production GENESIS device. */
-    static final String DEFAULT_DEVICE_UUID = "a04bdace-5d4a-50ad-adb1-f37deca4904c";
+    /** Production GENESIS device (host/nitro/genesis). Change in preferences to target another build. */
+    static final String DEFAULT_DEVICE_UUID = "834dbe83-ac35-5307-bd60-8201783f1f5f";
     static final String[] REVERT_IDS = {"CONTENTS/action.revert", "CONTENTS/action.revert.press"};
+    /** Generation buttons, in status order: AI Rhythm, New Melody, New Composition (level + click). */
+    static final String[][] PRESS_IDS = {
+        {"CONTENTS/action.ai_rhythm", "CONTENTS/action.ai_rhythm.press"},
+        {"CONTENTS/action.new_melody", "CONTENTS/action.new_melody.press"},
+        {"CONTENTS/action.new_composition", "CONTENTS/action.new_composition.press"},
+    };
+    /** Device values the service needs to build a request for a press (normalized 0..1). */
+    static final String[] VALUE_IDS = {
+        "rhythm.density", "rhythm.rotation", "rhythm.steps", "rhythm.division",
+        "lane.bass.activity", "lane.pad.activity", "lane.counter.activity", "generation.variation",
+        "setup.genre", "setup.key", "setup.scale", "setup.phrase_bars", "setup.pad_voices",
+    };
 
     private final ControllerHost host;
     private Transport transport;
@@ -69,6 +83,9 @@ final class GenesisBridgeExtension extends ControllerExtension {
     private final List<Set<String>> paramIds = new ArrayList<>();
     private final double[][] revertLevel = new double[TRACKS][REVERT_IDS.length];
     private final int[] revertEdges = new int[TRACKS];
+    private final double[][][] pressLevel = new double[TRACKS][PRESS_IDS.length][2];
+    private final int[][] pressEdges = new int[TRACKS][PRESS_IDS.length];
+    private final List<Map<String, Double>> values = new ArrayList<>();
     private final NoteInput[] noteInput = new NoteInput[BridgeProtocol.SLOTS + 1];
     private final SettableStringValue[] slotTrack = new SettableStringValue[BridgeProtocol.SLOTS + 1];
     private final List<List<ParamWrite>> deferred = new ArrayList<>();
@@ -142,6 +159,7 @@ final class GenesisBridgeExtension extends ControllerExtension {
             final int t = i;
             track[i] = (Track) tracks.getItemAt(i); // getTrack(int) is deprecated in 6.1.7
             paramIds.add(new HashSet<>());
+            values.add(new HashMap<>());
             track[i].exists().markInterested();
             track[i].name().markInterested();
             track[i].arm().markInterested();
@@ -220,6 +238,24 @@ final class GenesisBridgeExtension extends ControllerExtension {
                     revertEdges[t]++; // rising edge, same rule as the device (spec §2.2)
                 }
                 revertLevel[t][r] = value;
+            }
+        }
+        for (int a = 0; a < PRESS_IDS.length; a++) {
+            for (int r = 0; r < 2; r++) {
+                if (PRESS_IDS[a][r].equals(id)) {
+                    if (value >= 0.5 && pressLevel[t][a][r] < 0.5) {
+                        pressEdges[t][a]++; // rising edge: one press (spec §2.2)
+                    }
+                    pressLevel[t][a][r] = value;
+                }
+            }
+        }
+        if (id.startsWith("CONTENTS/")) {
+            String key = id.substring("CONTENTS/".length());
+            for (String v : VALUE_IDS) {
+                if (v.equals(key)) {
+                    values.get(t).put(key, value);
+                }
             }
         }
     }
@@ -417,6 +453,15 @@ final class GenesisBridgeExtension extends ControllerExtension {
                     .put("devices", r.devices()).put("deferred", deferred.get(k).size())
                     .put("revertEdges", r.track() >= 0 ? revertEdges[r.track()] : -1)
                     .put("paramIds", r.track() >= 0 ? paramIds.get(r.track()).size() : 0);
+            if (r.track() >= 0) {
+                int[] e = pressEdges[r.track()];
+                j.raw("presses", "[" + e[0] + "," + e[1] + "," + e[2] + "]");
+                BridgeProtocol.Json vals = new BridgeProtocol.Json();
+                for (Map.Entry<String, Double> en : values.get(r.track()).entrySet()) {
+                    vals.put(en.getKey(), en.getValue()); // keys are the fixed VALUE_IDS above
+                }
+                j.raw("values", vals.object());
+            }
             if (k > 1) {
                 slots.append(',');
             }

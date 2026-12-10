@@ -34,7 +34,7 @@ The checklist line *Bitwig Studio 6.1.7* turns green when the version is right.
 
 ## 3. loopMIDI ports
 
-Install **loopMIDI** (Tobias Erichsen). Open it and create five ports with exactly these names:
+Install **loopMIDI** (Tobias Erichsen). Open it and create six ports with exactly these names:
 
 | Port | Used for |
 |---|---|
@@ -43,9 +43,18 @@ Install **loopMIDI** (Tobias Erichsen). Open it and create five ports with exact
 | `GENESIS Pad` | Pad synth |
 | `GENESIS Bass` | Bass synth |
 | `GENESIS Counter` | Counter-melody synth |
+| `GENESIS Bridge In` | MIDI input of the GENESIS Bridge controller (step 8) |
 
 Type the name in the box at the bottom, click **+**. Keep loopMIDI running whenever you
 use GENESIS (the ports exist only while it runs). Tip: tick "Autostart" in its tray menu.
+
+`GENESIS Bridge In` is only for the bridge: Bitwig keeps a controller without a MIDI input
+inactive, and a lane port (Monitor/Melody/Pad/Bass/Counter) as its input would feed
+GENESIS's own output back into the device.
+
+Create or rename loopMIDI ports **while Bitwig is closed**. Changing them while Bitwig runs
+can break its MIDI outputs ("MIDI Output Error ... no driver installed"); restart Bitwig if
+that happens.
 
 If your synths are hardware on a USB MIDI interface, you can send a part straight to that
 interface instead of a loopMIDI port (step 7). The loopMIDI ports are still needed for checks.
@@ -94,7 +103,7 @@ In a new Bitwig project:
    new banks never arrive. Arming the track also works, but arm is **not** restored after
    reopening a project; monitor On is.
 4. **Track input.**
-   - With the GENESIS Bridge (step 8): input = `GENESIS Bridge - GENESIS 1`.
+   - With the GENESIS Bridge (step 8): input = **Bridge** > `Bridge - GENESIS 1`.
    - Without the bridge: input = **No input**.
    - Never leave it on "All ins". Bitwig adds every loopMIDI port as a controller input,
      so "All ins" would feed GENESIS's own output back into it.
@@ -151,11 +160,33 @@ ignores a knob until it passes the current value; buttons must go 0 -> 127. Use
 
 ### GENESIS Bridge (needed for AI banks)
 
-1. **Settings > Controllers > Add controller > GENESIS > Bridge**.
-2. MIDI input: a loopMIDI port that **no** HW Instrument sends to (e.g. `GENESIS Monitor`).
-3. In **Studio I/O** (GENESIS instances), set **Slot 1 track** to the exact name of your
-   GENESIS track (`GENESIS`).
-4. GENESIS track input = `GENESIS Bridge - GENESIS 1` (step 6).
+Once per PC:
+
+1. Close Bitwig and check the loopMIDI port `GENESIS Bridge In` exists (step 3). Start
+   Bitwig through Patchbay.
+2. **Settings > Controllers > Add controller > GENESIS > Bridge**. Set its **MIDI input**
+   to `GENESIS Bridge In`. Never use a lane port (`GENESIS Monitor`/`Melody`/`Pad`/`Bass`/
+   `Counter`): that feeds GENESIS's output back into it. With no input ("None") the
+   controller stays inactive.
+3. In the controller's preferences set **GENESIS device UUID** to
+   `834dbe83-ac35-5307-bd60-8201783f1f5f`, then restart the extension (or restart
+   Bitwig) so the setting takes effect.
+4. Leave **Enable test operations (transport, arm, monitor) - UNSAFE** **off**.
+
+Per project (save it in your template):
+
+5. Open the **GENESIS Bridge** panel (its icon in Bitwig's title bar) and set
+   **Slot 1 track** to the exact name of the track holding GENESIS (`GENESIS`).
+6. On that track set the input to **Bridge** > `Bridge - GENESIS 1` and monitoring **On**
+   (step 6).
+
+The AI service (step 10) must run as your normal Windows user, not inside a sandbox or
+as another account: the bridge reads the token from your real
+`%LOCALAPPDATA%\GENESIS\service.token`. Otherwise the bridge refuses with
+`bridge_refused:service_token_unavailable`.
+
+If you add, remove or rename loopMIDI ports while Bitwig runs, MIDI outputs can fail with
+"no driver installed": restart Bitwig.
 
 ## 9. Firewall (part of Install)
 

@@ -93,7 +93,9 @@ class ServiceProcess:
         self.logs.mkdir(parents=True, exist_ok=True)
         self.stop_file.unlink(missing_ok=True)
         args = ["--run-service", "--parent-pid", str(os.getpid()), "--stop-file", str(self.stop_file),
-                "--log-file", str(self.logs / "service.log"), "--", "--provider", provider]
+                "--log-file", str(self.logs / "service.log"), "--", "--provider", provider,
+                # Deliver banks to Bitwig through the GENESIS Bridge; device button presses start jobs.
+                "--delivery", "bridge"]
         if model and provider == "anthropic":
             args += ["--model", model]
         if env_file is not None and env_file.exists():

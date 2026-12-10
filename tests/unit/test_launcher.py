@@ -20,7 +20,9 @@ sys.path.insert(0, str(REPO / "packaging" / "launcher"))
 from genesis_launcher import core, firewall, models, service_api  # noqa: E402
 import stage_bundle  # noqa: E402
 
-PORTS = ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter"]
+# Four lane ports + Monitor + the GENESIS Bridge controller's own MIDI input (a lane port as
+# bridge input would feed GENESIS's output back into it; without an input the controller stays inactive).
+PORTS = ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter", "GENESIS Bridge In"]
 
 
 def sha(p: Path) -> str:
@@ -101,6 +103,20 @@ def test_status_checks_report_problems(fake):
     assert "GENESIS Pad" not in c["loopmidi"].detail
     assert c["api_key"].status == "INFO" and c["bitwig_running"].detail == "BitwigStudioApp.exe"
     assert c["firewall"].status == "WARN"
+
+
+def test_manifest_lists_all_six_loopmidi_ports(fake):
+    assert fake.bundle.manifest["host"]["loopMidi"]["ports"] == PORTS
+    m = json.loads((REPO / "packaging" / "manifest.json").read_text(encoding="utf-8-sig"))
+    assert m["host"]["loopMidi"]["ports"] == PORTS
+
+
+def test_missing_bridge_input_port_is_reported(fake):
+    lanes = [p for p in PORTS if p != "GENESIS Bridge In"]
+    c = checks(fake, midi_names=lambda: ([p + f" {i}" for i, p in enumerate(lanes)], "MIDI"))
+    assert c["loopmidi"].status == "WARN" and c["loopmidi"].detail.startswith("missing: GENESIS Bridge In")
+    c = checks(fake)
+    assert c["loopmidi"].status == "OK" and "all 6 present" in c["loopmidi"].detail
 
 
 def test_patchbay_missing_and_midi_unavailable(fake, monkeypatch):

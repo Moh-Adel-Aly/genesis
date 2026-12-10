@@ -31,7 +31,7 @@
     "loopMidi": {
       "registryKey": "HKCU:\\Software\\Tobias Erichsen\\loopMIDI\\Ports",
       "process": "loopMIDI",
-      "ports": ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter"]
+      "ports": ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter", "GENESIS Bridge In"]
     },
     "python": {
       "venv": "{RepoRoot}\\.venv",

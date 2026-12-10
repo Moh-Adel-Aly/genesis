@@ -80,6 +80,7 @@ class ServiceConfig:
     midi_out_port: str = ""                    # M1: loopMIDI port the bridge/track reads
     midi_monitor_port: str = ""                # optional: device ch16 status (accept/reject/swap)
     instance_slots: Tuple[Tuple[str, int], ...] = ()   # (instanceId, bridge slot 1..4)
+    press_watch: bool = True        # bridge: turn device button presses into jobs (press.py)
     delivery_timing: str = "reveal_bar"        # "reveal_bar" | "immediate"
     midi_params_policy: str = "refuse"         # M1 cannot write parameters: "refuse" | "skip"
     delivery_max_wait_s: float = 120.0         # give up waiting for the reveal window / device

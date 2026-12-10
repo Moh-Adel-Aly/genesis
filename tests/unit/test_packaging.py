@@ -193,6 +193,15 @@ def test_verify_reports_api_key_source_without_value(env):
     assert "Installed: GENESIS " in r.stdout and r.returncode == 1  # required device not installed
 
 
+def test_manifest_and_verify_cover_six_loopmidi_ports(env):
+    # 4 lanes + Monitor + the bridge controller's own input (never a lane port: feedback).
+    want = ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter", "GENESIS Bridge In"]
+    assert json.loads((PKG / "manifest.json").read_text(encoding="utf-8"))["host"]["loopMidi"]["ports"] == want
+    r = ps("verify.ps1", *env["common"], *env["paths"])  # fake registry key: every port missing
+    line = next(ln for ln in r.stdout.splitlines() if "missing in loopMIDI" in ln)
+    assert "GENESIS Counter, GENESIS Bridge In" in line, r.stdout
+
+
 def test_firewall_prints_only_by_default(env):
     r = ps("firewall.ps1", "-Manifest", str(env["manifest"]))
     assert r.returncode == 0, r.stdout + r.stderr

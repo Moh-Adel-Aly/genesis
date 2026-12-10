@@ -1,5 +1,5 @@
 // GENESIS device panel backdrop. Original GENESIS shader.
-// Blind UI (spec §2, T17): it only receives the ACTIVE master step strip and request status,
+// Blind UI (spec section 2, T17): it only receives the ACTIVE master step strip and request status,
 // never staged pitches, patterns or values.
 // audioLow    = ui_state: current master step (-1 stopped), active steps,
 //               status (0 idle, 1 queued/armed/ready, 2 working, 4 error), target bar (1-based, 0 none)

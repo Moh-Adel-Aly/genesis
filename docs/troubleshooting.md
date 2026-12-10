@@ -37,15 +37,15 @@ Real-host facts behind these tips: [host-matrix.md §6](host-matrix.md).
 ## New AI banks never arrive / nothing changes on New
 
 - **Track monitor mode must be ON** on the GENESIS track (or the track armed). With monitor off and the track disarmed, nothing reaches the device, not even while playing. Arm is **not restored** when a project is reopened; monitor **On** is saved with the project. Prefer monitor On.
-- Track input = `GENESIS Bridge - GENESIS 1` (bridge) and the bridge's **Slot 1 track** = the exact track name.
+- Track input = **Bridge** > `Bridge - GENESIS 1` and the bridge's **Slot 1 track** (GENESIS Bridge panel, title-bar icon) = the exact track name.
 - AI service running (GENESIS.exe status line), and a key present (or Offline chosen on purpose).
 - Changes always land on the **next bar line** (or later if the idea is still being prepared). That is by design.
 - With the transport stopped, a new bank is accepted and starts on the first bar after you press play.
 
 ## Doubled notes, hanging notes, notes from nowhere (feedback)
 
-- Bitwig adds **every loopMIDI port as a controller input** automatically. A track input on **All ins** then hears GENESIS's own output. Set the GENESIS track input to `GENESIS Bridge - GENESIS 1` or **No input**, and every other unused track input to **No input**.
-- The bridge's MIDI input port must be one that **no HW Instrument sends to**.
+- Bitwig adds **every loopMIDI port as a controller input** automatically. A track input on **All ins** then hears GENESIS's own output. Set the GENESIS track input to **Bridge** > `Bridge - GENESIS 1` or **No input**, and every other unused track input to **No input**.
+- The bridge's MIDI input must be the loopMIDI port `GENESIS Bridge In`, never a lane port (`GENESIS Monitor`/`Melody`/`Pad`/`Bass`/`Counter`): those carry GENESIS's output and would feed it back.
 - Synths that echo MIDI (MIDI thru / soft thru) on the same interface: switch the echo off.
 - The drum machine keeps its own track; don't route GENESIS to its port.
 - If a note hangs: press stop (GENESIS releases all its notes on stop and on jumps). Developers: `tests\host\note_audit.py capture.jsonl` lists hanging, orphan and duplicate notes.
@@ -64,6 +64,9 @@ Real-host facts behind these tips: [host-matrix.md §6](host-matrix.md).
 - Port **58017** is opened by Bitwig on all network connections and cannot be restricted to this PC. GENESIS.exe adds the block rule during Install / Update; if the checklist says *Skipped*, click **Add firewall rule** and answer **Yes** on the Windows prompt. GENESIS on the same PC keeps working (Windows Firewall does not filter loopback).
 - *Could not start the firewall step* / rule not created: your account may not be allowed to approve admin prompts (work PC). Ask an administrator to run `packaging\firewall.ps1 -Apply` in an administrator PowerShell, or to add the rule `GENESIS - block inbound TCP 58017` (inbound, block, TCP 58017, all profiles).
 - The bridge only accepts a connection that first proves it knows the token in `%LOCALAPPDATA%\GENESIS\service.token`.
+- **Bridge controller inactive, or its MIDI input shows "None":** Bitwig keeps a controller without a MIDI input inactive. Create the loopMIDI port `GENESIS Bridge In` (close Bitwig first), then in Settings > Controllers set the GENESIS Bridge input to it. Not a lane port (feedback). Also check its **GENESIS device UUID** preference is `834dbe83-ac35-5307-bd60-8201783f1f5f` and restart the extension after changing it.
+- **`bridge_refused:service_token_unavailable`:** the bridge found no token in your real `%LOCALAPPDATA%\GENESIS\service.token`. Start the AI service from GENESIS.exe as your normal Windows user (not in a sandbox, container or as another account, which write the token somewhere else), and keep it running.
+- **"MIDI Output Error ... no driver installed"** in Bitwig: loopMIDI ports were added, removed or renamed while Bitwig was running. Restart Bitwig (through Patchbay). Change loopMIDI ports only while Bitwig is closed.
 - Two bridge extensions (old `GENESIS Bank Bridge` test build and `GENESIS Bridge`) both use port 58017. Keep only the one you use in Settings > Controllers.
 - Bridge not listed in Settings > Controllers: the `.bwextension` must be in `Documents\Bitwig Studio\Extensions` (your real Documents folder; with OneDrive it can be `OneDrive\Documents`). Bitwig reloads changed extensions on its own.
 

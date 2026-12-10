@@ -77,8 +77,8 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
 
 * Four slots. Slot *k* = note input **"GENESIS k"** (created with
   `includeInAllInputs(false)`, so "All Ins" tracks never see bank symbols) +
-  the per-project setting **"Slot k track"** (Bitwig: Studio I/O → GENESIS
-  Bridge, `DocumentState`, saved with the project).
+  the per-project setting **"Slot k track"** (Bitwig: GENESIS Bridge panel,
+  its icon in the title bar; `DocumentState`, saved with the project).
 * A slot is *ready* only if exactly one track (flat track bank, 64 tracks) has
   that name, the name is bound to no other slot, and exactly one device on it
   matches the GENESIS device UUID (`createBitwigDeviceMatcher`; preference
@@ -90,8 +90,13 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
   configuration (`--instance-slot <uuid>=<k>`); an unmapped instance is never
   delivered (`unknown_instance`), and delivery views are visible to the owning
   instance only.
+* Controller MIDI input: the loopMIDI port **"GENESIS Bridge In"** (host-proven:
+  with no input the controller stays inactive; a lane port such as GENESIS
+  Monitor/Melody/Pad/Bass/Counter would feed GENESIS's output back into it).
+  Preference "GENESIS device UUID" = `834dbe83-ac35-5307-bd60-8201783f1f5f`;
+  "Enable test operations … UNSAFE" off. User steps: [setup.md §8](setup.md).
 * Setup per instance: name the track, set "Slot k track" to that name, set the
-  track's input to "GENESIS Bridge – GENESIS k" and monitoring **On**.
+  track's input to Bridge → "Bridge – GENESIS k" and monitoring **On**.
 * Limit: the API cannot read a track's input routing, so the bridge cannot
   verify that the track using input *k* is the one named in slot *k*. A
   mis-wired input would feed the bank to the wrong device while parameters go
@@ -106,6 +111,9 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
   SHA-256 of both, then `MessageDigest.isEqual` (constant time, length-
   independent). Nothing but a valid hello is accepted on a new session; any
   other first message closes it.
+  The bridge reads the Bitwig user's real `%LOCALAPPDATA%`, so the companion
+  service must run as that normal user, not in a sandbox or as another account
+  (host-proven: otherwise `bridge_refused:service_token_unavailable`).
 * **Brute force / abuse.** After a failed hello all hellos are refused for 2 s;
   after 5 failures for 60 s. Unauthenticated sessions are closed after 3 s. At
   most 4 concurrent sessions. Per-session token bucket 100 messages, refill
@@ -175,6 +183,27 @@ connection to Bitwig), `--bridge-port 58017`, `--instance-slot UUID=K`
 HTTP (loopback, bearer token, as §6.3): `GET /v1/jobs/{id}/delivery?instanceId=`
 → `delivery_status.v1`; `DELETE /v1/jobs/{id}` additionally revokes the
 delivery (the job view stays `ready`); `GET /v1/health` has a `delivery` block.
+
+`POST /v1/slots/{k}/settings` with `{genre?, root?, scale?, phraseBars?}` (device names)
+writes those setup parameters onto the device of slot k (immediate `P`). GENESIS.exe's
+Song tab uses it to apply a song analysis.
+
+### 6.1 Device buttons → jobs (press watcher)
+
+With `--delivery bridge` (GENESIS.exe always starts the service this way) the service
+polls `Q` every 150 ms. For each ready slot the extension reports
+`"presses":[rhythm, melody, composition]`: counts of rising edges (≥ 0.5) of the
+device's `action.*.press` triggers. It also reports `"values"`, which holds the device's
+knob/setup values (ids without `CONTENTS/`). On a new count the service builds a job
+from those values, as `service/genesis_service/press.py` does: `build_request`. It
+submits the job like `/v1/jobs` and delivers the result at the next phrase. Composition
+wins over melody, which wins over rhythm. Melody and Rhythm presses that would change
+key, scale or phrase are ignored; press NEW COMP for those. Revert edges swap back to
+the previous bank.
+The service keeps each slot's active/previous bank in `%LOCALAPPDATA%\GENESIS\instances\`.
+Without `--instance-slot`, slot k uses the fixed instance id
+`uuid5(URL, "genesis://bridge/slot/k")`. The extension's default device UUID is the
+production GENESIS (`834dbe83-…`). Turn it off with `ServiceConfig.press_watch=False`.
 
 ## 7. Verified offline
 
