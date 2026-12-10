@@ -11,6 +11,14 @@ Builder licence: polarity's builder is used as a local external tool under the
 file is copied into this repository. Our glue imports the builder's modules
 when it runs inside that working copy.
 
+## GENESIS device (M2)
+
+The real device lives in `genesis/` and is built with `.\host\nitro\build-genesis.ps1`. By
+default it writes to the scratch `genesis-device-out` folder; `C:\BML-devices` is written only
+with `-Install`. Parameters, protocol v2, persistence, tests and the real-host checklist are in
+[docs/device.md](../../docs/device.md). The device is offline-verified only and has not been
+host-tested.
+
 ## Files (all GENESIS-authored)
 
 | Path | Purpose |

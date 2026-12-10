@@ -1,0 +1,622 @@
+// GENESIS Grid: deterministic GENESIS signals for Note Grid / Poly Grid.
+// Original GENESIS source. Target: Bitwig Studio 6.1.7, Windows x64. Revision 1.
+//
+// One Grid module, one core, one output jack (the shape upstream's Grid
+// module gate accepts: scripts/modulator_preflight.py grid_module_findings).
+// The core evaluates the deterministic engine, a Nitro port of the
+// core/genesis_core reference for the starter snapshot
+// (core/genesis_core/starter.py, seed 1, C natural minor, four bars):
+//   * bank (spec 4.1): PCG32 pitch stream 1 and octave stream 2, 1,536 cells
+//     of 10 ticks, degree weights 0.85/0.25/0.60/0.35/0.75/0.30/0.40,
+//     octave-up 0.33, anchor MIDI 60;
+//   * master Euclid (spec 4.2): 16 steps of 240 ticks, rotation 0,
+//     pulses = floor(density * 16 + 0.5); 0 pulses stops every lane;
+//   * derived gates (spec 4.3): melody M; bass (M&Q8)|(Q16&W);
+//     pad (Q4|Q8)&W; counter (Q8|(Q16&!Q8))&W&!M in bar 2 of 4; windows
+//     480 ticks; thinning by splitmix64 unit_hash(seed, 3, lane, tick)
+//     against activity x chance (1.0 / 0.65 x {1, 0.5} / 0.35 /
+//     0.25 x {1, 0.5});
+//   * durations, velocities and pitch rules as core/genesis_core/render.py
+//     and pitch.py (melody follows the bank; bass root/fifth bias 0.5 on
+//     quarters with the low-register-second guard against the sounding pad;
+//     mono pad closest to the previous pad; counter +7/+12 transforms with
+//     the scale guard and the 12-semitone leap rule).
+//
+// Clock: no transport atom (no upstream Grid module has one and the gate
+// does not allow it). The phrase position comes from the Phase jack: a
+// 0..1 ramp over the four-bar phrase (15,360 ticks at 960 PPQ), e.g. Bitwig's
+// Grid Transport module set to a four-bar cycle. Play (default 1 when
+// unpatched; patch Grid "Transport Playing") >= 0.5 means playing. An
+// unpatched Phase (-16777216) means stopped.
+//
+// Selection (decimal controls, rounded): Lane 0 master, 1 melody, 2 pad,
+// 3 bass, 4 counter (= MIDI channel order 1..4 of the Note FX device);
+// Signal 0 pitch, 1 gate, 2 velocity (master: 2 = phrase phase).
+//   master pitch = shared bank pitch at the current tick (changes every 10
+//                  ticks, also while the gate is high)
+//   master gate  = 1 from each master onset for 0.7 x division, clipped to
+//                  the next master onset
+//   lane pitch / velocity = those of the latest lane onset, held behind the
+//                  gate (spec 4.3: gate 0 means no note on, not no pitch)
+//   velocity     = MIDI velocity / 127
+// Pitch uses Bitwig's Grid pitch scale (MIDI - 60) / 120: C-2 (0) = -0.5,
+// G8 (127) = +0.558 (Bitwig user guide, Note Out module). The output is
+// written to both channels of the stereo jack.
+//
+// Gate rules
+//   * A gate rises only when the phase crosses an onset, or starts/jumps to
+//     within half a tick after one. Starting or jumping into the middle of a
+//     note leaves the gate low until the next onset (no late note-on).
+//   * A pitch change inside a held gate never touches the gate.
+//   * A new onset while the previous gate of the same lane is still high
+//     (a gate clipped to the next onset) forces the gate low for exactly one
+//     Grid frame so the new note is a visible retrigger.
+//   * Play low or Phase unpatched drops the gate in the same Grid frame.
+//   * Phase wrap: a step from > 0.99 to < 0.01 is the phrase loop; any other
+//     backward step or a forward step > 0.01 (154 ticks in one Grid frame)
+//     is a jump.
+//
+// Port contract (order is checked by build.py):
+//   inputs : phase, play (Grid jacks f32<2>[4]); lane, signal, density
+//            (decimal controls)
+//   output : out (Grid jack f32<2>[4])
+
+component genesis_grid
+{
+   audio_inport f32<2>[4] phase = -16777216.0;
+   audio_inport f32<2>[4] play = 1.0;
+   audio_inport f32 lane = 1.0;
+   audio_inport f32 signal = 0.0;
+   audio_inport f32 density = 0.4375;
+
+   audio_outport f32<2>[4] out;
+
+   const i32 PHRASE = 15360;
+   const i32 SLOTS = 384;
+   const i32 CELLS = 1536;
+   const i32 LANES = 5;
+   const i32 SEED = 1;
+   const i32 READY = 1196312396;
+
+   // Lane tables, index lane * SLOTS + tick / 40. Lane 0 = master.
+   i32 runtime_magic = 0;
+   i32 built_pulses = -1;
+   i32[1536] bank;
+   i32[1920] onset_duration;   // 0 = no onset in this slot
+   i32[1920] onset_pitch;
+   i32[1920] onset_velocity;
+   i32[1920] latest_onset;     // tick of the latest onset at or before the slot, circular (may be < 0), or -100000
+   i32[64] master_ticks;
+   i32[384] previous_distance;
+   i32 master_count = 0;
+
+   // PCG32 streams 1 (pitch) and 2 (octave), as signed 64-bit integers.
+   i64 pcg_state0 = 0;
+   i64 pcg_state1 = 0;
+   i64 pcg_inc0 = 1;
+   i64 pcg_inc1 = 1;
+
+   // Runtime.
+   bool started = false;
+   f64 last_phase = 0.0;
+   f64 wraps = 0.0;
+   f64 last_tick = 0.0;
+   i64 armed_onset = -1;
+   i64 current_onset = -1;
+   bool gate_was_high = false;
+
+   // ---- 64-bit helpers (Nitro shifts are arithmetic: mask for logical) ----
+   i64 k64(i32 a, i32 b, i32 c, i32 d)
+   {
+      i64 s16 = 16;
+      return (((((cast(a, i64) << s16) | cast(b, i64)) << s16) | cast(c, i64)) << s16) | cast(d, i64);
+   }
+
+   i64 lsr(i64 x, i32 k)
+   {
+      i64 one = 1;
+      return (x >> cast(k, i64)) & ((one << cast(64 - k, i64)) - one);
+   }
+
+   i64 low32(i64 x)
+   {
+      i64 one = 1;
+      i64 n32 = 32;
+      return x & ((one << n32) - one);
+   }
+
+   i64 splitmix(i64 x)
+   {
+      i64 z = x + k64(0x9E37, 0x79B9, 0x7F4A, 0x7C15);
+      z = (z ^ lsr(z, 30)) * k64(0xBF58, 0x476D, 0x1CE4, 0xE5B9);
+      z = (z ^ lsr(z, 27)) * k64(0x94D0, 0x49BB, 0x1331, 0x11EB);
+      return z ^ lsr(z, 31);
+   }
+
+   // unit_hash(seed, stream, lane, tick[, extra]) of core/genesis_core/prng.py.
+   f64 unit_hash(i32 stream, i32 lane_index, i32 tick, i32 extra, bool has_extra)
+   {
+      i64 h = splitmix(cast(SEED, i64));
+      h = splitmix(h ^ cast(stream, i64));
+      h = splitmix(h ^ cast(lane_index, i64));
+      h = splitmix(h ^ cast(tick, i64));
+      if (has_extra)
+         h = splitmix(h ^ cast(extra, i64));
+      return cast(lsr(h, 32), f64) / 4294967296.0;
+   }
+
+   // Stream slot 0 = pitch, 1 = octave (scalars: no runtime array to initialise).
+   i64 get_state(i32 s) { return s == 0 ? pcg_state0 : pcg_state1; }
+   i64 get_inc(i32 s) { return s == 0 ? pcg_inc0 : pcg_inc1; }
+
+   void set_state(i32 s, i64 x)
+   {
+      if (s == 0) pcg_state0 = x; else pcg_state1 = x;
+   }
+
+   void pcg_step(i32 s)
+   {
+      set_state(s, get_state(s) * k64(0x5851, 0xF42D, 0x4C95, 0x7F2D) + get_inc(s));
+   }
+
+   void pcg_seed(i32 s, i32 stream)
+   {
+      i64 one = 1;
+      i64 inc = (cast(stream, i64) << one) | one;
+      if (s == 0) pcg_inc0 = inc; else pcg_inc1 = inc;
+      set_state(s, 0);
+      pcg_step(s);
+      set_state(s, get_state(s) + cast(SEED, i64));
+      pcg_step(s);
+   }
+
+   f64 pcg_float(i32 s)
+   {
+      i64 old = get_state(s);
+      pcg_step(s);
+      i64 xs = low32(lsr(lsr(old, 18) ^ old, 27));
+      i32 rot = cast(lsr(old, 59), i32);
+      i64 value = low32(lsr(xs, rot) | (xs << cast((32 - rot) & 31, i64)));
+      return cast(value, f64) / 4294967296.0;
+   }
+
+   // ---- scale (C natural minor, root 0) ----
+   i32 scale_step(i32 i)
+   {
+      if (i == 0) return 0;
+      if (i == 1) return 2;
+      if (i == 2) return 3;
+      if (i == 3) return 5;
+      if (i == 4) return 7;
+      if (i == 5) return 8;
+      return 10;
+   }
+
+   f64 degree_weight(i32 i)
+   {
+      if (i == 0) return cast(85, f64) / 100.0;
+      if (i == 1) return cast(25, f64) / 100.0;
+      if (i == 2) return cast(60, f64) / 100.0;
+      if (i == 3) return cast(35, f64) / 100.0;
+      if (i == 4) return cast(75, f64) / 100.0;
+      if (i == 5) return cast(30, f64) / 100.0;
+      return cast(40, f64) / 100.0;
+   }
+
+   bool legal_pc(i32 p)
+   {
+      return ((1453 >> (p % 12)) & 1) == 1;
+   }
+
+   void build_bank()
+   {
+      pcg_seed(0, 1);
+      pcg_seed(1, 2);
+      i32 held = 60;
+      i32 cursor = 0;
+      for (i32 c = 0; c < CELLS; c++)
+      {
+         i32 i = cursor;
+         cursor = (cursor + 1) % 7;
+         f64 u = pcg_float(0);
+         bool up = pcg_float(1) < cast(33, f64) / 100.0;
+         if (u < degree_weight(i))
+            held = 60 + scale_step(i) + (up ? 12 : 0);
+         bank[c] = held;
+      }
+   }
+
+   // ---- pitch helpers (core/genesis_core/pitch.py) ----
+   i32 fold(i32 p, i32 lo, i32 hi)
+   {
+      for (i32 n = 0; n < 11; n++)
+      {
+         if (p > hi)
+            p = p - 12;
+         else if (p < lo)
+            p = p + 12;
+      }
+      return p;
+   }
+
+   // Nearest legal pitch in [lo, hi], ties to the lower one; -1 = none.
+   i32 nearest_in_range(i32 p, i32 lo, i32 hi)
+   {
+      for (i32 d = 0; d < 256; d++)
+      {
+         i32 below = p - d;
+         if (below >= lo && below <= hi && legal_pc(below))
+            return below;
+         i32 above = p + d;
+         if (above >= lo && above <= hi && legal_pc(above))
+            return above;
+      }
+      return -1;
+   }
+
+   i32 map_to_lane(i32 p, i32 lo, i32 hi)
+   {
+      return nearest_in_range(fold(p, lo, hi), lo, hi);
+   }
+
+   i32 low_seconds(i32 a, i32 b)
+   {
+      i32 d = a > b ? a - b : b - a;
+      i32 low = a < b ? a : b;
+      return (d >= 1 && d <= 2 && low < 60) ? 1 : 0;
+   }
+
+   i32 circular(i32 a, i32 b)
+   {
+      i32 d1 = ((a - b) % 12 + 12) % 12;
+      i32 d2 = ((b - a) % 12 + 12) % 12;
+      return d1 < d2 ? d1 : d2;
+   }
+
+   bool lane_candidate(i32 l, i32 t, bool m)
+   {
+      bool q4 = t % 960 == 0;
+      bool q8 = t % 480 == 0;
+      bool q16 = t % 240 == 0;
+      bool w = master_count > 0 && previous_distance[t / 40] >= 0 && previous_distance[t / 40] < 480;
+      if (l == 1)
+         return m;
+      if (l == 3)
+         return (m && q8) || (q16 && w);
+      if (l == 2)
+         return (q4 || q8) && w;
+      // counter: bar 2 of each four-bar group only (suggested bar mask)
+      return (q8 || (q16 && !q8)) && w && !m && (t / 3840) % 4 == 1;
+   }
+
+   f64 lane_threshold(i32 l, i32 t)
+   {
+      bool q8 = t % 480 == 0;
+      if (l == 1) return 1.0;
+      if (l == 3) return q8 ? cast(65, f64) / 100.0 : cast(65, f64) / 100.0 * 0.5;
+      if (l == 2) return cast(35, f64) / 100.0;
+      return q8 ? cast(25, f64) / 100.0 : cast(25, f64) / 100.0 * 0.5;
+   }
+
+   i32 lane_hash_index(i32 l)
+   {
+      return l - 1; // melody 0, pad 1, bass 2, counter 3
+   }
+
+   void build_tables(i32 pulses)
+   {
+      // Master onsets.
+      master_count = 0;
+      for (i32 st = 0; st < 64; st++)
+      {
+         i32 t = st * 240;
+         i32 step = st % 16;
+         if (pulses > 0 && (step * pulses) % 16 < pulses)
+         {
+            master_ticks[master_count] = t;
+            master_count = master_count + 1;
+         }
+      }
+      // Circular distance to the latest master onset at each lattice tick.
+      i32 last = master_count > 0 ? master_ticks[master_count - 1] - PHRASE : 0;
+      i32 j = 0;
+      for (i32 s = 0; s < SLOTS; s++)
+      {
+         i32 t = s * 40;
+         while (j < master_count && master_ticks[j] <= t)
+         {
+            last = master_ticks[j];
+            j = j + 1;
+         }
+         previous_distance[s] = master_count > 0 ? t - last : -1;
+      }
+      // Onset flags (duration 1 marks an onset before durations are known).
+      for (i32 i = 0; i < LANES * SLOTS; i++)
+      {
+         onset_duration[i] = 0;
+         onset_pitch[i] = 60;
+         onset_velocity[i] = 0;
+         latest_onset[i] = -100000;
+      }
+      for (i32 s = 0; s < SLOTS; s++)
+      {
+         i32 t = s * 40;
+         bool m = master_count > 0 && t % 240 == 0 && previous_distance[s] == 0;
+         if (m)
+            onset_duration[s] = 1;
+         if (master_count > 0)
+         {
+            for (i32 l = 1; l < LANES; l++)
+            {
+               if (lane_candidate(l, t, m)
+                  && unit_hash(3, lane_hash_index(l), t, 0, false) < lane_threshold(l, t))
+                  onset_duration[l * SLOTS + s] = 1;
+            }
+         }
+      }
+      // Durations, velocities, latest-onset index.
+      for (i32 l = 0; l < LANES; l++)
+      {
+         i32 base = 168;
+         if (l == 3) base = 312;
+         if (l == 2) base = 864;
+         if (l == 4) base = 144;
+         i32 first = -1;
+         i32 latest = -100000;
+         for (i32 s = 0; s < SLOTS; s++)
+         {
+            if (onset_duration[l * SLOTS + s] != 0)
+            {
+               i32 t = s * 40;
+               if (first < 0) first = s;
+               i32 next = PHRASE;
+               for (i32 k = s + 1; k < SLOTS; k++)
+               {
+                  if (onset_duration[l * SLOTS + k] != 0)
+                  {
+                     next = k * 40;
+                     break;
+                  }
+               }
+               i32 rest = PHRASE;
+               if (l == 4)
+                  rest = (t / 3840 + 1) * 3840; // the next bar is outside the counter bar mask
+               i32 d = base;
+               if (next - t < d) d = next - t;
+               if (PHRASE - t < d) d = PHRASE - t;
+               if (rest - t < d) d = rest - t;
+               if (d < 10) d = 10;
+               onset_duration[l * SLOTS + s] = d;
+               bool accent = t % 960 == 0 || (l > 1 && previous_distance[s] == 0 && t % 240 == 0);
+               i32 v = 100;
+               if (l == 0 || l == 1) v = accent ? 112 : 100;
+               if (l == 3) v = accent ? 115 : 100;
+               if (l == 2) v = accent ? 90 : 80;
+               if (l == 4) v = accent ? 105 : 90;
+               onset_velocity[l * SLOTS + s] = v;
+               latest = t;
+            }
+            latest_onset[l * SLOTS + s] = latest;
+         }
+         // Circular: slots before the first onset refer to the last onset of the previous loop.
+         if (first >= 0)
+         {
+            for (i32 s = 0; s < first; s++)
+               latest_onset[l * SLOTS + s] = latest - PHRASE;
+         }
+      }
+      // Pitches, chronological; ties in Melody, Bass, Pad, Counter order.
+      i32 prev_bass = -1;
+      i32 prev_pad = -1;
+      i32 prev_counter = -1;
+      i32 bass_start = 0;
+      i32 bass_end = 0;
+      i32 pad_start = 0;
+      i32 pad_end = 0;
+      for (i32 s = 0; s < SLOTS; s++)
+      {
+         i32 t = s * 40;
+         i32 sampled = bank[t / 10];
+         if (onset_duration[s] != 0)
+            onset_pitch[s] = sampled;
+         if (onset_duration[1 * SLOTS + s] != 0)
+         {
+            i32 p = map_to_lane(sampled, 60, 83);
+            onset_pitch[1 * SLOTS + s] = p;
+            if (p < 0) onset_duration[1 * SLOTS + s] = -1; // suppressed (no legal pitch)
+         }
+         if (onset_duration[3 * SLOTS + s] != 0)
+         {
+            i32 pc = sampled % 12;
+            if (t % 960 == 0 && unit_hash(4, 2, t, 0, false) < cast(50, f64) / 100.0)
+               pc = circular(0, pc) <= circular(7, pc) ? 0 : 7;
+            i32 ref = prev_bass;
+            if (ref < 0)
+            {
+               for (i32 x = 36; x <= 59; x++)
+               {
+                  if (x % 12 == pc) { ref = x; break; }
+               }
+            }
+            bool pad_sounding = prev_pad >= 0 && pad_start <= t && t < pad_end;
+            i32 best = -1;
+            i32 best_seconds = 0;
+            i32 best_distance = 0;
+            for (i32 x = 36; x <= 59; x++)
+            {
+               if (x % 12 == pc)
+               {
+                  i32 sec = pad_sounding ? low_seconds(x, prev_pad) : 0;
+                  i32 dist = x > ref ? x - ref : ref - x;
+                  if (best < 0 || sec < best_seconds || (sec == best_seconds && dist < best_distance))
+                  {
+                     best = x;
+                     best_seconds = sec;
+                     best_distance = dist;
+                  }
+               }
+            }
+            onset_pitch[3 * SLOTS + s] = best;
+            prev_bass = best;
+            bass_start = t;
+            bass_end = t + onset_duration[3 * SLOTS + s];
+         }
+         if (onset_duration[2 * SLOTS + s] != 0)
+         {
+            i32 anchor = map_to_lane(sampled, 48, 83);
+            bool bass_sounding = prev_bass >= 0 && bass_start <= t && t < bass_end;
+            i32 best = -1;
+            i32 best_seconds = 0;
+            i32 best_distance = 0;
+            for (i32 x = 48; x <= 83; x++)
+            {
+               if (x % 12 == anchor % 12)
+               {
+                  i32 sec = bass_sounding ? low_seconds(x, prev_bass) : 0;
+                  i32 r = prev_pad >= 0 ? prev_pad : anchor;
+                  i32 dist = x > r ? x - r : r - x;
+                  if (best < 0 || sec < best_seconds || (sec == best_seconds && dist < best_distance))
+                  {
+                     best = x;
+                     best_seconds = sec;
+                     best_distance = dist;
+                  }
+               }
+            }
+            onset_pitch[2 * SLOTS + s] = best;
+            prev_pad = best;
+            pad_start = t;
+            pad_end = t + onset_duration[2 * SLOTS + s];
+         }
+         if (onset_duration[4 * SLOTS + s] != 0)
+         {
+            i32 p = sampled;
+            if (unit_hash(4, 3, t, 0, true) < cast(25, f64) / 100.0) p = p + 7;
+            if (unit_hash(4, 3, t, 1, true) < cast(25, f64) / 100.0) p = p + 12;
+            if (p > 127) p = 127;
+            i32 q = nearest_in_range(p, 0, 127);
+            i32 best = -1;
+            bool best_leap = false;
+            i32 best_distance = 0;
+            for (i32 x = 60; x <= 95; x++)
+            {
+               if (x % 12 == q % 12)
+               {
+                  bool leap = prev_counter >= 0 && (x > prev_counter ? x - prev_counter : prev_counter - x) > 12;
+                  i32 dist = x > q ? x - q : q - x;
+                  if (best < 0 || (!leap && best_leap) || (leap == best_leap && dist < best_distance))
+                  {
+                     best = x;
+                     best_leap = leap;
+                     best_distance = dist;
+                  }
+               }
+            }
+            onset_pitch[4 * SLOTS + s] = best;
+            prev_counter = best;
+         }
+      }
+   }
+
+   i32 pulse_count(f32 amount)
+   {
+      f32 a = amount >= 0.0 ? fmin(amount, 1.0) : 0.0;
+      return cast(floor(a * 16.0 + 0.5), i32);
+   }
+
+   f32 grid_pitch(i32 midi)
+   {
+      return cast(midi - 60, f32) / 120.0;
+   }
+
+   i32 selection(f32 value, i32 maximum)
+   {
+      i32 n = cast(floor(fmin(fmax(value, 0.0), cast(maximum, f32)) + 0.5), i32);
+      return n > maximum ? maximum : n;
+   }
+
+   process
+   {
+      i32 me = selection(lane, 4);
+      i32 what = selection(signal, 2);
+      if (runtime_magic != READY)
+      {
+         runtime_magic = READY;
+         build_bank();
+         built_pulses = -1;
+      }
+      i32 pulses = pulse_count(density);
+      if (pulses != built_pulses)
+      {
+         build_tables(pulses);
+         built_pulses = pulses;
+      }
+
+      for (i32 k = 0; k < 4; k++)
+      {
+         f32 raw = phase[k][0];
+         bool patched = raw > -1.0;
+         f64 p = patched ? cast(raw, f64) : 0.0;
+         p = p - floor(p);
+         bool playing = patched && play[k][0] >= 0.5;
+         // Absolute (unwrapped) tick; detect the phrase loop and jumps.
+         bool jumped = !started;
+         if (started)
+         {
+            f64 delta = p - last_phase;
+            if (delta < 0.0 && last_phase > 0.99 && p < 0.01)
+               wraps = wraps + 1.0;
+            else if (delta < 0.0 || delta > 0.01)
+               jumped = true;
+         }
+         f64 phrase_tick = p * 15360.0;
+         f64 now = wraps * 15360.0 + phrase_tick;
+         i32 slot = cast(floor(phrase_tick / 40.0), i32);
+         if (slot < 0) slot = 0;
+         if (slot >= SLOTS) slot = SLOTS - 1;
+         i32 cell = cast(floor(phrase_tick / 10.0), i32);
+         if (cell < 0) cell = 0;
+         if (cell >= CELLS) cell = CELLS - 1;
+
+         i32 onset = latest_onset[me * SLOTS + slot];
+         i32 onset_slot = onset <= -100000 ? 0 : (onset < 0 ? onset + PHRASE : onset) / 40;
+         i32 row = me * SLOTS + onset_slot;
+         bool gate = false;
+         bool dip = false;
+         if (playing && onset > -100000)
+         {
+            f64 since = phrase_tick - cast(onset, f64);
+            f64 onset_abs_f = now - since;
+            i64 onset_abs = cast(floor(onset_abs_f + 0.5), i64);
+            if (onset_abs != current_onset || jumped)
+            {
+               // Continuous playback: the onset lies in (last_tick, now].
+               // Start or jump: only an onset less than half a tick back counts.
+               bool crossed = jumped ? since < 0.5 : onset_abs_f > last_tick - 0.000001;
+               dip = crossed && gate_was_high && onset_abs != current_onset;
+               current_onset = onset_abs;
+               armed_onset = crossed ? onset_abs : -1;
+            }
+            i32 duration = onset_duration[row];
+            gate = !dip && armed_onset == onset_abs && duration > 0 && since >= 0.0 && since < cast(duration, f64);
+         }
+         else
+         {
+            current_onset = -1;
+            armed_onset = -1;
+         }
+         f32 value = 0.0;
+         if (what == 1)
+            value = gate ? 1.0 : 0.0;
+         else if (what == 0)
+            value = me == 0 ? grid_pitch(bank[cell]) : grid_pitch(onset_pitch[row]);
+         else
+            value = me == 0 ? cast(p, f32) : cast(onset_velocity[row], f32) / 127.0;
+         started = patched;
+         last_phase = p;
+         last_tick = now;
+         gate_was_high = gate;
+         out[k] = <value, value>;
+      }
+   }
+}

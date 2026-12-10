@@ -22,6 +22,12 @@ submitted a job is rejected as ``unknown_instance`` and a job owned by another
 instance is reported as ``unknown_job`` (no cross-instance delivery).
 Stale revisions (any of active/control/config revision lower than the highest
 already seen for that instance) are rejected with 409 ``stale_revision``.
+
+Host delivery (optional, ``ServiceConfig.delivery_mode`` != "off", docs/bridge.md):
+  GET    /v1/jobs/{jobId}/delivery?instanceId=...   delivery_status.v1 of a READY job
+  DELETE /v1/jobs/{jobId}  additionally revokes a pending delivery: a READY job stays
+         READY in the job view, but its snapshot is never committed to the device
+         (retracted if the device already staged it).
 """
 from __future__ import annotations
 
@@ -39,6 +45,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from genesis_core.types import ALGORITHM_VERSION, SCHEMA_VERSION, RequestKind
 
 from . import SERVICE_NAME, __version__
+from . import metrics as metrics_mod
+from .models import ALLOWED_MODELS, UnknownModel
+from .settings import ModelSelector
 from .config import ServiceConfig, anthropic_credentials_hint
 from .jobs import REVISION_KEYS, CoordinatorError, Generator, JobCoordinator
 from .logs import log_event
@@ -104,32 +113,42 @@ def structural_errors(req: Mapping[str, Any]) -> List[str]:
 
 def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
                generator: Optional[Generator] = None, coordinator: Optional[JobCoordinator] = None,
-               request_validator: Any = _DEFAULT, clock: Callable[[], float] = time.monotonic) -> FastAPI:
+               request_validator: Any = _DEFAULT, clock: Callable[[], float] = time.monotonic,
+               delivery: Any = _DEFAULT, model_selector: Optional[ModelSelector] = None) -> FastAPI:
     config = config or ServiceConfig()
     if not token or len(token) < 16:
         raise ValueError("a random token of at least 16 characters is required")
     token_bytes = token.encode("utf-8")
     from . import generation
+    if model_selector is None:
+        model_selector = ModelSelector(config.anthropic_model, persist=config.persist_settings)
     if request_validator is _DEFAULT:
         request_validator = generation.core_request_validator()
     if coordinator is None:
         if generator is None:
-            generator = generation.make_core_generator(config)
+            generator = generation.make_core_generator(config, model_selector=model_selector)
         coordinator = JobCoordinator(
             generator, max_workers=config.max_workers, job_deadline_s=config.job_deadline_s,
             job_ttl_s=config.job_ttl_s, instance_ttl_s=config.instance_ttl_s,
             max_instances=config.max_instances, max_jobs=config.max_jobs, clock=clock)
     allowed_hosts = {h.lower() for h in config.allowed_hosts}
+    if delivery is _DEFAULT:
+        from .delivery import create_delivery
+        delivery = create_delivery(config, coordinator, token)
 
     @asynccontextmanager
     async def lifespan(_app):
         yield
+        if delivery is not None:
+            delivery.shutdown()
         coordinator.shutdown(wait=False)   # cancel in-flight jobs; late results are discarded
 
     app = FastAPI(title=SERVICE_NAME, version=__version__, docs_url=None, redoc_url=None,
                   openapi_url=None, lifespan=lifespan)
     app.state.coordinator = coordinator
     app.state.config = config
+    app.state.delivery = delivery
+    app.state.model_selector = model_selector
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -167,7 +186,7 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
                 sdk = getattr(anthropic, "__version__", "unknown")
             except ImportError:
                 sdk = None
-            provider = {"mode": "anthropic", "name": f"anthropic:{config.anthropic_model}",
+            provider = {"mode": "anthropic", "name": f"anthropic:{model_selector.get()}",
                         "isAi": True, "ready": sdk is not None, "sdkVersion": sdk,
                         "credentials": anthropic_credentials_hint()}
         else:
@@ -182,7 +201,8 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
                           "jobDeadlineMs": int(config.job_deadline_s * 1000),
                           "maxConcurrentJobsPerInstance": 1, "pollIntervalMs": POLL_INTERVAL_MS,
                           "idempotentBy": "requestId"},
-            provider=provider, core=core, stats=coordinator.stats())
+            provider=provider, core=core, stats=coordinator.stats(),
+            delivery=delivery.health() if delivery is not None else {"mode": "off"})
 
     @app.post("/v1/jobs")
     async def create_job(request: Request):
@@ -246,7 +266,74 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
             view = coordinator.cancel(job_id, iid)
         except CoordinatorError as exc:
             return error_response(exc.http_status, exc.code, str(exc))
+        if delivery is not None:
+            delivery.revoke(job_id, iid, reason="canceled_by_client")
         return view
+
+    @app.get("/v1/jobs/{job_id}/delivery")
+    def get_delivery(job_id: str, request: Request):
+        iid, err = _instance_param(request)
+        if err:
+            return err
+        try:
+            coordinator.get(job_id, iid)          # ownership check: no cross-instance view
+        except CoordinatorError as exc:
+            return error_response(exc.http_status, exc.code, str(exc))
+        view = delivery.get(job_id, iid) if delivery is not None else None
+        if view is None:
+            return error_response(404, "unknown_delivery", "no delivery for this job")
+        return view
+
+    # -- model selection (applies to the next job) and per-model metrics ------------------
+    def _model_view():
+        return envelope("ok", model=model_selector.get(), allowed=list(ALLOWED_MODELS),
+                        providerMode=config.provider_mode)
+
+    @app.get("/v1/model")
+    def get_model():
+        return _model_view()
+
+    @app.put("/v1/model")
+    async def put_model(request: Request):
+        try:
+            body = json.loads((await request.body()).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return error_response(400, "invalid_request", "body is not valid UTF-8 JSON")
+        model = body.get("model") if isinstance(body, dict) else None
+        try:
+            model_selector.set(model)
+        except UnknownModel as exc:
+            return error_response(422, "unknown_model", str(exc))
+        log_event("model_selected", model=model)
+        return _model_view()
+
+    @app.get("/v1/metrics/summary")
+    def metrics_summary(request: Request):
+        try:
+            return metrics_mod.summary(request.query_params.get("since"))
+        except ValueError as exc:
+            return error_response(400, "invalid_request", str(exc))
+
+    @app.get("/v1/metrics/calls")
+    def metrics_calls(request: Request):
+        raw = request.query_params.get("limit", "50")
+        if not raw.isdigit():
+            return error_response(400, "invalid_request", "limit must be a positive integer")
+        return {"schemaVersion": 1, "calls": metrics_mod.recent(int(raw))}
+
+    @app.post("/v1/metrics/ratings")
+    async def metrics_rate(request: Request):
+        try:
+            body = json.loads((await request.body()).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return error_response(400, "invalid_request", "body is not valid UTF-8 JSON")
+        if not isinstance(body, dict):
+            return error_response(400, "invalid_request", "body must be an object")
+        try:
+            row = metrics_mod.rate(body.get("snapshotHash"), body.get("value"), body.get("note") or "")
+        except ValueError as exc:
+            return error_response(422, "invalid_rating", str(exc))
+        return {"schemaVersion": 1, "status": "ok", "rating": row}
 
     return app
 

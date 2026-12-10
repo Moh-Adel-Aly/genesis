@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 1,
+  "projectId": "genesis.device",
+  "name": "GENESIS",
+  "surface": "device",
+  "target": {
+    "bitwigVersion": "6.1.7",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "834dbe83-ac35-5307-bd60-8201783f1f5f",
+    "creator": "GENESIS",
+    "category": "Note FX"
+  },
+  "presentation": {
+    "type": "note-generator",
+    "description": "GENESIS four-lane generative Note FX: melody, pad, bass and counter from one Euclid master and a shared pitch bank; AI material is revealed at phrase boundaries, Revert swaps at the next bar."
+  },
+  "sources": {
+    "nitro": [
+      "genesis.nitro"
+    ],
+    "sksl": [
+      "panel.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.7/GENESIS.bwdevice",
+    "libraryPath": "GENESIS.bwdevice"
+  },
+  "preflight": {
+    "profile": "bitwig-6.1.3-note-hybrid",
+    "requiredDeviceType": 1,
+    "requiredProxyInputCount": 2,
+    "requiredProxyInputPortClasses": [
+      242,
+      61
+    ],
+    "requiredNoteOutputCount": 1,
+    "requireNativeNoteThru": true,
+    "requiredDrawingAudioOutputs": 2,
+    "requireMainCoreScheduled": true,
+    "expectedSkSLShaders": 1,
+    "requireSkiaCompiler": true,
+    "controlContract": {
+      "schema": 1,
+      "shaderRole": "backdrop-and-trigger-flash",
+      "controls": [
+        {
+          "parameter": "rhythm.density",
+          "widgetClass": 1687,
+          "knobSize": 2,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.4375
+        },
+        {
+          "parameter": "rhythm.rotation",
+          "widgetClass": 1687,
+          "knobSize": 2,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.0
+        },
+        {
+          "parameter": "lane.bass.activity",
+          "widgetClass": 1687,
+          "knobSize": 2,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.65
+        },
+        {
+          "parameter": "lane.pad.activity",
+          "widgetClass": 1687,
+          "knobSize": 2,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.35
+        },
+        {
+          "parameter": "lane.counter.activity",
+          "widgetClass": 1687,
+          "knobSize": 2,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.25
+        },
+        {
+          "parameter": "generation.variation",
+          "widgetClass": 1687,
+          "knobSize": 2,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.5
+        },
+        {
+          "parameter": "action.ai_rhythm",
+          "widgetClass": 1687,
+          "knobSize": 1,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.0
+        },
+        {
+          "parameter": "action.new_melody",
+          "widgetClass": 1687,
+          "knobSize": 1,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.0
+        },
+        {
+          "parameter": "action.new_composition",
+          "widgetClass": 1687,
+          "knobSize": 1,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.0
+        },
+        {
+          "parameter": "action.revert",
+          "widgetClass": 1687,
+          "knobSize": 1,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "drag",
+            "reset"
+          ],
+          "defaultNormalized": 0.0
+        },
+        {
+          "parameter": "rhythm.division",
+          "widgetClass": 1714,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "select"
+          ],
+          "defaultNormalized": 0.3333333333333333,
+          "statesNormalized": [
+            0.0,
+            0.16666666666666666,
+            0.3333333333333333,
+            0.5,
+            0.6666666666666666,
+            0.8333333333333334,
+            1.0
+          ]
+        },
+        {
+          "parameter": "setup.genre",
+          "widgetClass": 1714,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "select"
+          ],
+          "defaultNormalized": 0.0,
+          "statesNormalized": [
+            0.0,
+            0.07692307692307693,
+            0.15384615384615385,
+            0.23076923076923078,
+            0.3076923076923077,
+            0.38461538461538464,
+            0.46153846153846156,
+            0.5384615384615384,
+            0.6153846153846154,
+            0.6923076923076923,
+            0.7692307692307693,
+            0.8461538461538461,
+            0.9230769230769231,
+            1.0
+          ]
+        },
+        {
+          "parameter": "setup.scale",
+          "widgetClass": 1714,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "select"
+          ],
+          "defaultNormalized": 0.0,
+          "statesNormalized": [
+            0.0,
+            0.09090909090909091,
+            0.18181818181818182,
+            0.2727272727272727,
+            0.36363636363636365,
+            0.45454545454545453,
+            0.5454545454545454,
+            0.6363636363636364,
+            0.7272727272727273,
+            0.8181818181818182,
+            0.9090909090909091,
+            1.0
+          ]
+        },
+        {
+          "parameter": "setup.phrase_bars",
+          "widgetClass": 1714,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "select"
+          ],
+          "defaultNormalized": 0.3333333333333333,
+          "statesNormalized": [
+            0.0,
+            0.3333333333333333,
+            0.6666666666666666,
+            1.0
+          ]
+        },
+        {
+          "parameter": "action.ai_rhythm.press",
+          "widgetClass": 1880,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "trigger"
+          ]
+        },
+        {
+          "parameter": "action.new_melody.press",
+          "widgetClass": 1880,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "trigger"
+          ]
+        },
+        {
+          "parameter": "action.new_composition.press",
+          "widgetClass": 1880,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "trigger"
+          ]
+        },
+        {
+          "parameter": "action.revert.press",
+          "widgetClass": 1880,
+          "drawOwners": [
+            "native"
+          ],
+          "inputOwner": "native",
+          "gestures": [
+            "trigger"
+          ]
+        }
+      ]
+    },
+    "nitroComponents": [
+      {
+        "source": "genesis.nitro",
+        "componentName": "genesis",
+        "instances": 1,
+        "expectedInputs": 48,
+        "expectedOutputs": 22,
+        "expectedAudioOutputs": 2,
+        "maxDrawingVectors": 2,
+        "isMainAudio": true,
+        "recallSafety": {
+          "canary": "state_magic",
+          "arrays": [
+            {
+              "name": "ov_app",
+              "initialization": "explicit"
+            },
+            {
+              "name": "ov_val",
+              "initialization": "explicit"
+            },
+            {
+              "name": "pd_set",
+              "initialization": "explicit"
+            },
+            {
+              "name": "pd_val",
+              "initialization": "explicit"
+            },
+            {
+              "name": "meta_raw",
+              "initialization": "explicit"
+            },
+            {
+              "name": "cells",
+              "initialization": "explicit"
+            },
+            {
+              "name": "cell_len",
+              "initialization": "explicit"
+            },
+            {
+              "name": "slot_serial",
+              "initialization": "explicit"
+            },
+            {
+              "name": "slot_gen",
+              "initialization": "explicit"
+            },
+            {
+              "name": "pf",
+              "initialization": "explicit"
+            },
+            {
+              "name": "pa",
+              "initialization": "explicit"
+            },
+            {
+              "name": "pk",
+              "initialization": "explicit"
+            },
+            {
+              "name": "ev_a",
+              "initialization": "explicit"
+            },
+            {
+              "name": "ev_b",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_n",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_ok",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_slot",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_serial",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_steps",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_pulses",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_rot",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_div",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_act_p",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_act_b",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_act_c",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_pattern_lo",
+              "initialization": "explicit"
+            },
+            {
+              "name": "sb_pattern_hi",
+              "initialization": "explicit"
+            },
+            {
+              "name": "rj_pattern",
+              "initialization": "explicit"
+            },
+            {
+              "name": "lat_m",
+              "initialization": "explicit"
+            },
+            {
+              "name": "rj_dsh",
+              "initialization": "explicit"
+            },
+            {
+              "name": "lat_on",
+              "initialization": "explicit"
+            },
+            {
+              "name": "lat_dur",
+              "initialization": "explicit"
+            },
+            {
+              "name": "pad_c",
+              "initialization": "explicit"
+            },
+            {
+              "name": "rest_bound",
+              "initialization": "explicit"
+            },
+            {
+              "name": "reg_ch",
+              "initialization": "explicit"
+            },
+            {
+              "name": "reg_key",
+              "initialization": "explicit"
+            },
+            {
+              "name": "reg_lane",
+              "initialization": "explicit"
+            },
+            {
+              "name": "reg_rev",
+              "initialization": "explicit"
+            },
+            {
+              "name": "reg_tick",
+              "initialization": "explicit"
+            },
+            {
+              "name": "reg_voice",
+              "initialization": "explicit"
+            },
+            {
+              "name": "oq_type",
+              "initialization": "explicit"
+            },
+            {
+              "name": "oq_ch",
+              "initialization": "explicit"
+            },
+            {
+              "name": "oq_key",
+              "initialization": "explicit"
+            },
+            {
+              "name": "oq_vel",
+              "initialization": "explicit"
+            },
+            {
+              "name": "wire_on",
+              "initialization": "explicit"
+            },
+            {
+              "name": "status_keys",
+              "initialization": "explicit"
+            },
+            {
+              "name": "status_vels",
+              "initialization": "explicit"
+            },
+            {
+              "name": "wb_type",
+              "initialization": "explicit"
+            },
+            {
+              "name": "wb_ch",
+              "initialization": "explicit"
+            },
+            {
+              "name": "wb_key",
+              "initialization": "explicit"
+            },
+            {
+              "name": "wb_vel",
+              "initialization": "explicit"
+            },
+            {
+              "name": "packet",
+              "initialization": "explicit"
+            },
+            {
+              "name": "stream",
+              "initialization": "explicit"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

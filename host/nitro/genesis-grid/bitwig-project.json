@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "projectId": "genesis.grid",
+  "name": "GENESIS Grid",
+  "surface": "grid-module",
+  "target": {"bitwigVersion": "6.1.7", "platform": "windows-x86_64"},
+  "identity": {
+    "uuid": "f1aa5a35-16e8-4260-b979-10fad2d25ebb",
+    "creator": "GENESIS",
+    "category": "Data"
+  },
+  "presentation": {
+    "type": "grid-module",
+    "description": "GENESIS deterministic engine (starter snapshot, seed 1) as a Grid signal. Patch a four-bar phase ramp to Phase; Lane selects Master/Melody/Pad/Bass/Counter, Signal selects Pitch/Gate/Velocity (Master: shared Pitch, master Gate, phrase Phase)."
+  },
+  "sources": {"nitro": ["genesis_grid.nitro"]},
+  "adapter": {
+    "type": "external-builder",
+    "argv": ["python", "{workspace}/build.py", "--output", "{output}"]
+  },
+  "output": {
+    "path": "build/windows-6.1.7/GENESIS Grid.bwmodule",
+    "libraryPath": "GENESIS Grid.bwmodule"
+  },
+  "preflight": {
+    "profile": "source-document",
+    "dspTest": "test_genesis_grid.py",
+    "recallSafety": {
+      "canary": "runtime_magic",
+      "arrays": [
+        {"name": "bank", "initialization": "write-before-read"},
+        {"name": "onset_duration", "initialization": "write-before-read"},
+        {"name": "onset_pitch", "initialization": "write-before-read"},
+        {"name": "onset_velocity", "initialization": "write-before-read"},
+        {"name": "latest_onset", "initialization": "write-before-read"},
+        {"name": "master_ticks", "initialization": "write-before-read"},
+        {"name": "previous_distance", "initialization": "write-before-read"}
+      ]
+    }
+  }
+}

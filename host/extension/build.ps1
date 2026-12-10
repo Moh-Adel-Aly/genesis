@@ -1,9 +1,11 @@
 <#
 .SYNOPSIS
-  Build the GENESIS Bank Bridge controller extension (.bwextension) against the local Bitwig API.
+  Build a GENESIS controller extension (.bwextension) against the local Bitwig API.
+  Default: the production "GENESIS Bridge" (genesis-bridge). -Project genesis-bank-bridge
+  rebuilds the host-tested Spike B bank bridge.
 
 .DESCRIPTION
-  Compiles host/extension/genesis-bank-bridge with javac --release 21 against
+  Compiles host/extension/<Project> with javac --release 21 against
   the Controller API classes inside the installed bitwig.jar (com.bitwig.extension.*).
   It then packs a jar with META-INF/services/com.bitwig.extension.ExtensionDefinition,
   the layout of the .bwextension files Bitwig ships in resources\Extensions.
@@ -14,7 +16,9 @@
 param(
     [string]$BitwigDir = 'C:\Program Files\Bitwig Studio',
     [string]$Jdk = '',
-    [string]$Scratch = 'C:\Users\Senchi\AppData\Local\Temp\claude\s\597758912414\scratchpad'
+    [string]$Scratch = 'C:\Users\Senchi\AppData\Local\Temp\claude\s\597758912414\scratchpad',
+    [ValidateSet('genesis-bridge', 'genesis-bank-bridge')]
+    [string]$Project = 'genesis-bridge'
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Jdk) {
@@ -22,18 +26,20 @@ if (-not $Jdk) {
             Sort-Object FullName -Descending | Select-Object -First 1).FullName
 }
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Project = Join-Path $Here 'genesis-bank-bridge'
+$Names = @{ 'genesis-bridge' = 'GENESIS Bridge.bwextension'; 'genesis-bank-bridge' = 'GENESIS Bank Bridge.bwextension' }
+$Name = $Names[$Project]
+$ProjectDir = Join-Path $Here $Project
+
 $Out = Join-Path $Here 'build'
-$Classes = Join-Path $Out 'classes'
+$Classes = Join-Path $Out ('classes-' + $Project)
 $Api = Join-Path $BitwigDir 'bin\bitwig.jar'
-$Name = 'GENESIS Bank Bridge.bwextension'
 
 if (Test-Path $Classes) { Remove-Item -Recurse -Force $Classes }
 New-Item -ItemType Directory -Force $Classes | Out-Null
-$sources = Get-ChildItem -Recurse -File (Join-Path $Project 'src') -Filter *.java | ForEach-Object FullName
+$sources = Get-ChildItem -Recurse -File (Join-Path $ProjectDir 'src') -Filter *.java | ForEach-Object FullName
 & (Join-Path $Jdk 'bin\javac.exe') --release 21 -Xlint:all -Werror -cp $Api -d $Classes @sources
 if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
-Copy-Item -Recurse -Force (Join-Path $Project 'resources\META-INF') $Classes
+Copy-Item -Recurse -Force (Join-Path $ProjectDir 'resources\META-INF') $Classes
 
 $Artifact = Join-Path $Out $Name
 if (Test-Path $Artifact) { Remove-Item -Force $Artifact }

@@ -1,0 +1,75 @@
+// GENESIS device panel backdrop. Original GENESIS shader.
+// Blind UI (spec §2, T17): it only receives the ACTIVE master step strip and request status,
+// never staged pitches, patterns or values.
+// audioLow    = ui_state: current master step (-1 stopped), active steps,
+//               status (0 idle, 1 queued/armed/ready, 2 working, 4 error), target bar (1-based, 0 none)
+// audioMedium = ui_debug: active pattern bits 0..15, bits 16..31,
+//               flags (1 playing, 2 previous snapshot, 4 revert pending, 8 schedule ready, 16 receiving),
+//               1 + error code (0 before the core has run)
+uniform float4 audioLow;
+uniform float4 audioMedium;
+
+bool bit(float word, float index)
+{
+    return mod(floor(word / exp2(index)), 2.0) >= 1.0;
+}
+
+// The drawing occupies 88 x 14 grid units, mapped to 352 x 56 design units.
+half4 main(float2 fragCoord)
+{
+    float2 p = fragCoord / iResolution.xy * float2(352.0, 56.0);
+    bool ran = audioMedium.w > 0.5;
+    float step = ran ? audioLow.x : -1.0;
+    float count = ran ? clamp(audioLow.y, 1.0, 32.0) : 16.0;
+    float status = ran ? audioLow.z : 0.0;
+    float flags = ran ? audioMedium.z : 0.0;
+    bool playing = bit(flags, 0.0);
+    bool hasPrevious = bit(flags, 1.0);
+    bool revertPending = bit(flags, 2.0);
+    bool receiving = bit(flags, 4.0);
+
+    float3 color = float3(0.055, 0.068, 0.080);
+    float3 rest = float3(0.15, 0.18, 0.20);
+    float3 pulse = float3(0.36, 0.66, 0.59);
+    float3 cursor = float3(0.92, 0.80, 0.42);
+    float3 queued = float3(0.74, 0.54, 0.30);
+    float3 busy = float3(0.35, 0.50, 0.85);
+    float3 bad = float3(0.85, 0.30, 0.28);
+
+    // Active master step strip (up to 32 cells).
+    float left = 8.0;
+    float width = 336.0;
+    if (p.y >= 8.0 && p.y < 32.0 && p.x >= left && p.x < left + width)
+    {
+        float cellWidth = width / count;
+        float cell = floor((p.x - left) / cellWidth);
+        float inside = mod(p.x - left, cellWidth);
+        if (cell < count && inside >= 1.0 && inside < cellWidth - 1.0)
+        {
+            bool on = cell < 16.0 ? bit(audioMedium.x, cell) : bit(audioMedium.y, cell - 16.0);
+            color = ran && on ? pulse : rest;
+            if (playing && abs(cell - step) < 0.5)
+            {
+                color = cursor;
+            }
+        }
+    }
+
+    // Status | Revert availability | receiving.
+    if (p.y >= 38.0 && p.y < 50.0)
+    {
+        if (p.x >= 8.0 && p.x < 172.0)
+        {
+            color = status > 3.5 ? bad : (status > 1.5 ? busy : (status > 0.5 ? queued : rest));
+        }
+        if (p.x >= 180.0 && p.x < 262.0)
+        {
+            color = revertPending ? queued : (hasPrevious ? pulse : rest);
+        }
+        if (p.x >= 270.0 && p.x < 344.0)
+        {
+            color = receiving ? busy : rest;
+        }
+    }
+    return half4(half3(color), 1.0);
+}

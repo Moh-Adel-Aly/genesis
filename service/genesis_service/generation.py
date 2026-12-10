@@ -20,6 +20,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from .config import ServiceConfig
 from .jobs import CancelToken, GenerationOutcome, Generator
+from . import metrics
 from .logs import log_event
 
 CORE_MODULES = ("search", "serialize", "local_provider", "validate")
@@ -72,18 +73,23 @@ def core_request_validator() -> Optional[Callable[[Mapping[str, Any]], List[str]
     return run
 
 
-def make_providers(config: ServiceConfig, deadline: float, cancel: CancelToken, client: Any = None):
-    """Per-job planner/reviewer (AI providers carry the job's deadline and cancel token)."""
+def make_providers(config: ServiceConfig, deadline: float, cancel: CancelToken, client: Any = None,
+                   model: Optional[str] = None):
+    """Per-job planner/reviewer (AI providers carry the job's deadline, cancel token and the
+    model chosen when the job started)."""
     if config.provider_mode == "anthropic":
         from .providers.anthropic_provider import AnthropicPlanner, AnthropicReviewer
-        kw = dict(model=config.anthropic_model, call_timeout_s=config.provider_timeout_s,
+        kw = dict(model=model or config.anthropic_model, call_timeout_s=config.provider_timeout_s,
                   deadline=deadline, cancel=cancel)
         return AnthropicPlanner(client, **kw), AnthropicReviewer(client, **kw)
     lp = _core("local_provider")
     return lp.LocalPlanner(), lp.LocalReviewer()
 
 
-def make_core_generator(config: ServiceConfig, client_factory: Optional[Callable[[], Any]] = None) -> Generator:
+def make_core_generator(config: ServiceConfig, client_factory: Optional[Callable[[], Any]] = None,
+                        model_selector: Any = None) -> Generator:
+    """``model_selector.get()`` (settings.ModelSelector) is read once per job at its start, so a
+    runtime model switch applies to the next job, never to one in flight."""
     shared_client: Dict[str, Any] = {}
 
     def client() -> Any:
@@ -107,7 +113,11 @@ def make_core_generator(config: ServiceConfig, client_factory: Optional[Callable
             active = serialize.snapshot_from_dict(raw_active)
         except Exception:
             return GenerationOutcome(status="error", error="invalid_request")
-        planner, reviewer = make_providers(config, deadline, cancel, client())
+        model = model_selector.get() if model_selector is not None else config.anthropic_model
+        if config.provider_mode == "anthropic":
+            ctx = metrics.context()
+            metrics.set_context(ctx["jobId"], ctx["requestId"], ctx["action"], model)
+        planner, reviewer = make_providers(config, deadline, cancel, client(), model=model)
         remaining = max(0.0, deadline - time.monotonic())
         if config.provider_mode == "anthropic":
             # The AI provider enforces the 10 s per-call timeout and its single bounded retry
@@ -126,6 +136,12 @@ def make_core_generator(config: ServiceConfig, client_factory: Optional[Callable
         provider = str(plan_diag.get("provider") or getattr(planner, "name", ""))
         is_ai = bool(plan_diag.get("isAi", getattr(planner, "is_ai", False)))
         snap = getattr(result, "snapshot", None)
+        selected = diagnostics.get("selected") if isinstance(diagnostics.get("selected"), Mapping) else {}
+        report = selected.get("report") if isinstance(selected.get("report"), Mapping) else {}
+        ctx = metrics.context()
+        metrics.record_job(job_id=ctx["jobId"], action=ctx["action"] or str(request.get("kind") or ""),
+                           model=model if config.provider_mode == "anthropic" else "local", status=status,
+                           fitness=report.get("total"), approved=status == "ready" and snap is not None)
         if status == "ready" and snap is not None:
             return GenerationOutcome(status="ready", snapshot=serialize.snapshot_to_dict(snap),
                                      diagnostics=diagnostics, provider=provider, is_ai=is_ai)

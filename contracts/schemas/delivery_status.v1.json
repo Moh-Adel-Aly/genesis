@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/contracts/schemas/delivery_status.v1.json",
+  "title": "GENESIS host delivery status v1",
+  "description": "GET /v1/jobs/{id}/delivery (docs/bridge.md). State of delivering a READY job's snapshot to its own device instance through the GENESIS Bridge (TCP) or loopMIDI (M1). Contains no musical content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "jobId", "instanceId", "transport", "state", "attempts", "verified"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "jobId": {"$ref": "snapshot.v1.json#/$defs/uuid"},
+    "instanceId": {"$ref": "snapshot.v1.json#/$defs/uuid"},
+    "transport": {"enum": ["bridge", "midi"]},
+    "state": {"enum": ["queued", "waiting", "sending", "sent", "accepted", "committed", "retracted", "aborted", "failed"]},
+    "slot": {"type": "integer", "minimum": 1, "maximum": 4},
+    "attempts": {"type": "integer", "minimum": 0, "maximum": 100},
+    "verified": {"type": "boolean", "description": "true only when the device's ch16 accept was observed on a configured MIDI monitor port"},
+    "reason": {"type": "string", "maxLength": 200},
+    "snapshotHash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "present once committed; key for POST /v1/metrics/ratings"}
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema": "genesis-install-manifest/1",
+  "package": {
+    "name": "GENESIS",
+    "version": "0.1.0",
+    "notes": "Paths use tokens: {RepoRoot} {Documents} {LocalAppData} {DeviceRoot} {ExtensionsDir} {BitwigDir}. sha256/size are null until packaging\\pin.ps1 records the artifacts you built; install.ps1 refuses unpinned components."
+  },
+  "host": {
+    "bitwig": {
+      "version": "6.1.7",
+      "installDir": "C:\\Program Files\\Bitwig Studio",
+      "processPattern": "^Bitwig",
+      "firewallProgram": "{BitwigDir}\\bin\\BitwigStudioApp.exe",
+      "files": [
+        { "path": "bin\\bitwig.jar", "sha256": "a5b303466cf66a80e0fd7df00e49fb14eb41c23e59d30b300c0554b6769b3367" },
+        { "path": "bin\\libs.jar", "sha256": "f7b857c77ac67607daa8b02b502f51229c186a0a1c870e1f857bb331ceb23885" }
+      ],
+      "evidence": "docs/host-matrix.md 1.1/1.2 (Windows x64 6.1.7 compiler profile)"
+    },
+    "patchbay": {
+      "version": "0.36.0-dev.17",
+      "installDir": "C:\\BML\\BML-0.36.0-dev.17-windows",
+      "stateDir": "{LocalAppData}\\BML",
+      "launcher": "launch-bitwig.cmd",
+      "nitroDevicesFramework": {
+        "id": "custom-device-registrar",
+        "name": "Framework: Nitro Devices",
+        "version": "1.3.0-dev.3"
+      }
+    },
+    "loopMidi": {
+      "registryKey": "HKCU:\\Software\\Tobias Erichsen\\loopMIDI\\Ports",
+      "process": "loopMIDI",
+      "ports": ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter"]
+    },
+    "python": {
+      "venv": "{RepoRoot}\\.venv",
+      "minVersion": "3.11",
+      "imports": ["genesis_core", "genesis_service", "mido", "rtmidi"]
+    },
+    "bridgePort": 58017,
+    "firewallRuleName": "GENESIS - block inbound TCP 58017",
+    "apiKey": {
+      "envVar": "ANTHROPIC_API_KEY",
+      "dotenv": "{RepoRoot}\\.env",
+      "credentialTarget": "GENESIS/ANTHROPIC_API_KEY"
+    }
+  },
+  "components": [
+    {
+      "id": "device",
+      "name": "GENESIS",
+      "kind": "nitro-note-fx-device",
+      "required": true,
+      "version": "0.1.0",
+      "producedBy": "host/nitro/build-genesis.ps1",
+      "source": "{RepoRoot}\\packaging\\dist\\GENESIS.bwdevice",
+      "destination": "{DeviceRoot}\\GENESIS.bwdevice",
+      "sha256": null,
+      "size": null
+    },
+    {
+      "id": "bridge",
+      "name": "GENESIS Bridge",
+      "kind": "bitwig-controller-extension",
+      "required": false,
+      "version": "0.1.0",
+      "producedBy": "host/extension/build.ps1",
+      "source": "{RepoRoot}\\host\\extension\\build\\GENESIS Bridge.bwextension",
+      "destination": "{ExtensionsDir}\\GENESIS Bridge.bwextension",
+      "sha256": null,
+      "size": null
+    },
+    {
+      "id": "grid",
+      "name": "GENESIS Grid module",
+      "kind": "nitro-grid-module",
+      "required": false,
+      "version": "0.1.0",
+      "producedBy": "host/nitro/build-genesis-grid.ps1",
+      "source": "{RepoRoot}\\packaging\\dist\\GENESIS Grid.bwmodule",
+      "destination": "{DeviceRoot}\\GENESIS Grid.bwmodule",
+      "sha256": null,
+      "size": null
+    }
+  ]
+}

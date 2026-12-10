@@ -28,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 
+from . import metrics
 from .logs import log_event, dev_content_enabled
 
 # Status / error vocabulary of contracts/schemas/job_status.v1.json.
@@ -189,6 +190,11 @@ class JobCoordinator:
         self._instances: Dict[str, InstanceState] = {}
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="genesis-job")
         self._closed = False
+        # Job listeners (host delivery): called with (event, job_id, instance_id) on a
+        # separate single thread, never under the coordinator lock. Events: "ready",
+        # "canceled", "failed".
+        self._listeners: list = []
+        self._notify = ThreadPoolExecutor(max_workers=1, thread_name_prefix="genesis-job-events")
 
     # -- public API ---------------------------------------------------------
     def submit(self, request: Mapping[str, Any]) -> Tuple[Job, bool]:
@@ -258,6 +264,30 @@ class JobCoordinator:
                 self._finish_locked(job, CANCELED, "canceled", "canceled by client", now)
             return job.view()
 
+    def add_listener(self, fn: Callable[[str, str, str], None]) -> None:
+        with self._lock:
+            self._listeners.append(fn)
+
+    def is_deliverable(self, job_id: str, instance_id: str) -> bool:
+        """True iff the job is READY, owned by ``instance_id`` and still that instance's
+        current job (not superseded, canceled, expired or stale)."""
+        with self._lock:
+            self._sweep_locked(self._clock())
+            job = self._jobs.get(job_id)
+            inst = self._instances.get(instance_id)
+            return (job is not None and inst is not None and job.instance_id == instance_id
+                    and job.status == READY and job.snapshot is not None
+                    and inst.current_job_id == job_id
+                    and all(j >= m for j, m in zip(job.revisions, inst.max_revisions)))
+
+    def ready_payload(self, job_id: str, instance_id: str) -> Optional[Tuple[str, Mapping[str, Any], Mapping[str, Any]]]:
+        """(kind, snapshot, request) of a deliverable job, else None. Private to host delivery."""
+        with self._lock:
+            if not self.is_deliverable(job_id, instance_id):
+                return None
+            job = self._jobs[job_id]
+            return job.kind, job.snapshot, job.request   # type: ignore[return-value]
+
     def known_instance(self, instance_id: str) -> bool:
         with self._lock:
             return instance_id in self._instances
@@ -280,6 +310,7 @@ class JobCoordinator:
                 if job.status not in TERMINAL:
                     self._finish_locked(job, CANCELED, "canceled", "service shutdown", now)
         self._pool.shutdown(wait=wait, cancel_futures=True)
+        self._notify.shutdown(wait=wait, cancel_futures=True)
 
     # -- internals ------------------------------------------------------------
     def _lookup_locked(self, job_id: str, instance_id: Optional[str]) -> Job:
@@ -300,6 +331,12 @@ class JobCoordinator:
             job.snapshot = None
         if status in (CANCELED, FAILED):
             job.cancel.set()
+        if self._listeners and status in (READY, CANCELED, FAILED) and not self._closed:
+            for fn in list(self._listeners):
+                try:
+                    self._notify.submit(fn, status, job.job_id, job.instance_id)
+                except RuntimeError:      # notifier already shut down
+                    pass
         dur = int(((job.finished_at or now) - job.created_at) * 1000)
         log_event("job_finished", jobId=job.job_id, requestId=job.request_id,
                   instanceId=job.instance_id, kind=job.kind, status=status, code=code, reason=message,
@@ -331,6 +368,7 @@ class JobCoordinator:
                 return
             job.status = RUNNING
             job.started_at = now
+        metrics.set_context(job.job_id, job.request_id, job.kind)   # per worker thread
         try:
             outcome = self._generator(job.request, job.cancel, job.deadline)
             if not isinstance(outcome, GenerationOutcome):
@@ -339,6 +377,8 @@ class JobCoordinator:
             log_event("generator_exception", logging.WARNING, jobId=job.job_id,
                       errorType=type(exc).__name__)
             outcome = GenerationOutcome(status="error", error="internal")
+        finally:
+            metrics.clear_context()
         now = self._clock()
         with self._lock:
             if job.status != RUNNING:

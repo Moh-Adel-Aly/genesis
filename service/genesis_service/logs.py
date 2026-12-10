@@ -19,6 +19,8 @@ SAFE_KEYS = frozenset({
     "activeRevision", "controlRevision", "configRevision", "provider", "model", "attempt",
     "errorType", "httpStatus", "code", "candidateCount", "patchCount", "workers", "host",
     "port", "mode", "promptVersion", "served", "remainingMs",
+    # .env loader (key NAMES only, e.g. "dotenv:ANTHROPIC_API_KEY") and host delivery
+    "source", "slot", "gen", "transport", "symbols", "deliveryState", "paramCount",
 })
 
 _dev_content = False

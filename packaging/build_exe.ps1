@@ -1,0 +1,94 @@
+<#
+.SYNOPSIS
+  Build packaging\dist\GENESIS.exe (one file, windowed) with PyInstaller.
+
+.DESCRIPTION
+  Bundles: the launcher (packaging\launcher), genesis_service + genesis_core, mido/python-rtmidi,
+  docs\setup.md + docs\troubleshooting.md, the install manifest and the built artifacts:
+    -DeviceArtifact  GENESIS .bwdevice   (file or folder; default: device builder out dir)
+    -BridgeArtifact  GENESIS Bridge .bwextension (default: host\extension\build\)
+    -GridArtifact    GENESIS Grid module (optional; default: grid builder out dir)
+  A missing artifact does not stop the build: that component is marked "bundled": false and
+  the launcher reports it as not included. This script builds no artifact itself.
+
+  Needs the repo .venv with the service + host extras and PyInstaller (pinned in the
+  "packaging" extra). -InstallPyInstaller installs it into .venv.
+  The exe is unsigned: Windows SmartScreen / antivirus may warn (docs/setup.md).
+  Ends with GENESIS.exe --selftest (headless checks; installs nothing, opens no MIDI port,
+  never connects to TCP 58017) unless -SkipSelftest.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File packaging\build_exe.ps1 -InstallPyInstaller
+#>
+[CmdletBinding()]
+param(
+    [string]$Scratch = 'C:\Users\Senchi\AppData\Local\Temp\claude\s\597758912414\scratchpad',
+    [string]$DeviceArtifact = '',
+    [string]$BridgeArtifact = '',
+    [string]$GridArtifact = '',
+    [switch]$InstallPyInstaller,
+    [switch]$SkipSelftest
+)
+$ErrorActionPreference = 'Stop'
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Py = Join-Path $Repo '.venv\Scripts\python.exe'
+if (-not (Test-Path $Py)) { throw "No venv at $Py (python -m venv .venv; pip install -e "".[service,host,packaging]"")" }
+if (-not $DeviceArtifact) { $DeviceArtifact = Join-Path $Scratch 'genesis-device-out' }
+if (-not $BridgeArtifact) { $BridgeArtifact = Join-Path $Repo 'host\extension\build\GENESIS Bridge.bwextension' }
+if (-not $GridArtifact) { $GridArtifact = Join-Path $Scratch 'genesis-grid-out' }
+
+function Invoke-Native([string]$Label, [scriptblock]$Block) {
+    Write-Host "== $Label"
+    $ErrorActionPreference = 'Continue'
+    & $Block 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { Write-Host "$($_.TargetObject)" } else { Write-Host "$_" } }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) { throw "$Label failed (exit $code)" }
+}
+
+$pin = (Select-String -Path (Join-Path $Repo 'pyproject.toml') -Pattern 'pyinstaller==([0-9.]+)').Matches[0].Groups[1].Value
+if ($InstallPyInstaller) { Invoke-Native "pip install pyinstaller==$pin" { & $Py -m pip install -q --disable-pip-version-check "pyinstaller==$pin" } }
+$have = (& $Py -m PyInstaller --version 2>$null)
+if ($have -ne $pin) { throw "PyInstaller $pin needed in .venv (found '$have'); rerun with -InstallPyInstaller" }
+
+$Build = Join-Path $Repo 'packaging\build'
+$Stage = Join-Path $Build 'stage'
+$Dist = Join-Path $Repo 'packaging\dist'
+New-Item -ItemType Directory -Force $Build, $Dist | Out-Null
+Invoke-Native 'Stage bundle (manifest, artifacts, docs)' {
+    & $Py (Join-Path $Repo 'packaging\launcher\stage_bundle.py') --out (Join-Path $Stage 'bundle') `
+        --artifact "device=$DeviceArtifact" --artifact "bridge=$BridgeArtifact" --artifact "grid=$GridArtifact"
+}
+$Icon = Join-Path $Stage 'GENESIS.ico'
+Invoke-Native 'Icon' { & $Py (Join-Path $Repo 'packaging\launcher\make_icon.py') $Icon }
+
+$pyiArgs = @(
+    '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile', '--windowed', '--name', 'GENESIS',
+    '--icon', $Icon,
+    '--paths', (Join-Path $Repo 'packaging\launcher'), '--paths', (Join-Path $Repo 'core'), '--paths', (Join-Path $Repo 'service'),
+    '--add-data', "$(Join-Path $Stage 'bundle');bundle",
+    '--collect-submodules', 'genesis_service', '--collect-submodules', 'genesis_core', '--collect-data', 'genesis_service',
+    '--collect-submodules', 'uvicorn', '--hidden-import', 'mido.backends.rtmidi', '--hidden-import', 'rtmidi',
+    '--exclude-module', 'pytest', '--exclude-module', 'hypothesis', '--exclude-module', 'PyInstaller',
+    '--distpath', $Dist, '--workpath', (Join-Path $Build 'pyi'), '--specpath', $Build,
+    (Join-Path $Repo 'packaging\launcher\entry.py')
+)
+Invoke-Native 'PyInstaller' { & $Py @pyiArgs }
+
+$Exe = Join-Path $Dist 'GENESIS.exe'
+$sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $Exe).Hash.ToLowerInvariant()
+Write-Host ''
+Write-Host "GENESIS.exe : $Exe ($((Get-Item $Exe).Length) bytes)"
+Write-Host "SHA-256     : $sha"
+Set-Content -LiteralPath "$Exe.sha256" -Value "$sha  GENESIS.exe" -Encoding ASCII
+
+if (-not $SkipSelftest) {
+    $out = Join-Path $Build 'selftest.json'
+    Remove-Item -LiteralPath $out -ErrorAction SilentlyContinue
+    $p = Start-Process -FilePath $Exe -ArgumentList '--selftest', '--selftest-out', "`"$out`"" -Wait -PassThru -WindowStyle Hidden
+    if ($p.ExitCode -ne 0 -or -not (Test-Path $out)) { throw "selftest failed (exit $($p.ExitCode))" }
+    $r = Get-Content -LiteralPath $out -Raw | ConvertFrom-Json
+    Write-Host "Selftest    : exit 0, report $out"
+    foreach ($c in $r.components) { Write-Host ("  {0,-7} {1}" -f $c.id, $(if ($c.bundled) { 'bundled' } else { 'NOT bundled' })) }
+    foreach ($c in $r.checks) { Write-Host ("  [{0,-4}] {1,-30} {2}" -f $c.status, $c.label, $c.detail) }
+}

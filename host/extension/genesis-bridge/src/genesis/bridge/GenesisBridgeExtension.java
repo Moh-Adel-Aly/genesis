@@ -1,0 +1,521 @@
+package genesis.bridge;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import com.bitwig.extension.callback.BooleanValueChangedCallback;
+import com.bitwig.extension.callback.DoubleValueChangedCallback;
+import com.bitwig.extension.controller.ControllerExtension;
+import com.bitwig.extension.controller.api.ControllerHost;
+import com.bitwig.extension.controller.api.Device;
+import com.bitwig.extension.controller.api.DeviceBank;
+import com.bitwig.extension.controller.api.MidiIn;
+import com.bitwig.extension.controller.api.NoteInput;
+import com.bitwig.extension.controller.api.Preferences;
+import com.bitwig.extension.controller.api.RemoteConnection;
+import com.bitwig.extension.controller.api.RemoteSocket;
+import com.bitwig.extension.controller.api.SettableBooleanValue;
+import com.bitwig.extension.controller.api.SettableStringValue;
+import com.bitwig.extension.controller.api.Track;
+import com.bitwig.extension.controller.api.TrackBank;
+import com.bitwig.extension.controller.api.Transport;
+
+import genesis.bridge.BridgeProtocol.Message;
+import genesis.bridge.BridgeProtocol.ParamMessage;
+import genesis.bridge.BridgeProtocol.ParamWrite;
+import genesis.bridge.BridgeProtocol.Rejected;
+
+/**
+ * GENESIS Bridge: production delivery path from the GENESIS companion service to GENESIS
+ * device instances (docs/bridge.md). Official Controller API only (no Patchbay).
+ *
+ * <ul>
+ *   <li>TCP via {@code RemoteSocket} (port 58017). Bitwig binds it on all interfaces and the
+ *       6.1.7 API exposes neither a bind address nor the peer address, so every session must
+ *       authenticate with the service's token ({@code %LOCALAPPDATA%\GENESIS\service.token},
+ *       compared in constant time) before anything else is accepted.</li>
+ *   <li>Four instance slots. Slot k owns note input "GENESIS k" (excluded from "All Ins") and a
+ *       per-project binding "Slot k track" (Studio I/O panel). Bank symbols for slot k are injected
+ *       only into note input k; parameter writes go only to the single GENESIS device on the single
+ *       track whose name equals the binding. Ambiguity (0 or 2+ tracks/devices) refuses delivery.</li>
+ *   <li>Parameter writes use {@code Device.setDirectParameterValueNormalized("CONTENTS/" + id)}
+ *       (host-proven path, docs/host-matrix.md §6.6), immediately or at the next bar line.</li>
+ *   <li>Test-only transport ops ('T') exist only while the "Enable test operations" preference
+ *       is on (default off).</li>
+ * </ul>
+ */
+final class GenesisBridgeExtension extends ControllerExtension {
+    static final int DEFAULT_PORT = 58017;
+    static final int TRACKS = 64;
+    static final int MAX_CONNECTIONS = 4;
+    static final long HELLO_TIMEOUT_MS = 3000;
+    /** GENESIS Bank Spike (host-tested). Change in preferences for the production GENESIS device. */
+    static final String DEFAULT_DEVICE_UUID = "a04bdace-5d4a-50ad-adb1-f37deca4904c";
+    static final String[] REVERT_IDS = {"CONTENTS/action.revert", "CONTENTS/action.revert.press"};
+
+    private final ControllerHost host;
+    private Transport transport;
+    private TrackBank tracks;
+    private final Track[] track = new Track[TRACKS];
+    private final DeviceBank[] deviceBank = new DeviceBank[TRACKS];
+    private final Device[] device = new Device[TRACKS];
+    private final List<Set<String>> paramIds = new ArrayList<>();
+    private final double[][] revertLevel = new double[TRACKS][REVERT_IDS.length];
+    private final int[] revertEdges = new int[TRACKS];
+    private final NoteInput[] noteInput = new NoteInput[BridgeProtocol.SLOTS + 1];
+    private final SettableStringValue[] slotTrack = new SettableStringValue[BridgeProtocol.SLOTS + 1];
+    private final List<List<ParamWrite>> deferred = new ArrayList<>();
+    private SettableBooleanValue testOps;
+    private SettableBooleanValue debugLog;
+    private final BridgeProtocol.AuthGuard authGuard = new BridgeProtocol.AuthGuard();
+    private final List<Session> sessions = new ArrayList<>();
+    private long lastBar = Long.MIN_VALUE;
+    private long injected;
+    private long rejected;
+
+    /** One TCP connection. */
+    private final class Session {
+        final RemoteConnection connection;
+        final BridgeProtocol.RateLimiter limiter = new BridgeProtocol.RateLimiter(100, 100, System.currentTimeMillis());
+        boolean authenticated;
+        boolean closed;
+
+        Session(RemoteConnection connection) {
+            this.connection = connection;
+        }
+    }
+
+    GenesisBridgeExtension(GenesisBridgeDefinition definition, ControllerHost host) {
+        super(definition, host);
+        this.host = host;
+    }
+
+    @Override
+    public void init() {
+        Preferences prefs = host.getPreferences();
+        testOps = prefs.getBooleanSetting("Enable test operations (transport, arm, monitor) - UNSAFE", "Testing", false);
+        testOps.markInterested();
+        debugLog = prefs.getBooleanSetting("Debug log file in %TEMP% (no payloads, no secrets)", "Diagnostics", false);
+        debugLog.markInterested();
+        SettableStringValue uuidSetting = prefs.getStringSetting("GENESIS device UUID (restart extension after change)",
+                "Device", 36, DEFAULT_DEVICE_UUID);
+        uuidSetting.markInterested();
+        UUID deviceUuid;
+        try {
+            deviceUuid = UUID.fromString(uuidSetting.get().trim());
+        } catch (RuntimeException e) {
+            host.errorln("GENESIS Bridge: invalid device UUID preference, using default");
+            deviceUuid = UUID.fromString(DEFAULT_DEVICE_UUID);
+        }
+
+        MidiIn in = host.getMidiInPort(0);
+        deferred.add(new ArrayList<>()); // index 0 unused: slots are 1-based
+        for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
+            // Slot 1 also passes the MIDI port's own notes (M1 via loopMIDI); slots 2..4 only
+            // receive what this extension injects.
+            noteInput[k] = k == 1 ? in.createNoteInput("GENESIS 1", "80????", "90????")
+                                  : in.createNoteInput("GENESIS " + k);
+            noteInput[k].setShouldConsumeEvents(true);
+            noteInput[k].includeInAllInputs().set(false); // never reach "All Ins" tracks
+            slotTrack[k] = host.getDocumentState().getStringSetting("Slot " + k + " track", "GENESIS instances", 64, "");
+            slotTrack[k].markInterested();
+            deferred.add(new ArrayList<>());
+        }
+
+        transport = host.createTransport();
+        transport.isPlaying().markInterested();
+        transport.playPosition().markInterested();
+        transport.timeSignature().numerator().markInterested();
+        transport.timeSignature().denominator().markInterested();
+        transport.playPosition().addValueObserver((DoubleValueChangedCallback) this::onPosition);
+        transport.isPlaying().addValueObserver((BooleanValueChangedCallback) this::onPlaying);
+
+        tracks = host.createTrackBank(TRACKS, 0, 0, true);
+        for (int i = 0; i < TRACKS; i++) {
+            final int t = i;
+            track[i] = (Track) tracks.getItemAt(i); // getTrack(int) is deprecated in 6.1.7
+            paramIds.add(new HashSet<>());
+            track[i].exists().markInterested();
+            track[i].name().markInterested();
+            track[i].arm().markInterested();
+            track[i].monitorMode().markInterested();
+            deviceBank[i] = track[i].createDeviceBank(2);
+            deviceBank[i].setDeviceMatcher(host.createBitwigDeviceMatcher(deviceUuid));
+            deviceBank[i].itemCount().markInterested();
+            device[i] = deviceBank[i].getDevice(0);
+            device[i].exists().markInterested();
+            device[i].name().markInterested();
+            device[i].addDirectParameterIdObserver(raw -> {
+                Set<String> ids = new HashSet<>();
+                for (String id : (String[]) raw) {
+                    ids.add(id);
+                }
+                paramIds.set(t, ids);
+            });
+            device[i].addDirectParameterNormalizedValueObserver((id, value) -> onDirectValue(t, id, value));
+        }
+
+        RemoteSocket socket = host.createRemoteConnection("GENESIS Bridge", DEFAULT_PORT);
+        socket.setClientConnectCallback(this::accept);
+        host.println("GENESIS Bridge: listening (requested TCP " + DEFAULT_PORT + "); authentication required");
+    }
+
+    // ---- transport / device observers ------------------------------------------------------
+    private double barBeats() {
+        int num = transport.timeSignature().numerator().get();
+        int den = transport.timeSignature().denominator().get();
+        return num > 0 && den > 0 ? num * 4.0 / den : 4.0;
+    }
+
+    private void onPosition(double beat) {
+        long bar = (long) Math.floor(beat / barBeats() + 1e-9);
+        if (bar != lastBar) {
+            boolean crossed = lastBar != Long.MIN_VALUE && transport.isPlaying().get();
+            lastBar = bar;
+            if (crossed) {
+                applyDeferred();
+            }
+        }
+    }
+
+    private void onPlaying(boolean playing) {
+        if (!playing) {
+            return;
+        }
+        // Playback starting exactly on a bar line: the device swaps there (host 2026-12-10).
+        double beat = transport.playPosition().get();
+        double phase = beat / barBeats();
+        if (Math.abs(phase - Math.rint(phase)) < 1e-3) {
+            applyDeferred();
+        }
+    }
+
+    private void applyDeferred() {
+        for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
+            if (deferred.get(k).isEmpty()) {
+                continue;
+            }
+            int t = resolve(k).track;
+            if (t >= 0) {
+                for (ParamWrite w : deferred.get(k)) {
+                    device[t].setDirectParameterValueNormalized(w.directId(), w.value(), 1);
+                }
+            }
+            debug("deferred params applied slot=" + k + " count=" + deferred.get(k).size() + " resolved=" + (t >= 0));
+            deferred.get(k).clear();
+        }
+    }
+
+    private void onDirectValue(int t, String id, double value) {
+        for (int r = 0; r < REVERT_IDS.length; r++) {
+            if (REVERT_IDS[r].equals(id)) {
+                if (value >= 0.5 && revertLevel[t][r] < 0.5) {
+                    revertEdges[t]++; // rising edge, same rule as the device (spec §2.2)
+                }
+                revertLevel[t][r] = value;
+            }
+        }
+    }
+
+    // ---- slot resolution (T23) --------------------------------------------------------------
+    record Resolution(int track, String problem, int devices) {
+    }
+
+    Resolution resolve(int slot) {
+        String name = slotTrack[slot].get() == null ? "" : slotTrack[slot].get().trim();
+        if (name.isEmpty()) {
+            return new Resolution(-1, "slot_unbound", 0);
+        }
+        for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
+            if (k != slot && name.equals(slotTrack[k].get() == null ? "" : slotTrack[k].get().trim())) {
+                return new Resolution(-1, "track_bound_to_two_slots", 0);
+            }
+        }
+        int found = -1;
+        int count = 0;
+        for (int i = 0; i < TRACKS; i++) {
+            if (track[i].exists().get() && name.equals(track[i].name().get())) {
+                found = i;
+                count++;
+            }
+        }
+        if (count == 0) {
+            return new Resolution(-1, "track_not_found", 0);
+        }
+        if (count > 1) {
+            return new Resolution(-1, "track_name_ambiguous", 0);
+        }
+        int devices = deviceBank[found].itemCount().get();
+        if (devices == 0 || !device[found].exists().get()) {
+            return new Resolution(-1, "device_not_found", devices);
+        }
+        if (devices > 1) {
+            return new Resolution(-1, "device_ambiguous", devices);
+        }
+        return new Resolution(found, null, devices);
+    }
+
+    // ---- connections ---------------------------------------------------------------------------
+    private void accept(RemoteConnection connection) {
+        if (sessions.size() >= MAX_CONNECTIONS) {
+            debug("connection refused: limit");
+            connection.disconnect();
+            return;
+        }
+        Session s = new Session(connection);
+        sessions.add(s);
+        connection.setDisconnectCallback(() -> close(s, null));
+        connection.setReceiveCallback(data -> receive(s, data));
+        host.scheduleTask(() -> {
+            if (!s.authenticated) {
+                close(s, "hello_timeout");
+            }
+        }, HELLO_TIMEOUT_MS);
+    }
+
+    private void close(Session s, String reason) {
+        if (s.closed) {
+            return;
+        }
+        s.closed = true;
+        s.authenticated = false;
+        sessions.remove(s);
+        if (reason != null) {
+            debug("disconnect: " + reason);
+            try {
+                s.connection.disconnect();
+            } catch (RuntimeException ignored) {
+                // already gone
+            }
+        }
+    }
+
+    private void receive(Session s, byte[] data) {
+        if (s.closed) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Message m = null;
+        try {
+            if (!s.limiter.allow(now)) {
+                throw new Rejected("rate_limited");
+            }
+            m = BridgeProtocol.parse(data);
+            if (!s.authenticated) {
+                hello(s, m, now);
+                return;
+            }
+            final Message msg = m;
+            // Same execution path as the host-tested spike build (scheduleTask, FIFO).
+            host.scheduleTask(() -> execute(s, msg), 0);
+        } catch (Rejected e) {
+            rejected++;
+            send(s, BridgeProtocol.error(m, e.code));
+            // Protocol violations end the session; nothing more is accepted from it.
+            close(s, e.code);
+        }
+    }
+
+    private void hello(Session s, Message m, long now) throws Rejected {
+        if (authGuard.blocked(now)) {
+            throw new Rejected("auth_locked");
+        }
+        String presented = BridgeProtocol.helloToken(m);
+        String expected = TokenFile.read();
+        if (expected == null) {
+            authGuard.failed(now);
+            throw new Rejected("service_token_unavailable");
+        }
+        if (!BridgeProtocol.tokenMatches(presented, expected)) {
+            authGuard.failed(now);
+            throw new Rejected("auth_failed");
+        }
+        authGuard.succeeded();
+        s.authenticated = true;
+        send(s, new BridgeProtocol.Json().put("seq", m.seq()).put("op", "H").put("ok", true)
+                .put("proto", BridgeProtocol.PROTOCOL_VERSION).put("slots", BridgeProtocol.SLOTS)
+                .put("testOps", testOps.get()).line());
+        debug("session authenticated");
+    }
+
+    private void execute(Session s, Message m) {
+        if (s.closed || !s.authenticated) {
+            return;
+        }
+        try {
+            switch (m.op()) {
+                case 'N' -> inject(s, m);
+                case 'P' -> params(s, m);
+                case 'C' -> {
+                    int slot = BridgeProtocol.slot(m);
+                    deferred.get(slot).clear();
+                    send(s, BridgeProtocol.reply(m, true));
+                }
+                case 'Q' -> send(s, status(m));
+                case 'T' -> testOp(s, m);
+                default -> throw new Rejected("unknown_op");
+            }
+        } catch (Rejected e) {
+            rejected++;
+            send(s, BridgeProtocol.error(m, e.code));
+        } catch (RuntimeException e) {
+            rejected++;
+            host.errorln("GENESIS Bridge: op " + m.op() + " failed: " + e.getClass().getSimpleName());
+            send(s, BridgeProtocol.error(m, "internal"));
+        }
+    }
+
+    private void inject(Session s, Message m) throws Rejected {
+        int slot = BridgeProtocol.slot(m);
+        int[] pairs = BridgeProtocol.notePairs(m); // validated completely before any injection
+        for (int i = 0; i < pairs.length; i += 2) {
+            noteInput[slot].sendRawMidiEvent(0x90, pairs[i], pairs[i + 1]);
+            noteInput[slot].sendRawMidiEvent(0x80, pairs[i], 0);
+        }
+        injected += pairs.length / 2;
+        send(s, new BridgeProtocol.Json().put("seq", m.seq()).put("op", "N").put("ok", true)
+                .put("symbols", pairs.length / 2).line());
+    }
+
+    private void params(Session s, Message m) throws Rejected {
+        ParamMessage p = BridgeProtocol.params(m);
+        Resolution r = resolve(p.slot());
+        if (r.track() < 0) {
+            throw new Rejected(r.problem());
+        }
+        Set<String> known = paramIds.get(r.track());
+        for (ParamWrite w : p.writes()) {
+            if (!known.contains(w.directId())) {
+                throw new Rejected("unknown_param"); // nothing written: all-or-nothing
+            }
+        }
+        if (p.atNextBar()) {
+            deferred.get(p.slot()).clear(); // latest delivery wins, like the bank
+            deferred.get(p.slot()).addAll(p.writes());
+        } else {
+            for (ParamWrite w : p.writes()) {
+                device[r.track()].setDirectParameterValueNormalized(w.directId(), w.value(), 1);
+            }
+        }
+        send(s, new BridgeProtocol.Json().put("seq", m.seq()).put("op", "P").put("ok", true)
+                .put("writes", p.writes().size()).put("deferred", p.atNextBar()).line());
+    }
+
+    private String status(Message m) {
+        StringBuilder slots = new StringBuilder("[");
+        for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
+            Resolution r = resolve(k);
+            BridgeProtocol.Json j = new BridgeProtocol.Json().put("slot", k)
+                    .put("track", slotTrack[k].get()).put("ready", r.track() >= 0).put("problem", r.problem())
+                    .put("devices", r.devices()).put("deferred", deferred.get(k).size())
+                    .put("revertEdges", r.track() >= 0 ? revertEdges[r.track()] : -1)
+                    .put("paramIds", r.track() >= 0 ? paramIds.get(r.track()).size() : 0);
+            if (k > 1) {
+                slots.append(',');
+            }
+            slots.append(j.object());
+        }
+        slots.append(']');
+        return new BridgeProtocol.Json().put("seq", m.seq()).put("op", "Q").put("ok", true)
+                .put("proto", BridgeProtocol.PROTOCOL_VERSION).put("playing", transport.isPlaying().get())
+                .put("beat", transport.playPosition().get()).put("barBeats", barBeats())
+                .put("testOps", testOps.get()).put("symbols", injected).put("rejected", rejected)
+                .raw("slots", slots.toString()).line();
+    }
+
+    /**
+     * Test-only (preference, default off): 'T' + sub-op. 'p' play, 's' stop, 'J' + double beat
+     * (seek via play-start marker), 'a' + slot + byte (arm), 'm' + slot + byte (0 OFF, 1 AUTO, 2 ON),
+     * 'L' + byte enable + double start + double duration (arranger loop).
+     */
+    private void testOp(Session s, Message m) throws Rejected {
+        if (!testOps.get()) {
+            throw new Rejected("test_ops_disabled");
+        }
+        if (m.bodyLength() < 1) {
+            throw new Rejected("bad_message");
+        }
+        ByteBuffer b = ByteBuffer.wrap(m.data(), 4, m.bodyLength() - 1);
+        char sub = (char) (m.data()[3] & 0xFF);
+        try {
+            switch (sub) {
+                case 'p' -> transport.play();
+                case 's' -> transport.stop();
+                case 'J' -> {
+                    transport.playStartPosition().set(b.getDouble());
+                    transport.jumpToPlayStartPosition();
+                }
+                case 'a', 'm' -> {
+                    int slot = b.get() & 0xFF;
+                    int value = b.get() & 0xFF;
+                    if (slot < 1 || slot > BridgeProtocol.SLOTS) {
+                        throw new Rejected("bad_slot");
+                    }
+                    Resolution r = resolve(slot);
+                    if (r.track() < 0) {
+                        throw new Rejected(r.problem());
+                    }
+                    if (sub == 'a') {
+                        track[r.track()].arm().set(value != 0);
+                    } else {
+                        if (value > 2) {
+                            throw new Rejected("bad_message");
+                        }
+                        track[r.track()].monitorMode().set(new String[] {"OFF", "AUTO", "ON"}[value]);
+                    }
+                }
+                case 'L' -> {
+                    boolean on = b.get() != 0;
+                    transport.arrangerLoopStart().set(b.getDouble());
+                    transport.arrangerLoopDuration().set(b.getDouble());
+                    transport.isArrangerLoopEnabled().set(on);
+                }
+                default -> throw new Rejected("bad_message");
+            }
+        } catch (java.nio.BufferUnderflowException e) {
+            throw new Rejected("bad_message");
+        }
+        send(s, BridgeProtocol.reply(m, true));
+    }
+
+    private void send(Session s, String line) {
+        try {
+            s.connection.send(line.getBytes(StandardCharsets.UTF_8));
+        } catch (RuntimeException e) {
+            host.errorln("GENESIS Bridge: reply failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** Off by default. Never logs payloads, tokens or musical content. */
+    private void debug(String line) {
+        if (debugLog == null || !debugLog.get()) {
+            return;
+        }
+        try {
+            Files.writeString(Path.of(System.getProperty("java.io.tmpdir"), "genesis-bridge.log"),
+                    System.currentTimeMillis() + " " + line + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (Exception ignored) {
+            // diagnostics must never disturb the bridge
+        }
+    }
+
+    @Override
+    public void flush() {
+    }
+
+    @Override
+    public void exit() {
+        for (Session s : new ArrayList<>(sessions)) {
+            close(s, "exit");
+        }
+        host.println("GENESIS Bridge: exit");
+    }
+}

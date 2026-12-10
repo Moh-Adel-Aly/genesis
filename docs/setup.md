@@ -1,0 +1,286 @@
+# GENESIS setup guide
+
+GENESIS is a sequencer inside Bitwig Studio: one Euclidean rhythm and one shared pitch
+bank play four parts (Melody, Pad, Bass, Counter) on your synths. AI ideas are optional
+and arrive on the next bar line, never in the middle of a bar.
+
+Takes about 30 minutes the first time. You need Windows 10/11 (64-bit) and a Bitwig
+Studio licence. No administrator rights are needed. The firewall step asks Windows for
+permission once: click **Yes** on the Windows prompt (step 5).
+
+Problems? See [troubleshooting.md](troubleshooting.md).
+
+---
+
+## 1. Start GENESIS.exe
+
+Double-click **GENESIS.exe**. It needs no Python and no other install.
+
+Windows may warn the first time, because the file is not code-signed:
+- "Windows protected your PC" (SmartScreen): click **More info**, then **Run anyway**.
+- An antivirus may also ask; allow it only if you got GENESIS.exe from a person you trust.
+
+The GENESIS window has two tabs:
+- **Status** shows a checklist. Green = OK, amber = needs attention, red = must fix.
+- **Models** compares the AI models (see step 10).
+
+Work down the checklist with the steps below. Click **Refresh** after each step.
+
+## 2. Bitwig Studio 6.1.7 (exactly this version)
+
+Install **Bitwig Studio 6.1.7** to the default folder `C:\Program Files\Bitwig Studio`.
+GENESIS is built for this exact version. If Bitwig updates itself, go back to 6.1.7.
+The checklist line *Bitwig Studio 6.1.7* turns green when the version is right.
+
+## 3. loopMIDI ports
+
+Install **loopMIDI** (Tobias Erichsen). Open it and create five ports with exactly these names:
+
+| Port | Used for |
+|---|---|
+| `GENESIS Monitor` | testing and checks |
+| `GENESIS Melody` | Melody synth |
+| `GENESIS Pad` | Pad synth |
+| `GENESIS Bass` | Bass synth |
+| `GENESIS Counter` | Counter-melody synth |
+
+Type the name in the box at the bottom, click **+**. Keep loopMIDI running whenever you
+use GENESIS (the ports exist only while it runs). Tip: tick "Autostart" in its tray menu.
+
+If your synths are hardware on a USB MIDI interface, you can send a part straight to that
+interface instead of a loopMIDI port (step 7). The loopMIDI ports are still needed for checks.
+
+## 4. Patchbay (loads GENESIS into Bitwig)
+
+GENESIS is a native Bitwig device. Bitwig only loads it through **Patchbay**.
+
+1. Get **Patchbay 0.36.0-dev.17** for Windows from its GitHub releases page
+   (`shaboogen-dev/Patchbay`). Unzip it to `C:\BML\` so you get
+   `C:\BML\BML-0.36.0-dev.17-windows\`.
+2. In GENESIS.exe click **Open Patchbay** (or run `bml-ui.cmd` in that folder).
+3. In Patchbay **Settings**, set the Bitwig path to
+   `C:\Program Files\Bitwig Studio\Bitwig Studio.exe`. Check that the **Maps** page lists 6.1.7 as supported.
+4. On the **Mods** page, tick **Framework: Nitro Devices**.
+5. **Tools > Device Folders**: add `C:\BML-devices`.
+
+**Always start Bitwig from Patchbay (Load button).** Started from the Start menu or a
+desktop shortcut, Bitwig runs without GENESIS.
+
+## 5. Install GENESIS
+
+1. **Quit Bitwig completely.** GENESIS.exe refuses to install while Bitwig runs.
+2. Click **Install / Update GENESIS** and confirm. It copies:
+   - the GENESIS device to `C:\BML-devices\genesis\`,
+   - the GENESIS Bridge extension to `Documents\Bitwig Studio\Extensions\`,
+   - the Grid module (if included in this GENESIS.exe) to `C:\BML-devices\genesis\`.
+
+   Each file is checked (SHA-256). A different file already there is backed up first to
+   `%LOCALAPPDATA%\GENESIS\backup\`.
+3. Last step, **Block outside access to GENESIS (port 58017)**: GENESIS explains it, you
+   click **Continue**, and Windows asks for permission: click **Yes**. See step 9.
+4. Start Bitwig **through Patchbay (Load)**. The checklist lines *... installed* turn green.
+
+To update later: get the new GENESIS.exe, quit Bitwig, click Install / Update again.
+Nothing updates on its own.
+
+## 6. The GENESIS track
+
+In a new Bitwig project:
+
+1. Add an **instrument track**, name it `GENESIS`. Leave the instrument slot empty.
+2. From the browser insert **GENESIS** (category Note FX, creator GENESIS).
+3. **Monitor ON (important).** Set the track's monitor mode to **On** (In the track's I/O
+   section in the Inspector). Without it GENESIS gets no input from the bridge and
+   new banks never arrive. Arming the track also works, but arm is **not** restored after
+   reopening a project; monitor On is.
+4. **Track input.**
+   - With the GENESIS Bridge (step 8): input = `GENESIS Bridge - GENESIS 1`.
+   - Without the bridge: input = **No input**.
+   - Never leave it on "All ins". Bitwig adds every loopMIDI port as a controller input,
+     so "All ins" would feed GENESIS's own output back into it.
+5. The GENESIS track itself must not send to any hardware port. Only the four HW
+   Instrument devices in step 7 talk to synths.
+
+Save this project as your **template** (File > Save as, e.g. `GENESIS Template`) so the
+setup is done once.
+
+## 7. Route the four parts to your synths
+
+GENESIS plays Melody on channel 1, Pad on 2, Bass on 3, Counter on 4. Pick one option.
+
+### Option A: everything on the GENESIS track (recommended)
+
+1. After GENESIS, insert an **Instrument Layer** with **4 layers**.
+2. Select layer 1, in the Inspector set its **Channel** filter to **1**. Layer 2 -> 2,
+   layer 3 -> 3, layer 4 -> 4. Set each filter **while that layer is selected**, then click
+   the other layers to check (Bitwig can reset a filter to "All" otherwise).
+3. In each layer insert **HW Instrument**: MIDI out = `GENESIS Melody` / `Pad` / `Bass` /
+   `Counter` (or your synth's MIDI interface), channel = the channel your synth listens on.
+
+### Option B: one track per synth
+
+1. Turn off any Instrument Layer on the GENESIS track.
+2. Add four instrument tracks. On each: **Note Receiver** (source = the GENESIS device,
+   Mutes: Input on) -> **Channel Filter** (only that part's channel) -> **HW Instrument**
+   (your synth's port and channel).
+
+Both options were checked on a real Bitwig 6.1.7: each port received only its own part,
+no duplicates, no stuck notes.
+
+**Avoid feedback:** set every unused track input to **No input**, and switch off "MIDI
+thru/echo" on synths that send MIDI back on the same interface. Your drum machine keeps
+its own track and clock; GENESIS does not send to it.
+
+## 8. Controls and the GENESIS Bridge
+
+### Remote Controls (knobs and buttons)
+
+The GENESIS device has no ready-made Remote Controls page. Make one once and save it in
+your template:
+
+1. Select the GENESIS device, open the Remote Controls panel, click **+** to add a page.
+2. Assign eight knobs, for example: Density, Steps, Rotation, Division, Bass Act,
+   Pad Act, Ctr Act, Variation.
+3. Buttons (AI Rhythm, New Melody, New Composition, Revert) are 0..1 parameters: a
+   value going above half triggers once; holding it does nothing more. Map them like knobs.
+
+Map a hardware controller: **Settings > Controllers**, add your controller (or "Generic
+MIDI Keyboard"), set its Remote Controls CC numbers. Takeover mode **Catch** (default)
+ignores a knob until it passes the current value; buttons must go 0 -> 127. Use
+**Immediate** if you prefer jumps.
+
+### GENESIS Bridge (needed for AI banks)
+
+1. **Settings > Controllers > Add controller > GENESIS > Bridge**.
+2. MIDI input: a loopMIDI port that **no** HW Instrument sends to (e.g. `GENESIS Monitor`).
+3. In **Studio I/O** (GENESIS instances), set **Slot 1 track** to the exact name of your
+   GENESIS track (`GENESIS`).
+4. GENESIS track input = `GENESIS Bridge - GENESIS 1` (step 6).
+
+## 9. Firewall (part of Install)
+
+The bridge uses Bitwig's remote socket on TCP port **58017**. Bitwig opens that port to
+your whole network and it cannot be limited to this PC. If Windows asks whether Bitwig
+may use the network, choose **Cancel / do not allow**.
+
+Install / Update ends by adding one Windows Firewall rule, **GENESIS - block inbound TCP
+58017** (inbound, block, TCP port 58017, all network profiles). Windows shows its
+permission prompt (UAC): click **Yes**. No other firewall rule is touched, and running
+Install again replaces the rule instead of adding a second one.
+
+GENESIS on this PC keeps working with the rule in place: Windows Firewall does not filter
+connections inside the same PC (loopback), which is how the AI service talks to Bitwig.
+
+Clicked **Skip** or **No**? The checklist shows *Skipped: other computers on your network
+can reach port 58017* (a warning, nothing breaks). Click **Add firewall rule** (or
+double-click that line) to try again. Advanced/manual: `packaging\firewall.ps1`.
+
+## 10. AI: API key, models, offline use
+
+### API key
+
+AI ideas use Anthropic's API (paid per use). Without a key everything else works: the
+built-in local generator runs on your PC for free.
+
+- **First start:** if no key is found, a small window opens. Paste your key and click
+  **Save**, or click **Run offline (no AI)**.
+- The key is saved in **Windows Credential Manager** for your Windows account on this PC
+  only. It is **not** in the GENESIS folder, so copying GENESIS to another PC never copies the key.
+- **Set API key** in GENESIS.exe changes it later.
+- **Each person should use their own key**, with a monthly **spend limit** set in the
+  Anthropic console. Never share or post a key.
+- Optional alternative: a text file `.env` next to GENESIS.exe (or in the repo root) with
+  `ANTHROPIC_API_KEY=...`. Anyone who copies that folder gets the key: don't share it,
+  never commit it.
+
+GENESIS.exe shows only where the key comes from (env / .env / saved on this PC /
+missing), never the key.
+
+### Start the AI service
+
+Click **Start AI service**. The status line shows *running on 127.0.0.1:PORT*. It runs
+hidden; closing the GENESIS window stops it. If it stops, playback continues unchanged;
+you only lose new AI ideas.
+
+### Model choice
+
+The **Model** list on the Status tab:
+
+| Model | Price per million tokens (in / out) |
+|---|---|
+| Opus 5.5 (default) | $4 / $20 |
+| Sonnet 5.5 | $2 / $10 |
+| Haiku 5.5 | $0.10 / $0.50 |
+| Offline (no AI) | free |
+
+A change applies to the next generation, never to one already running.
+
+### Comparing models
+
+The **Models** tab shows per model: calls, success rate, failures (invalid output /
+refusal / timeout / API error), typical and slow response time (p50 / p95), tokens,
+cost, cost per approved bank, fitness score, approval rate and your ratings. Choose
+"This session", "Today" or "All". It refreshes every 5 seconds.
+
+Rate by ear: while a bank plays, click a thumb up/down (with a short note if you like).
+The rating goes to the bank playing now. Over a few sessions this shows which model you
+like for which style. **Export CSV** saves the table.
+
+### Fully offline
+
+Choose **Offline (no AI)** in the Model list (or never enter a key). Advanced:
+`.venv\Scripts\python -m genesis_service --provider local`. Nothing leaves your PC.
+
+## 11. Every session
+
+1. loopMIDI running.
+2. Patchbay > **Load** (starts Bitwig with GENESIS).
+3. Open your GENESIS template or project.
+4. Optional: GENESIS.exe > **Start AI service**.
+
+## Uninstall
+
+Quit Bitwig, click **Uninstall** in GENESIS.exe. It moves the GENESIS files to
+`%LOCALAPPDATA%\GENESIS\backup\` and offers to remove the firewall rule (Windows asks
+for permission again; only the GENESIS rule is removed). Advanced path: `packaging\uninstall.ps1` (moves the GENESIS files to
+`%LOCALAPPDATA%\GENESIS\backup\`, nothing is deleted outright). By hand: delete
+`C:\BML-devices\genesis\GENESIS*.bwdevice`/`.bwmodule` and
+`Documents\Bitwig Studio\Extensions\GENESIS Bridge.bwextension`. Remove a saved key in
+Windows **Credential Manager** > Windows Credentials (entry `GENESIS/ANTHROPIC_API_KEY`),
+or from a source checkout with `python -m genesis_service --forget-key`.
+
+---
+
+## Advanced: PowerShell scripts (developers, from the repository)
+
+The same install with scripts, from the repo root (Windows PowerShell 5.1, no admin):
+
+```powershell
+# 1. build the artifacts (see host/nitro and host/extension), then record their hashes
+powershell -ExecutionPolicy Bypass -File packaging\pin.ps1
+#    a builder wrote elsewhere?  -Import "device=C:\path\GENESIS.bwdevice"
+# 2. check, plan, install
+powershell -ExecutionPolicy Bypass -File packaging\verify.ps1
+powershell -ExecutionPolicy Bypass -File packaging\install.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File packaging\install.ps1
+# 3. remove again (files are moved to %LOCALAPPDATA%\GENESIS\backup\...-uninstall)
+powershell -ExecutionPolicy Bypass -File packaging\uninstall.ps1 [-RestoreBackup]
+# firewall: prints the same rule GENESIS.exe adds; -Apply only from an administrator PowerShell
+# (-Remove to delete it, -BitwigOnly to limit it to BitwigStudioApp.exe)
+powershell -ExecutionPolicy Bypass -File packaging\firewall.ps1
+```
+
+`packaging\manifest.json` lists every component with source, destination and pinned
+SHA-256. `install.ps1` refuses while Bitwig runs, refuses unpinned or changed files, backs
+up replaced files and writes `%LOCALAPPDATA%\GENESIS\install-record.json` (GENESIS.exe
+writes the same record). Build GENESIS.exe: `packaging\build_exe.ps1 -InstallPyInstaller`.
+
+Companion service from source:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[service,host]"
+.venv\Scripts\python -m genesis_service --provider anthropic   # key prompt if none saved
+.venv\Scripts\python -m genesis_service --provider local       # offline
+.venv\Scripts\python -m genesis_service --set-key | --forget-key
+```

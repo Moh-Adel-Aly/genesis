@@ -9,7 +9,12 @@ Structured outputs constrain the response to our JSON schema; we still parse
 and validate everything locally (schemas cannot express ranges, and model
 output is untrusted). ``fallbacks="default"`` asks the API to re-run a request
 declined for policy reasons on its default fallback model; disable with
-``use_fallbacks=False``.
+``use_fallbacks=False``. Per-model policy (genesis_service.models): only
+claude-opus-5-5 / claude-sonnet-5-5 / claude-haiku-5-5; never ``thinking``,
+``budget_tokens``, sampling parameters or a forced ``tool_choice``; explicit
+``output_config.effort``; server-side fallback only for models that have it
+(not Haiku 5.5: a refusal there fails the job). Every call attempt is recorded
+in genesis_service.metrics (when enabled) - prompt as hash + length only.
 
 What the provider sees: a compact, whitelisted request summary (genre, custom
 genre as escaped data, key/scale/length, masks, locks, ranges, live controls,
@@ -33,8 +38,10 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 from genesis_core.providers import CandidateSummary, Issue, Patch, ProviderError, Recipe, Review
 
+from .. import metrics
 from ..config import DEFAULT_MODEL, PROVIDER_CALL_TIMEOUT_S
 from ..logs import log_event
+from ..models import MODELS, UnknownModel, check_model
 from .fields import (
     LANES, FieldContext, FieldError, allowed_field_ids, coerce_kind, context_from_request,
     describe_field, validate_point, validate_recipe_entry,
@@ -188,6 +195,19 @@ _FATAL = _exc_classes("AuthenticationError", "PermissionDeniedError", "BadReques
 _RETRYABLE = _exc_classes("APITimeoutError", "APIConnectionError", "RateLimitError",
                           "InternalServerError")
 _STATUS = _exc_classes("APIStatusError")
+_AUTH = _exc_classes("AuthenticationError")
+
+# Called (no arguments) when the provider rejects the credentials (401). Registered by
+# __main__ (credentials.mark_active_key_invalid); hooks must not raise or prompt.
+AUTH_FAILURE_HOOKS: List[Callable[[], Any]] = []
+
+
+def _auth_failed() -> None:
+    for hook in list(AUTH_FAILURE_HOOKS):
+        try:
+            hook()
+        except Exception:
+            pass
 
 
 class _AnthropicBase:
@@ -204,6 +224,11 @@ class _AnthropicBase:
             # Credentials come only from env / the SDK's own resolution; never passed or logged here.
             client = _anthropic.Anthropic(max_retries=0)
         self._client = client
+        try:
+            check_model(model)
+        except UnknownModel as exc:
+            raise ProviderError(str(exc)) from None
+        use_fallbacks = use_fallbacks and MODELS[model].server_fallback
         self.model = model
         self.name = f"anthropic:{model}"
         self._call_timeout = float(call_timeout_s)
@@ -270,38 +295,60 @@ class _AnthropicBase:
             if timeout < self._min_call_s:
                 raise ProviderError(f"deadline exhausted ({last})")
             t0 = self._clock()
+            role = "planner" if prompt_version.startswith("planner") else "reviewer"
+            fp = metrics.prompt_fingerprint(system, user) if metrics.enabled() else None
+
+            def rec(outcome, resp=None, exc=None, validation=None, reason=""):
+                metrics.record_call(role=role, model=self.model, resp=resp,
+                                    latency_ms=int((self._clock() - t0) * 1000), outcome=outcome,
+                                    error_class=type(exc).__name__ if exc is not None else "",
+                                    validation=validation, validation_reason=reason, prompt=fp,
+                                    attempt=attempt)
             try:
                 resp = self._create(timeout, system, user, schema)
             except _FATAL as exc:
+                rec("api_error", exc=exc)
+                if (_AUTH and isinstance(exc, _AUTH)) or getattr(exc, "status_code", 0) == 401:
+                    _auth_failed()
                 log_event("provider_call_failed", provider=self.name, attempt=attempt,
                           errorType=type(exc).__name__, promptVersion=prompt_version)
                 raise ProviderError(f"provider rejected call: {type(exc).__name__}") from None
             except _RETRYABLE + (TimeoutError, ConnectionError) as exc:
+                rec("timeout" if "Timeout" in type(exc).__name__ else "api_error", exc=exc)
                 last = type(exc).__name__
                 log_event("provider_call_retryable", provider=self.name, attempt=attempt,
                           errorType=last, promptVersion=prompt_version)
                 continue
             except _STATUS as exc:
+                rec("api_error", exc=exc)
                 last = type(exc).__name__
                 status = getattr(exc, "status_code", 0) or 0
+                if status == 401:
+                    _auth_failed()
                 log_event("provider_call_failed", provider=self.name, attempt=attempt,
                           errorType=last, httpStatus=status, promptVersion=prompt_version)
                 if status >= 500:
                     continue
                 raise ProviderError(f"provider error: {last}") from None
             if self._is_cancelled(cancel):
+                rec("ok", resp=resp, validation="discarded", reason="canceled")
                 raise ProviderError("canceled")      # late response discarded
             if deadline is not None and self._clock() > deadline:
+                rec("timeout", resp=resp, validation="discarded", reason="deadline_exceeded")
                 raise ProviderError("deadline exceeded")
             try:
                 result = validate(self._extract_json(resp))
             except (OutputError, FieldError) as exc:
+                refusal = str(exc) == "refusal"
+                rec("refusal" if refusal else "invalid_output", resp=resp, validation="fail",
+                    reason=str(exc)[:80])
                 last = f"invalid output: {exc}"
                 log_event("provider_output_rejected", provider=self.name, attempt=attempt,
                           reason=str(exc)[:120], promptVersion=prompt_version)
                 if str(exc) == "refusal":
                     raise ProviderError("model declined the request") from None
                 continue
+            rec("ok", resp=resp, validation="pass")
             log_event("provider_call_ok", provider=self.name, attempt=attempt,
                       promptVersion=prompt_version, served=str(getattr(resp, "model", "")),
                       durationMs=int((self._clock() - t0) * 1000))
