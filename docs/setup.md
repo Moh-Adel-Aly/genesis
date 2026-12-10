@@ -188,6 +188,29 @@ as another account: the bridge reads the token from your real
 If you add, remove or rename loopMIDI ports while Bitwig runs, MIDI outputs can fail with
 "no driver installed": restart Bitwig.
 
+### Using the buttons
+
+With the AI service running (step 10) and the bridge set up as above, the device
+buttons on GENESIS start a new bank:
+
+* **AI RHYTHM**: new rhythm for the current key and scale.
+* **NEW MELODY**: new melody.
+* **NEW COMP**: a whole new composition. Use this after changing Genre, Key, Scale or
+  Phrase. AI RHYTHM and NEW MELODY ignore those changes.
+* **REVERT**: go back to the previous bank.
+
+A new bank starts playing at the next phrase boundary while the transport runs. The
+service log (GENESIS.exe > Status > Open logs) shows each press. Without the service
+the buttons do nothing, and the device keeps playing its built-in bank.
+
+### Song tab: match a reference track
+
+GENESIS.exe > **Song** > *Choose song...* > **Analyze** reads an audio file on this PC.
+It finds the genre, key, scale and phrase length; the audio is never uploaded.
+**Apply to GENESIS in Bitwig** writes those values onto the device in the chosen slot
+(1 = the "Slot 1 track"). Then press **NEW COMP**. Set the tempo in Bitwig yourself:
+the tab shows the BPM it found.
+
 ## 9. Firewall (part of Install)
 
 The bridge uses Bitwig's remote socket on TCP port **58017**. Bitwig opens that port to
@@ -267,7 +290,7 @@ Choose **Offline (no AI)** in the Model list (or never enter a key). Advanced:
 1. loopMIDI running.
 2. Patchbay > **Load** (starts Bitwig with GENESIS).
 3. Open your GENESIS template or project.
-4. Optional: GENESIS.exe > **Start AI service**.
+4. GENESIS.exe > **Start AI service** (needed for the device buttons and the Song tab).
 
 ## Uninstall
 
