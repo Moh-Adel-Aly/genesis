@@ -57,12 +57,12 @@ The script then:
 |---|---|
 | Builder | `polarity/bitwig-devices@9a0748c54d90ad325a781d075e8d60aebdc294b3` |
 | Compiler profile | `windows-x86_64-bitwig-6.1.7` (`bitwig.jar` `a5b30346…3367`, `libs.jar` `f7b857c7…3885`) |
-| Nitro source SHA-256 | `7bd51ac0c4cc2390de3a56a439bc0c22f22341a3b8cf30e7c8f8fa82d0c72c0a` |
+| Nitro source SHA-256 | `c5e715ca395b6ea5e34e7bdfe8696bb54df0ec0a0b6c0ed3d317515dfb55160d` (revision 2, mappable New Composition) |
 | Artifact | `C:\BML-devices\genesis\GENESIS Spike.bwdevice` |
-| Artifact SHA-256 | `192c06bd3dac99c26ba8b7ca5980ce0e6880eaebeb6f79040de8894876dfbfd0` (identical across two full runs) |
+| Artifact SHA-256 | `6fbff3069e93ad789fefc2cc203a76de43b53fe6789fa04173d5277887411970` (revision 2; revision 1 was `192c06bd…dfbfd0`) |
 | Upstream gate (`bitwig-6.1.3-note-hybrid` profile, 6.1.7 inputs) | 18/18 checks pass, 0 findings, `PASS (ready-for-controlled-host-test)` |
 | 6.1.7 `NitroFile` reader on embedded payload | pass (1 payload) |
-| Simulated DSP tests | 7/7 pass |
+| Simulated DSP tests | 13/13 pass |
 
 The offline gates verify the following:
 - Exact-version parser plus Bitwig's semantic analysis and LLVM IR verification.
@@ -79,6 +79,7 @@ The DSP tests run the real compiled DSP against a simulated transport at 120 BPM
 - Four events per pulse with channel/key (0/60, 1/64, 2/48, 3/72) and velocity 100/127.
 - Each gate ends 0.225 beat after its note-on.
 - +2 starts exactly at the first frame of the next bar and toggles back on the next press. Repeated presses in one bar arm a single toggle.
+- `action.new_composition` level edge detection: a rise to ≥0.5 is one request; a held or repeated high value is one request; 1.0→0.5→1.0 does not re-arm, 0.49 does; chatter across 0.5 counts each genuine crossing but arms one toggle per bar; a level already high at load does not fire; button and level in one bar arm once.
 - Stop and transport jumps release every held note.
 - Incoming notes are not forwarded.
 
@@ -105,7 +106,8 @@ Spike A step 1.
 |---|---|
 | Name / creator / category | `GENESIS Spike` / `GENESIS` / Note FX (`note_to_note`) |
 | `rhythm.density` | `decimal_value_atom` (class 289) with `preset_identifier` `rhythm.density`, named "Density". Range 0..1, default and initial value 0.4375. Automation and modulation allowed. Native knob (size 3); unit field set to 1, as upstream Chord Arp does for Gate. Wired to `audio_inport f32 density`. |
-| `action.new_composition` | `trigger_value_atom` (class 239) with `preset_identifier` `action.new_composition`, named "New Composition" (short "New"). Native trigger button "NEW". Wired to `event_inport void new_composition`. |
+| `action.new_composition` | `decimal_value_atom` (class 289), named "New Composition" (short "New"). Range 0..1, default and initial value 0, no smoothing. Automation and modulation allowed, so it appears in the automation list and can be mapped like Density. Small native knob "New" (size 1). Wired to `audio_inport f32 new_composition`. The DSP does the edge detection: a request fires when the value is ≥0.5 while re-armed; it re-arms only when the value is <0.5. The detector starts disarmed, so a value that is already high when the device loads does not fire. |
+| `action.new_composition.press` | `trigger_value_atom` (class 239), named "New Composition Button" (short "NEW"). Native trigger button "NEW", for the mouse: one click is one request. Wired to `event_inport void new_composition_press`. Triggers are not offered as automation targets (observed in Bitwig 6.1.7 with revision 1), so this one is for the panel only. |
 | Transport | `transport_component` outputs 0 (playing), 1 (f64 beat time), 2 (beats per frame) |
 | Notes | `event_outport NoteEvent note_out`. On each master pulse it sends 4 note-ons with `channel` 0/1/2/3 and `key` 60/64/48/72 (+2 when transposed) and `v` = 100/127. |
 | Note-off | Same channel and key. Sent at 0.225 beat after the step, or earlier on the next pulse, on transport stop, or on a transport jump. Offs are always emitted before ons in the same frame. |
@@ -118,17 +120,23 @@ filters is the Spike C question and is still **unknown**.
 
 ## Not implemented / deviations (and why)
 
-- **Threshold trigger semantics (≥0.5 rising edge, re-arm <0.5) are not
-  implemented in DSP.** A `trigger_value_atom` reaches Nitro as `event_inport void`,
-  an event with no value (`void` in the port declaration; `new_composition_event_data =
-  {i32}` in the compiled IR). The DSP cannot see a level to threshold. Each host
-  trigger event counts as one press, and presses within the same bar arm one toggle.
-  How Bitwig converts a CC or controller value into trigger events, including its
-  threshold and re-arm, is **host behaviour to test** (spec T-trigger test with a
-  held CC). The fallback, if the host fires repeatedly: a 0..1 decimal atom with
-  edge detection in DSP.
-- **Transpose arming is per press, not "rising edge of a level".** A second
-  press in a later bar toggles back to 0.
+- **New Composition is a decimal level, not a host trigger.** In Bitwig 6.1.7
+  (coordinator, revision 1) the `trigger_value_atom` was not offered in the
+  automation chooser, and Remote Controls mapping by clicking the button only
+  pressed it. Since revision 2 `action.new_composition` is a 0..1 decimal with
+  edge detection in DSP (spec: "otherwise a tested momentary
+  parameter/controller mapping"). There is no hysteresis band beyond the spec's
+  ≥0.5/<0.5 rule, so a signal chattering across 0.5 produces several requests.
+  Requests inside one bar still arm a single toggle.
+- **No momentary mouse button for the level.** No upstream panel widget gives a
+  press=1/release=0 gesture on a decimal (the upstream "momentary" controls
+  are trigger buttons). The mouse path is therefore the separate native NEW
+  trigger button (one click = one request). The level knob also works by mouse:
+  drag it to ≥50 % to fire and back below 50 % to re-arm.
+- **Requests toggle.** A second request in a later bar toggles back to 0.
+- **`action.revert` is not added.** In the spike's two-state model a revert
+  would just be the same toggle; real snapshot swap semantics (F13) belong in the
+  full device.
 - **Bar length is fixed at 4 beats.** Transport output 9 (bar length, per a
   `prism_core.nitro` comment) is not used, to keep "16 sixteenths per bar" exact.
 - **Incoming notes are dropped** (the `note_thru` port is required by the note shell).

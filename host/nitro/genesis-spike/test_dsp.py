@@ -53,7 +53,8 @@ class VoidSlot(c.Structure):
 
 
 class AudioIn(c.Structure):
-    _fields_ = [("density", c.c_void_p), ("beat_time", c.c_void_p), ("beats_per_frame", c.c_void_p)]
+    _fields_ = [("density", c.c_void_p), ("new_composition", c.c_void_p), ("beat_time", c.c_void_p),
+                ("beats_per_frame", c.c_void_p)]
 
 
 class AudioOut(c.Structure):
@@ -81,7 +82,7 @@ def engine():
 class Device:
     """One compiled instance driven frame by frame (block size 1)."""
 
-    def __init__(self, density: float = 7 / 16):
+    def __init__(self, density: float = 7 / 16, level: float = 0.0):
         jit = engine()
 
         def entry(name, result, *args):
@@ -95,13 +96,15 @@ class Device:
         entry("ctor", None, p, p, p)(self.state, None, None)
         self._process = entry("process", c.c_int32, p, p, c.c_uint64, p, p, p, p)
         self.density = aligned(c.c_float * 1)
+        self.level = aligned(c.c_float * 1)
         self.beat = aligned(c.c_double * 1)
         self.bpf = aligned(c.c_float * 1)
         self.ui = aligned(c.c_float * 4)
         self.ui_debug = aligned(c.c_float * 4)
         self.audio_in = aligned(AudioIn)
-        self.audio_in.density, self.audio_in.beat_time, self.audio_in.beats_per_frame = (
-            c.addressof(self.density), c.addressof(self.beat), c.addressof(self.bpf))
+        (self.audio_in.density, self.audio_in.new_composition, self.audio_in.beat_time,
+         self.audio_in.beats_per_frame) = (c.addressof(self.density), c.addressof(self.level),
+                                           c.addressof(self.beat), c.addressof(self.bpf))
         self.audio_out = aligned(AudioOut)
         self.audio_out.ui_state, self.audio_out.ui_debug = c.addressof(self.ui), c.addressof(self.ui_debug)
         self.out_flags = aligned(c.c_uint64)
@@ -114,6 +117,7 @@ class Device:
         self.outputs[0].data, self.outputs[0].capacity = c.addressof(self.note_buffer), 64
         self.outputs[0].stride = c.sizeof(NoteSlot)
         self.density[0] = density
+        self.level[0] = level
         self.bpf[0] = BEATS_PER_FRAME
         self.frame = 0
         self.playing = None
@@ -138,14 +142,22 @@ class Device:
             self.log.append((beat, n.type, n.channel, n.key, n.v))
         self.frame += 1
 
-    def play(self, start_beat: float, beats: float, *, presses=(), thru_at=()) -> float:
-        """Play from start_beat for `beats` beats; presses/thru_at are beat positions."""
+    def play(self, start_beat: float, beats: float, *, presses=(), thru_at=(), levels=()) -> float:
+        """Play from start_beat for `beats` beats.
+
+        presses/thru_at are beat positions of NEW button trigger events and
+        incoming notes; levels is a list of (beat, value) changes of the
+        action.new_composition parameter (held until the next change).
+        """
         frames = int(round(beats / BEATS_PER_FRAME))
         pending = sorted(presses)
         thru = sorted(thru_at)
+        changes = sorted(levels)
         beat = start_beat
         for index in range(frames):
             beat = start_beat + index * BEATS_PER_FRAME
+            while changes and beat >= changes[0][0]:
+                self.level[0] = changes.pop(0)[1]
             press = bool(pending) and beat >= pending[0]
             if press:
                 pending.pop(0)
@@ -154,6 +166,10 @@ class Device:
                 thru.pop(0)
             self.run(beat, True, press=press, thru=feed)
         return beat + BEATS_PER_FRAME
+
+    def requests(self) -> int:
+        """New Composition requests the DSP has counted (panel debug lane 0)."""
+        return round(self.ui_debug[0])
 
     def stop(self, beat: float, frames: int = 64) -> None:
         for _ in range(frames):
@@ -225,6 +241,74 @@ class GenesisSpikeDSP(unittest.TestCase):
         device.stop(8.0)
         bar_one = [key for beat, _, ch, key, _ in onsets(device.log) if beat >= 4.0 and ch == 0]
         self.assertTrue(bar_one and all(key == 62 for key in bar_one))
+
+    def bar_offsets(self, device):
+        """Transpose per bar, from the melody lane's note-ons."""
+        result = {}
+        for beat, _, channel, key, _ in onsets(device.log):
+            if channel == 0:
+                result.setdefault(int(beat // 4.0 + 1e-9), set()).add(key - 60)
+        return {bar: keys.pop() if len(keys) == 1 else keys for bar, keys in result.items()}
+
+    def test_level_rising_edge_applies_at_next_bar(self):
+        device = Device()
+        device.play(0.0, 12.0, levels=((1.3, 1.0), (1.6, 0.0), (5.1, 0.7), (5.4, 0.2)))
+        device.stop(12.0)
+        self.assertEqual({0: 0, 1: 2, 2: 0}, self.bar_offsets(device))
+        self.assertEqual(2, device.requests())
+        self.assert_balanced(device.log)
+
+    def test_level_held_high_is_one_event(self):
+        device = Device()
+        # Rises in bar 0 and stays at 1.0 for three more bars (incl. repeated identical values).
+        device.play(0.0, 16.0, levels=((1.3, 1.0), (2.0, 1.0), (6.0, 0.9), (9.0, 1.0)))
+        device.stop(16.0)
+        self.assertEqual({0: 0, 1: 2, 2: 2, 3: 2}, self.bar_offsets(device))
+        self.assertEqual(1, device.requests())
+
+    def test_level_rearms_only_below_half(self):
+        device = Device()
+        # 1.0 -> 0.5 (still high, no re-arm) -> 1.0: one event; then 0.49 re-arms, 0.5 fires again.
+        device.play(0.0, 12.0, levels=((0.5, 1.0), (1.0, 0.5), (1.5, 1.0), (4.5, 0.49), (5.0, 0.5)))
+        device.stop(12.0)
+        self.assertEqual({0: 0, 1: 2, 2: 0}, self.bar_offsets(device))
+        self.assertEqual(2, device.requests())
+
+    def test_level_chatter_around_half(self):
+        device = Device()
+        # Chatter in bar 0: 0.49/0.51 alternating every 8 frames for 0.5 beat.
+        frame = BEATS_PER_FRAME * 8
+        chatter = [(1.0 + i * frame, 0.51 if i % 2 == 0 else 0.49) for i in range(int(0.5 / frame))]
+        chatter.append((1.0 + int(0.5 / frame) * frame, 0.0))
+        device.play(0.0, 8.0, levels=chatter)
+        device.stop(8.0)
+        rises = sum(1 for _, value in chatter if value >= 0.5)
+        # Every crossing from below is a genuine edge (spec: no hysteresis band),
+        # but all requests inside one bar arm a single toggle.
+        self.assertEqual(rises, device.requests())
+        self.assertEqual({0: 0, 1: 2}, self.bar_offsets(device))
+        # Values that never reach 0.5 never fire.
+        quiet = Device()
+        quiet.play(0.0, 8.0, levels=[(1.0 + i * frame, 0.499 if i % 2 == 0 else 0.0) for i in range(40)])
+        self.assertEqual(0, quiet.requests())
+        self.assertEqual({0: 0, 1: 0}, self.bar_offsets(quiet))
+
+    def test_level_high_at_load_does_not_fire(self):
+        device = Device(level=1.0)
+        device.play(0.0, 8.0, levels=((4.5, 0.0), (5.0, 1.0)))
+        device.stop(8.0)
+        self.assertEqual({0: 0, 1: 0}, self.bar_offsets(device))
+        self.assertEqual(1, device.requests())  # the later genuine edge (bar 1) arms bar 2
+        tail = Device(level=1.0)
+        tail.play(0.0, 12.0, levels=((4.5, 0.0), (5.0, 1.0)))
+        self.assertEqual({0: 0, 1: 0, 2: 2}, self.bar_offsets(tail))
+
+    def test_button_and_level_in_one_bar_arm_once(self):
+        device = Device()
+        device.play(0.0, 8.0, presses=(0.5,), levels=((1.0, 1.0),))
+        device.stop(8.0)
+        self.assertEqual({0: 0, 1: 2}, self.bar_offsets(device))
+        self.assertEqual(2, device.requests())
 
     def test_stop_mid_note_releases_everything(self):
         device = Device()

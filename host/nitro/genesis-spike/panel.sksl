@@ -1,7 +1,7 @@
 // GENESIS Spike panel backdrop. Original GENESIS shader.
 // audioLow    = ui_state: step, pulse count P, transpose (0/2), flags
-//               (1 armed, 2 playing, 4 notes held)
-// audioMedium = ui_debug: trigger presses, pulses sent, dropped input notes,
+//               (1 armed, 2 playing, 4 notes held, 8 level latched high)
+// audioMedium = ui_debug: New Composition requests, pulses sent, dropped input notes,
 //               ready marker (1 once the Nitro core has run)
 uniform float4 audioLow;
 uniform float4 audioMedium;

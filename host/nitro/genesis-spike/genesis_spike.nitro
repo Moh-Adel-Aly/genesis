@@ -10,21 +10,33 @@
 //       melody  channel 0 key 60 | pad     channel 1 key 64
 //       bass    channel 2 key 48 | counter channel 3 key 72
 //     velocity 100, released 90 % of a sixteenth after the step boundary.
-//   * The new_composition trigger arms a +2 semitone toggle that is applied
-//     only on the next bar boundary (step 0 while playing).
+//   * A New Composition request arms a +2 semitone toggle that is applied
+//     only on the next bar boundary (step 0 while playing). Requests come
+//     from two sources:
+//       - new_composition, the automatable/mappable 0..1 level
+//         (action.new_composition). The DSP does its own edge detection: a
+//         rising edge is the level reaching >= 0.5 while re-armed; it re-arms
+//         only when the level drops below 0.5, so a held or repeated high
+//         value is one request. The detector starts disarmed, so a level that
+//         is already high when the device loads does not fire.
+//       - new_composition_press, the panel's native NEW trigger button
+//         (one host trigger event = one request).
+//     Requests within one bar arm a single toggle.
 //   * Every note-on is paired with a note-off carrying the same key and
 //     channel: on gate end, before the next pulse, on transport stop and on a
 //     transport jump.
 //
 // Port contract (order is checked by build.py):
-//   inputs : density (audio f32, rhythm.density atom), transport_playing,
-//            beat_time (f64), beats_per_frame, new_composition (void trigger),
-//            note_thru (native NoteEvent route; incoming notes are dropped)
+//   inputs : density (audio f32, rhythm.density atom), new_composition
+//            (audio f32, action.new_composition atom), transport_playing,
+//            beat_time (f64), beats_per_frame, new_composition_press (void
+//            trigger, panel button), note_thru (native NoteEvent route; incoming notes are dropped)
 //   outputs: ui_state, ui_debug (f32<4> drawing lanes), note_out (NoteEvent)
 
 component genesis_spike
 {
    audio_inport f32 density = 0.4375;
+   audio_inport f32 new_composition = 0.0;
    value_inport bool transport_playing;
    audio_inport f64 beat_time;
    audio_inport f32 beats_per_frame;
@@ -33,9 +45,10 @@ component genesis_spike
    audio_outport f32<4> ui_debug;
    event_outport NoteEvent note_out;
 
-   // Trigger bookkeeping: the handler only records the press; process applies
-   // it at the next bar boundary.
+   // Request bookkeeping: handlers and the edge detector only record the
+   // request; process applies it at the next bar boundary.
    i32 press_count = 0;
+   bool level_rearmed = false;
    bool toggle_armed = false;
    i32 transpose = 0;
 
@@ -60,7 +73,7 @@ component genesis_spike
    f32<4> display_state;
    f32<4> display_debug;
 
-   event_inport void new_composition
+   event_inport void new_composition_press
    {
       press_count = press_count + 1;
       toggle_armed = true;
@@ -108,6 +121,22 @@ component genesis_spike
       bool playing = transport_playing && increment > 0.0;
       bool due = transport_tick(playing, beat_time, increment);
       i32 count = pulse_count(density);
+
+      // action.new_composition level: rising edge >= 0.5 from re-armed,
+      // re-arm only below 0.5.
+      if (new_composition >= 0.5)
+      {
+         if (level_rearmed)
+         {
+            press_count = press_count + 1;
+            toggle_armed = true;
+            level_rearmed = false;
+         }
+      }
+      else
+      {
+         level_rearmed = true;
+      }
 
       // Note-offs first, before any note-on of this frame.
       if (notes_held && (!playing || clock_reanchor || due || beat_time >= gate_end_beat))
@@ -202,6 +231,7 @@ component genesis_spike
          if (toggle_armed) { flags = flags + 1.0; }
          if (playing) { flags = flags + 2.0; }
          if (notes_held) { flags = flags + 4.0; }
+         if (!level_rearmed) { flags = flags + 8.0; }
          display_state[0] = cast(step, f32);
          display_state[1] = cast(count, f32);
          display_state[2] = cast(transpose, f32);

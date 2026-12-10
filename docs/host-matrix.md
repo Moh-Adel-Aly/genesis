@@ -99,9 +99,9 @@ No install was performed (task rule). Installing these is a user decision.
 
 | Spike | Status | Blocking reason |
 |---|---|---|
-| A — native device + remote mapping | **PARTIAL PASS** (2026-12-10) | Own device built, loaded, plays, parameter persists. Open: Remote Controls page, CC→trigger one-shot, dotted IDs in automation lanes. See §6.2. |
+| A — native device + remote mapping | **PASS** (2026-12-10, trial licence) | Own device rev 2: Remote Controls page persists, CC→trigger gives one event per held high, dotted IDs fine. Trigger must be a 0..1 parameter (Bitwig trigger type is not mappable). See §6.2–6.3. |
 | B — real-time bank transfer | **BLOCKED** | Same; additionally no known Java→Nitro write path to prove. |
-| C — Grid + four-channel routing | **PARTIAL PASS** (2026-12-10) | `NoteEvent` channel 0–3 arrives as MIDI ch 1–4 via HW Instrument "Keep Ch." on one port. Open: split to four per-lane ports, Grid. See §6.2. |
+| C — Grid + four-channel routing | **PASS (Option A)** (2026-12-10) | Instrument Layer, 4 layers with layer channel filter 1–4 → HW Instrument per port: each port gets only its lane. Grid variant not tested. See §6.3. |
 
 Step-by-step procedures, preconditions and the evidence checklist for each
 spike are in [../tests/host/README.md](../tests/host/README.md). Summary of what
@@ -118,6 +118,7 @@ each run must capture, recorded back into §6 below:
 | 2026-12-10 | A, B, C | none (Bitwig not installed) | — | BLOCKED | this file §1.1 |
 | 2026-12-10 | A (step 1: upstream note device → MIDI) | Bitwig 6.1.7 **trial** (Win x64, jar hashes §1.1) via Patchbay 0.36.0-dev.17, map 2.0.0-dev.12, Framework: Nitro Devices 1.3.0-dev.3 | `Step Sequencer.bwdevice` (polarity/bitwig-devices `9a0748c`, `Bitwig-6.1.7/`) `0e69259ddfe327954fa64962e9d552a40e360401a8b5459f6aa76f376f052149` | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeA_step-sequencer.jsonl` |
 | 2026-12-10 | A + C (own device GENESIS Spike) | Bitwig 6.1.7 trial via Patchbay 0.36.0-dev.17 (same as above) | `GENESIS Spike.bwdevice` `192c06bd3dac99c26ba8b7ca5980ce0e6880eaebeb6f79040de8894876dfbfd0` (builder polarity/bitwig-devices `9a0748c`, run externally) | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeAC_genesis-spike.jsonl`, `..._spikeA_after-reopen.jsonl` |
+| 2026-12-10 | A (rev 2: mappable trigger, CC) + C (4 ports) | same | `GENESIS Spike.bwdevice` rev 2 `6fbff3069e93ad789fefc2cc203a76de43b53fe6789fa04173d5277887411970` | **PASS** | `tests/host/evidence/2026-12-10_spikeC_four-ports.jsonl`, `..._spikeA_cc-trigger*.jsonl`, `..._spikeA_cc-density*.jsonl` |
 
 
 ### 6.1 Spike A step 1 — notes (2026-12-10)
@@ -154,3 +155,20 @@ Not yet tested (Spike A/C still open):
 - Whether dotted identifiers (`rhythm.density`) show correctly in automation lanes / remote mapping.
 - Four separate per-lane ports (Melody/Pad/Bass/Counter) — needs one HW Instrument per lane or a Note Receiver/channel filter split; Grid variant untested.
 - Spike B (bank transfer) not started.
+
+### 6.3 Remote Controls, CC triggers, four-port routing (2026-12-10)
+
+**Trigger parameters (rev 1 finding).** Bitwig's automation chooser for rev 1 listed only "On/Off" and "Density". The Nitro trigger parameter `action.new_composition` was **not** offered as an automatable or remote-mappable parameter, and clicking the NEW button in remote-mapping mode just pressed it. → GENESIS triggers must be ordinary normalized 0..1 parameters with edge detection inside the device (spec semantics: rise at ≥0.5, re-arm below 0.5). Rev 2 does this (`action.new_composition` = 0..1 "New" knob; the panel button became `action.new_composition.press`). Dotted IDs are fine: `rhythm.density` shows as "Density".
+
+**Remote Controls page.** The device ships no factory page ("No Pages"). A user page created in the device (+ → "Perform"; slot 1 Density, slot 2 New) **persisted** through save, quit, relaunch via Patchbay and reopen, and survived replacing the .bwdevice with rev 2 (same IDs). Plan: ship the page in the GENESIS project template / preset.
+
+**CC → remote slots.** Bitwig had auto-added every loopMIDI port as a "Generic" controller. On the `GENESIS Monitor` one, Remote Controls CC 1 = CC 20 and CC 2 = CC 21 were set (Settings → Controllers); remote slots follow the selected device. Helper `tests/host/cc_send.py` sent the CCs.
+- CC 21: 0, then 127 ×4 at 1 s intervals (held high), 0 → exactly **one** toggle; a later 127/0 → the second toggle. Both took effect on a bar line (steps 64 and 144 of the capture, 1-step capture-start offset). Trigger semantics PASS.
+- CC 20 = 20 sent on its own: **ignored**, because Takeover mode is **Catch** (default) and the knob was near the top. A sweep 127→20 caught it: pattern went from 16 to 3 hits per bar (E(3,16), 20/127 → P=3). Density changes apply mid-bar in the spike (not bar-quantized).
+- Implication: triggers must be sent low-then-high (Catch needs the knob value crossed; trigger rests at 0 so a 0→127 press works). Document Catch vs. Immediate for users; spec T22 should cover both.
+
+**Four-port routing (routing.md Option A).** GENESIS Spike → Instrument Layer with 4 layers; each layer's own **Channel** filter (Inspector, no extra device) = 1/2/3/4 → HW Instrument → `GENESIS Melody/Pad/Bass/Counter`, output channel "Ch 1". 14 s capture: each port received only its lane (Melody 62, Pad 66, Bass 50, Counter 74; 61 on/61 off each), re-channelled to ch 1; nothing on any other port; zero stuck notes. Note: Instrument Layer layer channel filters were reset to "All" when set while a different layer was selected; set them with the layer selected and verify.
+
+**Risk found: loopback feedback.** Bitwig auto-registers every loopMIDI port as a controller input, and the track was armed with input "All ins". Bitwig's own output therefore comes back as track input. The spike drops incoming notes, so no feedback occurred, but GENESIS must either drop note input or the template must set the GENESIS track input to "No input" (routing rule 4).
+
+Still open: Spike B (bank transfer; research in progress); Grid variant; Revert (`action.revert`) on host; activated licence.

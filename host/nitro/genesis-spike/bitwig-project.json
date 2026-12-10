@@ -11,7 +11,7 @@
   },
   "presentation": {
     "type": "note-generator",
-    "description": "GENESIS Spike A/C test device: Euclid master, four lanes on channels 1-4, bar-boundary transpose trigger."
+    "description": "GENESIS Spike A/C test device: Euclid master, four lanes on channels 1-4, bar-boundary transpose on a mappable New Composition level (edge-detected) or the NEW button."
   },
   "sources": {"nitro": ["genesis_spike.nitro"], "sksl": ["panel.sksl"]},
   "adapter": {
@@ -38,7 +38,8 @@
       "shaderRole": "backdrop-and-trigger-flash",
       "controls": [
         {"parameter": "rhythm.density", "widgetClass": 1687, "knobSize": 3, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["drag", "reset"], "defaultNormalized": 0.4375},
-        {"parameter": "action.new_composition", "widgetClass": 1880, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["trigger"]}
+        {"parameter": "action.new_composition", "widgetClass": 1687, "knobSize": 1, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["drag", "reset"], "defaultNormalized": 0.0},
+        {"parameter": "action.new_composition.press", "widgetClass": 1880, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["trigger"]}
       ]
     },
     "nitroComponents": [
@@ -46,7 +47,7 @@
         "source": "genesis_spike.nitro",
         "componentName": "genesis_spike",
         "instances": 1,
-        "expectedInputs": 6,
+        "expectedInputs": 7,
         "expectedOutputs": 3,
         "expectedAudioOutputs": 2,
         "maxDrawingVectors": 2,
