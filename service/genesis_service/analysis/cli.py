@@ -116,6 +116,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         args.out.write_text(json.dumps(result, indent=1), encoding="utf-8")
     if args.json:
         print(json.dumps(result, indent=1))
-    else:
-        print(summary(a, groups))
+    elif not args.progress_json:            # the launcher reads the --out file, not stdout
+        try:
+            print(summary(a, groups))
+        except UnicodeEncodeError:
+            print(summary(a, groups).encode("ascii", "replace").decode("ascii"))
     return 0

@@ -85,6 +85,9 @@ def notes_available() -> Tuple[bool, str]:
 
 def check_path(path: os.PathLike | str) -> Path:
     """A local, existing audio file of sane size. Raises ValueError with a user-facing reason."""
+    if str(path).startswith(("\\\\", "//")):
+        # A network (UNC) path would make Windows connect to that computer: local files only.
+        raise ValueError("network paths are not supported; copy the song to this PC first")
     p = Path(path)
     if not p.is_absolute():
         p = p.resolve()
@@ -325,7 +328,9 @@ def _note_material(y, sr: int, root: int, scale: str, bpm: float, midi_out: Opti
     from basic_pitch import ICASSP_2022_MODEL_PATH
     from basic_pitch.inference import predict
     # basic-pitch reads a file: hand it exactly the analyzed slice, via a private temp file.
-    with tempfile.TemporaryDirectory(prefix="genesis-analysis-") as tmp:
+    # GENESIS_ANALYSIS_TMP: a folder the launcher deletes even when Cancel kills this process.
+    with tempfile.TemporaryDirectory(prefix="genesis-analysis-",
+                                     dir=os.environ.get("GENESIS_ANALYSIS_TMP") or None) as tmp:
         wav = Path(tmp) / "slice.wav"
         sf.write(str(wav), y, sr)
         import contextlib

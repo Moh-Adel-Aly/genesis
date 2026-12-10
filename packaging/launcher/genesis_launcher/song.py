@@ -15,7 +15,9 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import logging
+import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -46,6 +48,14 @@ EXIT_MESSAGES = {
 
 def results_dir() -> Path:
     return core.state_dir() / "analysis"
+
+
+def sweep_temp() -> None:
+    """Remove temp folders (audio slice copies) of earlier runs that were killed."""
+    d = results_dir()
+    if d.is_dir():
+        for t in d.glob("tmp-*"):
+            shutil.rmtree(t, ignore_errors=True)
 
 
 def stamp() -> str:
@@ -83,10 +93,13 @@ class Run:
     midi_path: Optional[Path] = field(init=False, default=None)
     proc: Optional[subprocess.Popen] = field(init=False, default=None)
     cancelled: bool = field(init=False, default=False)
+    tmp_dir: Path = field(init=False)
 
     def __post_init__(self):
         d = results_dir()
         d.mkdir(parents=True, exist_ok=True)
+        sweep_temp()                                   # leftovers of a run killed earlier
+        self.tmp_dir = d / f"tmp-{stamp()}-{os.getpid()}"
         base = f"{safe_stem(self.song.name)}-{stamp()}"
         self.out_json = d / f"{base}.json"
         if self.options.midi:
@@ -100,7 +113,10 @@ class Run:
     def start(self) -> None:
         from .service_ctl import child_env
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
-        self.proc = subprocess.Popen(self.command(), env=child_env(), stdin=subprocess.DEVNULL,
+        self.tmp_dir.mkdir(parents=True, exist_ok=True)
+        env = child_env()
+        env["GENESIS_ANALYSIS_TMP"] = str(self.tmp_dir)   # the audio slice copy lives only here
+        self.proc = subprocess.Popen(self.command(), env=env, stdin=subprocess.DEVNULL,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                      text=True, encoding="utf-8", errors="replace",
                                      creationflags=flags)
@@ -109,7 +125,13 @@ class Run:
     def cancel(self) -> None:
         self.cancelled = True
         if self.proc is not None and self.proc.poll() is None:
-            self.proc.terminate()
+            if sys.platform == "win32":
+                # GENESIS.exe is one-file: the real Python child sits under the bootloader.
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            else:
+                self.proc.terminate()
 
     def _read(self) -> None:
         assert self.proc is not None and self.proc.stderr is not None
@@ -124,7 +146,9 @@ class Run:
             if line.startswith("genesis_service analyze:"):
                 last_error = line.split(":", 1)[1].strip()
         code = self.proc.wait()
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
         if self.cancelled:
+            self.out_json.unlink(missing_ok=True)
             self.on_done(None, "Cancelled.")
             return
         if code == 0:

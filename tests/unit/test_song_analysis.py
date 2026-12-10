@@ -154,7 +154,8 @@ def test_device_writes_round_trip_device_rounding():
 
 
 def test_check_writes_rejects_foreign_ids_and_values():
-    assert mapping.check_writes([("setup.key", 0.5)]) == [("setup.key", 0.5)]
+    assert mapping.check_writes([("setup.key", 6 / 11)]) == [("setup.key", 6 / 11)]
+    assert mapping.check_writes([("setup.key", 0.5)]) == [("setup.key", 6 / 11)]   # snapped to the grid
     for bad in ([("generation.variation", 0.5)], [("action.revert", 1.0)], [("setup.key", 1.5)],
                 [("setup.key", 0.1), ("setup.key", 0.2)], []):
         with pytest.raises(ValueError):
@@ -458,3 +459,24 @@ def test_launcher_run_end_to_end(song_mod, synth):
     assert err is None, err
     assert result["analysis"]["source"]["fileName"] == p.name
     assert "p" in events and math.isfinite(result["analysis"]["tempo"]["value"])
+
+
+def test_apply_writes_are_strict_and_snapped():
+    from genesis_service.analysis.mapping import check_writes
+    for bad in ("0.5", True, 10 ** 400, float("nan")):
+        with pytest.raises(ValueError):
+            check_writes([("setup.key", bad)])
+    with pytest.raises(ValueError):
+        check_writes([("setup.scale", 1.0)])                   # "Active scale"
+    (pid, x), = check_writes([("setup.genre", 0.37)])
+    from genesis_core.types import GENRES
+    assert abs(x * (len(GENRES) - 1) - round(x * (len(GENRES) - 1))) < 1e-9
+    (_, d), = check_writes([("rhythm.density", 0.37)])
+    assert d == 0.37
+
+
+def test_network_paths_are_refused():
+    from genesis_service.analysis.features import check_path
+    for p in (r"\\server\share\song.wav", "//server/share/song.wav"):
+        with pytest.raises(ValueError, match="network"):
+            check_path(p)

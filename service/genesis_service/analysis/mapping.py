@@ -152,6 +152,12 @@ def device_writes(items: Sequence[PlanItem]) -> List[Tuple[str, float]]:
     return [(i.param_id, i.normalized) for i in items if i.apply]
 
 
+_CHOICE_COUNTS = {
+    "setup.key": 12, "setup.scale": DEVICE_SCALE_COUNT, "setup.genre": len(GENRES),
+    "setup.phrase_bars": len(PHRASE_BARS_ALLOWED), "rhythm.division": len(DIVISION_LABELS),
+}
+
+
 def check_writes(writes: Sequence[Tuple[str, float]]) -> List[Tuple[str, float]]:
     """Validate writes coming from a client (``POST /v1/analyze/apply``)."""
     out = []
@@ -162,9 +168,20 @@ def check_writes(writes: Sequence[Tuple[str, float]]) -> List[Tuple[str, float]]
         if pid in seen:
             raise ValueError(f"duplicate parameter {pid!r}")
         seen.add(pid)
-        x = float(v)
-        if not 0.0 <= x <= 1.0:
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise ValueError(f"{pid}: value must be a number")
+        try:
+            x = float(v)
+        except (ArithmeticError, ValueError):
+            raise ValueError(f"{pid}: value out of range") from None
+        if not 0.0 <= x <= 1.0:          # also rejects NaN
             raise ValueError(f"{pid}: normalized value must be 0..1")
+        count = _CHOICE_COUNTS.get(pid)
+        if count is not None:            # choice/int parameter: snap to the device's grid
+            index = norm_to_index(x, count)
+            if pid == "setup.scale" and index >= len(SCALE_NAMES):
+                raise ValueError("setup.scale: 'Active scale' cannot be set from a song analysis")
+            x = _idx_norm(index, count)
         out.append((pid, x))
     if not out:
         raise ValueError("no writes")

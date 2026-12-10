@@ -51,6 +51,7 @@ def child_command(extra: list[str]) -> list[str]:
 
 def child_env() -> dict:
     env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"      # song names with non-ASCII letters must not crash prints
     if not core.frozen():
         root = Path(__file__).resolve().parents[3]
         parts = [str(root / "packaging" / "launcher"), str(root / "core"), str(root / "service")]

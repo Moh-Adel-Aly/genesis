@@ -124,6 +124,8 @@ class App:
                     self._song_done(payload)
                 elif kind == "song_progress":
                     self._song_progress(payload)
+                elif kind == "song_applied":
+                    self._song_applied(payload)
         except queue.Empty:
             pass
         self.root.after(200, self._poll)
@@ -368,14 +370,15 @@ class App:
         ).pack(anchor="w", pady=(4, 8))
         row = ttk.Frame(f)
         row.pack(fill="x")
-        ttk.Button(row, text="Choose song...", command=self.on_song_pick).pack(side="left")
+        self.song_pick_btn = ttk.Button(row, text="Choose song...", command=self.on_song_pick)
+        self.song_pick_btn.pack(side="left")
         self.song_path = tk.StringVar(value="(no file chosen)")
         ttk.Label(row, textvariable=self.song_path).pack(side="left", padx=8)
         opts = ttk.Frame(f)
         opts.pack(fill="x", pady=(6, 0))
         self.song_whole = tk.BooleanVar(value=False)
         self.song_notes = tk.BooleanVar(value=True)
-        ttk.Checkbutton(opts, text=f"Whole song (default: first {song.QUICK_SECONDS} s, faster)",
+        ttk.Checkbutton(opts, text=f"Whole song (default: a {song.QUICK_SECONDS} s section, faster)",
                         variable=self.song_whole).pack(side="left")
         ttk.Checkbutton(opts, text="Detect notes (slower, better key)", variable=self.song_notes).pack(
             side="left", padx=12)
@@ -418,6 +421,8 @@ class App:
         self.song_run = None
 
     def on_song_pick(self):
+        if self.song_run is not None:
+            return                                  # finish or cancel the running analysis first
         path = filedialog.askopenfilename(title="Choose a song", filetypes=list(song.AUDIO_TYPES))
         if path:
             self.song_path.set(path)
@@ -436,17 +441,19 @@ class App:
         self.song_cancel_btn.configure(state="normal")
         self.song_progress["value"] = 0
         self.song_status.set("Analyzing...")
+        self.song_pick_btn.configure(state="disabled")
         opts = song.Options(whole_song=self.song_whole.get(), notes=self.song_notes.get())
-        self.song_run = song.Run(
-            Path(self.song_path.get()), opts,
-            on_progress=lambda frac, msg: self.q.put(("song_progress", (frac, msg))),
-            on_log=lambda msg: None,
-            on_done=lambda result, err: self.q.put(("song", (result, err))))
         try:
-            self.song_run.start()
+            run = song.Run(
+                Path(self.song_path.get()), opts,
+                on_progress=lambda frac, msg: self.q.put(("song_progress", (frac, msg))),
+                on_log=lambda msg: None,
+                on_done=lambda result, err: self.q.put(("song", (run, result, err))))
+            self.song_run = run
+            run.start()
         except OSError as exc:
             self.song_run = None
-            self._song_done((None, f"Could not start the analysis ({type(exc).__name__})."))
+            self._song_done((None, None, f"Could not start the analysis ({type(exc).__name__})."))
 
     def on_song_cancel(self):
         if self.song_run is not None:
@@ -458,10 +465,13 @@ class App:
         self.song_status.set(msg)
 
     def _song_done(self, payload):
-        result, err = payload
+        run, result, err = payload
+        if run is not None and run is not self.song_run:
+            return                                  # result of an older run: ignore
         self.song_run = None
         self.song_analyze_btn.configure(state="normal")
         self.song_cancel_btn.configure(state="disabled")
+        self.song_pick_btn.configure(state="normal")
         if err or not isinstance(result, dict):
             self.song_progress["value"] = 0
             self.song_status.set("Analysis failed: " + (err or "no result"))
@@ -492,6 +502,8 @@ class App:
                                       else "disabled")
 
     def on_song_toggle(self, event=None):
+        if event is not None and self.song_tree.identify_region(event.x, event.y) != "cell":
+            return                                  # header, separator or empty area
         item = self.song_tree.identify_row(event.y) if event is not None else self.song_tree.focus()
         if not item:
             return
@@ -501,11 +513,24 @@ class App:
         self._song_fill_plan()
 
     def on_song_apply(self):
-        rows = [r for r in self.song_plan if r.get("apply")]
-        try:
-            msg = song.apply_to_device(int(self.song_slot.get()), rows)
-        except RuntimeError as exc:
-            self.song_status.set("Could not set the device: " + str(exc))
+        rows = [dict(r) for r in self.song_plan if r.get("apply")]
+        slot = int(self.song_slot.get())
+        self.song_apply_btn.configure(state="disabled")
+        self.song_status.set("Sending to GENESIS...")
+
+        def work():                                 # network + bridge: never on the Tk thread
+            try:
+                self.q.put(("song_applied", (True, song.apply_to_device(slot, rows))))
+            except Exception as exc:
+                self.q.put(("song_applied", (False, str(exc))))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _song_applied(self, payload):
+        ok, msg = payload
+        self.song_apply_btn.configure(state="normal" if any(r.get("apply") for r in self.song_plan)
+                                      else "disabled")
+        if not ok:
+            self.song_status.set("Could not set the device: " + msg)
             return
         self.song_status.set(msg + " Press NEW COMP on GENESIS to generate in this style.")
         self.say(msg)

@@ -217,7 +217,7 @@ Limits (the button path has passed simulated tests but has not been tested in Bi
 ### Song tab: match a reference track
 
 GENESIS.exe > **Song** > *Choose song...* > **Analyze** reads an audio file on this PC;
-the audio is never uploaded. By default it analyzes the first 150 seconds (tick
+the audio is never uploaded. By default it analyzes a 150-second section (tick
 *Whole song* for all of it). It finds key, scale, phrase length, density, grid and lane
 activity, plus a genre guess. Rows below their confidence threshold, and Genre, start
 unticked: double-click a row to tick or untick it. **Apply ticked to GENESIS** writes the

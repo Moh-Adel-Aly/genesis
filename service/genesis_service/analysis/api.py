@@ -71,8 +71,9 @@ def register_analysis_routes(app: FastAPI, config: ServiceConfig, token: str,
         if not isinstance(body, dict) or not isinstance(body.get("path"), str):
             return _error(400, "invalid_request", "'path' (absolute local file path) is required")
         seconds = body.get("seconds", features.DEFAULT_MAX_SECONDS)
-        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 0 <= seconds <= 3600:
-            return _error(400, "invalid_request", "'seconds' must be 0 (whole song) .. 3600")
+        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not (seconds == 0 or features.MIN_SECONDS <= seconds <= 3600):
+            return _error(400, "invalid_request",
+                          f"'seconds' must be 0 (whole song) or {features.MIN_SECONDS:.0f}..3600")
         notes = body.get("notes")
         if notes is not None and not isinstance(notes, bool):
             return _error(400, "invalid_request", "'notes' must be true, false or null")
