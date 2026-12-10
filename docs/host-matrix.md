@@ -1,0 +1,111 @@
+# Host matrix — M0 host feasibility
+
+Status: **M0 research complete; spikes A, B and C BLOCKED** (no Bitwig Studio
+on the research machine). No host test has been run. Nothing here is a pass.
+Last updated: 10 December 2026.
+
+Evidence labels used throughout:
+
+- **[src]** verified by reading upstream source at the pinned commit (path given).
+- **[doc]** claimed in an upstream README/doc, not verified by us.
+- **[unk]** unknown; needs a real-host spike.
+
+Upstream clones used for this research live outside the repo (scratchpad,
+`upstream/<name>`); paths below are relative to each upstream repo root.
+
+## 1. Environments
+
+### 1.1 Research machine (this run)
+
+| Item | Value | How checked |
+|---|---|---|
+| OS | Windows 11 Pro 10.0.26300, x64 | session environment |
+| Bitwig Studio | **Not installed.** Absent: `C:\Program Files\Bitwig Studio`, `C:\Program Files (x86)\Bitwig Studio`, `%LOCALAPPDATA%\Programs\Bitwig Studio`, `%USERPROFILE%\.BitwigStudio`, `%APPDATA%\Bitwig Studio`, `%LOCALAPPDATA%\Bitwig Studio`, `Documents\Bitwig Studio`, `D:\Program Files\Bitwig Studio`; no `HKCU/HKLM\SOFTWARE\Bitwig`; no Bitwig entry in the three Uninstall registry hives | read-only `Test-Path` / `Get-ItemProperty` |
+| Patchbay (BML) | Not installed (`%LOCALAPPDATA%\BML` absent) | `Test-Path` |
+| Java | Java 8 Update 491 JRE only (`java -version` → `1.8.0_491`); **no `javac`** | `java -version`, `which javac` |
+| Python | 3.11.9 x64 (also 3.11.6); `uv` present | `python --version` |
+| Rust / Cargo | Not on PATH | `which cargo rustc` |
+| Git | 2.46.1.windows.1 | `git --version` |
+| Virtual MIDI / monitor | None found in Uninstall keys (no loopMIDI, no MIDI-OX) | registry read |
+
+Consequence: spikes A/B/C and host tests T13, T16, T20, T22, T26 cannot run here.
+Core (M1) and service work can proceed; host milestones stay BLOCKED.
+
+### 1.2 Target host baseline (to be filled on the real machine)
+
+| Item | Required value | Source of requirement | Recorded value |
+|---|---|---|---|
+| OS | Windows x64 | spec §7.1 | _fill in_ |
+| Bitwig Studio | **6.1.7** (exact) | spec §7.1; Patchbay README lists 6.1.7 as supported [doc]; polarity 6.1.7 builds (`bitwig-devices/Bitwig-6.1.7/README.md`); OpenWig requires 6.1.7 [doc] | _Help → About_ |
+| `bitwig.jar` SHA-256 | `a5b303466cf66a80e0fd7df00e49fb14eb41c23e59d30b300c0554b6769b3367` expected for Windows x64 6.1.7 | `bitwig-devices/scripts/compiler_profiles.py` profile `windows-x86_64-bitwig-6.1.7` [src] | _Get-FileHash_ |
+| `libs.jar` SHA-256 | `f7b857c77ac67607daa8b02b502f51229c186a0a1c870e1f857bb331ceb23885` expected | same file [src] | _Get-FileHash_ |
+| Patchbay | `0.36.0-dev.17` (tag → `2dd7803…`); ≥ `0.36.0-dev.11` needed by Framework: Nitro Devices | `Patchbay/CHANGELOG.md`; `frameworks/custom-device-registrar/README.md` [doc] | _Patchbay window_ |
+| Map pack | the pack Patchbay's **Maps** page reports for 6.1.7 | `Patchbay/docs/maps.md` [doc] | _pack id + version_ |
+| Framework: Nitro Devices | `custom-device-registrar` `1.3.0-dev.3` | `frameworks/custom-device-registrar/mod.json` [src] | _version_ |
+| Audio | 48 kHz, 128-sample buffer (T20) | spec §10 | _driver/device_ |
+
+## 2. Upstream pins
+
+| Repo | Commit | Date | License | Notes |
+|---|---|---|---|---|
+| shaboogen-dev/Patchbay | `4756a2178276068d488fcde3725eaa6c0ad57e5e` | 2026-11-24 | MIT | HEAD of `main` (= tag `maps`). Loader release tag `0.36.0-dev.17` = `2dd780331657a2ef41c326143e8c8a7c836c5cd4`. |
+| polarity/bitwig-devices | `9a0748c54d90ad325a781d075e8d60aebdc294b3` | 2026-11-30 | none at root (see third-party.md) | Note FX examples exist. |
+| polarity/bitwig-devices-blueprint | `bdc5341ccfc8cf4fa87e28e9b7f818a1fdca88e0` | 2026-11-17 | none at root | Audio FX example only. |
+| Axyom/openwig | `0aefa84a94e4dbf8698a986fa25caf115e4e4201` | 2026-11-29 | GPL-3.0 | Reference only. |
+
+Full list including extra repos: [third-party.md](third-party.md).
+
+## 3. What upstream actually supports
+
+| Question | Answer | Evidence | Label |
+|---|---|---|---|
+| What is Patchbay? | Unofficial launch-time Java mod loader. Patches Bitwig's code in memory; Bitwig's jar on disk unchanged. Mods use obfuscated Bitwig names, written against 6.1.4 and remapped by map packs to other builds. | `Patchbay/README.md`, `Patchbay/docs/sdk/README.md`, `Patchbay/docs/maps.md` | [doc] |
+| Supported Bitwig versions | 6.0, 6.0.11, 6.1, 6.1.1–6.1.4, 6.1.7 on Windows x64 (Linux/macOS only 6.1.4 tested) | `Patchbay/README.md` "Supported" | [doc] |
+| What is Nitro? | Bitwig's internal DSP language: `component` blocks with typed `audio_inport`/`value_inport`/`event_inport`/`*_outport` ports, a per-frame `process` block, compiled to LLVM and JIT-ed by the audio engine. Stored in `.bwdevice` documents either as source text (`code_storage#10421`, `is_code_storage_binary_ast#14616=false`) or as a (6.1.7: raw-DEFLATE) binary AST. | `bitwig-devices/devices/step-sequencer/step_sequencer.nitro`; `bitwig-devices/devices/common/nitro_storage.py`; `bitwig-devices/scripts/compiler_profiles.py` (`astCompression: raw-deflate` for 6.1.7); `bitwig-devices-blueprint/docs/BUILD.md` (LLVM IR checks) | [src] syntax; [doc] JIT |
+| How are custom native devices loaded? | Framework: Nitro Devices scans user folders, reads each `.bwdevice/.bwmodulator/.bwmodule` UUID with Bitwig's reader and registers it in Bitwig's native device registry. No code needed. | `Patchbay/frameworks/custom-device-registrar/README.md`, `.../src/com/bitwig/mods/customdeviceregistrar/NitroRegistration.java` | [src]/[doc] |
+| Is there an official Nitro SDK in Patchbay? | **No.** Patchbay registers files; it does not compile Nitro or define device graphs. Device building is done by polarity's tools against the user's local Bitwig jars. | `Patchbay` tree (no Nitro compiler); `bitwig-devices/docs/development.md` | [src] |
+| Note FX / note-output example exists? | **Yes.** `Step Sequencer` (`category: "Note FX"`, preflight profile `bitwig-6.1.3-note-hybrid`, `requiredNoteOutputCount: 1`, `requireNativeNoteThru: true`), `Chord Arp` (Note FX), `Prism` (note generator, `components/prism/prism_core.nitro`). Core declares `event_outport NoteEvent note_out;` and emits with `send_emplace note_out note { note.type = note.NOTE_ON; note.channel = 0; note.key = …; note.v = …/127.0; }`. | `bitwig-devices/devices/step-sequencer/bitwig-project.json`, `.../step_sequencer.nitro` lines ~68–80, ~330–345; `components/prism/prism_core.nitro` header comment ("a note device core exposes one NoteEvent event_outport") | [src] |
+| Live-tested? | Step Sequencer/Chord Arp/Prism built for 6.1.3 and recompiled for 6.1.7; root README says "Live insertion, audio and project recall are still unverified for most builds." | `bitwig-devices/README.md` § Compatibility | [doc] |
+| `NoteEvent.channel` honored downstream? | Field exists and is writable; every example writes `channel = 0`; Prism stores per-event `pending_channel` for offs. Whether Bitwig routes channel ≠ 0 to Note FX Layer/Note Receiver channel filters/HW Instrument is **unknown**. | `prism_core.nitro` lines ~196, ~836, ~1206–1216 | [src] field; [unk] routing |
+| Transport inputs | `transport_component` outputs: 0 playing flag, 1 beat time (f64), 2 beats per frame, 9 bar length, 15 key-signature hash — "Reference observations… Bitwig 6.1.3, Windows". Step Sequencer derives steps from absolute host beat at the current audio frame. | `components/prism/prism_core.nitro` header; `devices/step-sequencer/README.md` | [src] comment / [doc] |
+| Parameters | Native document atoms feed Nitro inports: `settable_decimal_value_atom` (class 2037), integer/choice atoms, each with a stable `preset_identifier#701` string (e.g. `"GAIN"`, `"LOOP_START"`). Decimal atoms must connect to the audio-port family, indexed/boolean atoms to the value family ("Mixing them aborts inside the host converter"). | `bitwig-devices/devices/step-sequencer/build.py` (`integer_atom`, `toggle_atom`, class ids); `bitwig-devices-blueprint/docs/AUTHORING.md` ("Keep the stable preset identifier `GAIN`"); `components/prism/README.md` § Contract notes | [src] |
+| Trigger parameters | `trigger_value_atom` (class 239) with `preset_identifier`, bound to a `trigger_panel_item`, wired to `event_inport void` handlers (Step Sequencer dice; Gesture Loop `REC`/`CLR`). | `devices/step-sequencer/build.py` ~313–330; `modulators/gesture-loop/gesture_loop.nitro` lines 73–78 | [src] |
+| Remote Controls pages | **No upstream evidence** of defining Remote Controls pages inside a custom `.bwdevice`. Blueprint live log: "`BitwigStudio.log` reported missing factory remote controls" for the custom device. Mods can manipulate remote pages (`shaboogen-dev/Mods/configurable-remote-control-pages`). | `bitwig-devices-blueprint/docs/BITWIG-TEST.md` line ~78 | [unk] |
+| Many values packed per parameter | Step Sequencer packs three 7-bit values per `f32` lane ("Pitch and the first eight velocities arrive via the MIDI value packer"; `unpack(word, divisor) = (int(word)/divisor) % 128`). | `devices/step-sequencer/step_sequencer.nitro` | [src] |
+| Persistence | (a) parameter atoms saved with project/preset by `preset_identifier`; (b) **`data_array_component`** pages: Gesture Loop rev 3 persists 15,003 `f32` in 60 pages × 256 via `event_outport[60] f32[256] saved` (DSP → document) and `value_inport[60] f32[256] restore` (document → DSP), each page carrying serial/format/count fields so only a complete snapshot replaces the running loop. Project/preset recall "confirmed for revision 3 on Windows Bitwig 6.1.7". (c) Patchbay `bml.api.Settings` is per BML install, not per project. | `modulators/gesture-loop/gesture_loop.nitro` lines 5–8, 85–140, 479; `.../build.py` ~515–533 (`class_name: data_array_component`, `preset_identifier#6614`); `modulators/gesture-loop/README.md` § Saved recordings; `Patchbay/docs/sdk/writing.md` ~280 | [src] mechanism; [doc] live recall |
+| Java → Nitro bulk transfer | **No verified mechanism.** Nothing in Patchbay, polarity or OpenWig writes runtime buffers into a running Nitro instance. Plausible but unproven: a Java mod writes document values (parameter atoms or `data_array_component` values) on Bitwig's document thread and the engine syncs them to the DSP (OpenWig `device.set_parameters` / `device.set_model_fields`; Agent Bridge `device_parameter_set`). | `openwig/mods/openwig/src/io/github/axyom/openwig/OpenwigDocument.java` ~3266–3274; `polarity/bitwig-mods/agent-bridge/COVERAGE.md` DE-01 | [unk] |
+| Threading | Patchbay hooks run "on whatever thread calls the Bitwig method"; framework callbacks run on Bitwig's UI thread; Notifications are "safe from any thread". OpenWig marshals every document edit onto Bitwig's document thread (`DirectAccess.dispatch` + `CompletableFuture` with timeout). Nitro `process` runs per frame in the audio engine; upstream docs refer to separate "Bitwig and audio-engine logs", so Java and DSP probably do **not** share memory — a Java↔DSP lock-free queue is likely impossible and atomicity must be implemented in DSP (validate-then-swap). | `Patchbay/docs/sdk/writing.md` line ~139; `Patchbay/docs/sdk/frameworks.md` lines 61, 223; `openwig/.../Bootstrap.java` ~570–583; `bitwig-devices/docs/BITWIG-TESTING.md` | [doc]/[src]; process split [unk] |
+| Nitro limits | ≤30 audio inports, ≤3 audio outports per core (6.1.3 hybrid profile); `mix()`/`clamp()` are traps; runtime arrays need explicit init; keep one core where possible; cold multi-core compile can fail. | `bitwig-devices-blueprint/docs/AUTHORING.md` § Known limitations | [doc] |
+
+## 4. Toolchain required (from evidence)
+
+| Purpose | Tool | Version | Evidence |
+|---|---|---|---|
+| Run Patchbay | Bitwig's bundled Java, else Java 21+ | — | `Patchbay/tools/release/INSTALL-windows.md` line 15; `loader/src/loader/find-java.cmd` (`MAJOR LSS 21`) |
+| Build a Patchbay Java mod | JDK **25.0.4.1**, `javac --release 21`; Patchbay mod kit (`bml-api.jar`, `bml-modkit.jar`); compile jar from local `bitwig.jar`; PowerShell 7 recommended | `Patchbay/docs/sdk/README.md`; `docs/sdk/building.md` lines 14, 72 |
+| Build/preflight a Nitro device | Python **3.12 x64** (venv/uv); Rust **1.85+** with Cargo (edition 2024) + Windows linker (MSVC Build Tools); a JDK with `javac` **17+**; Bitwig's bundled `jre\bin\java.exe` to run the compiler bridge; pip pins `skia-python==144.0.post2`, `llvmlite==0.50.0`, `jsonschema==4.26.0`, `scipy==1.18.1`; the exact local `bitwig.jar`/`libs.jar` | `bitwig-devices-blueprint/docs/BUILD.md`; `bitwig-devices/docs/development.md`; `bitwig-devices/scripts/requirements-preflight.txt` |
+| Installed on this machine | Python 3.11.9, uv, git, Java 8 JRE | §1.1 — **missing:** JDK 25.0.4.1, JDK 17+ `javac` (JDK 25 covers both), Python 3.12, Rust/Cargo, MSVC Build Tools, Bitwig 6.1.7, Patchbay 0.36.0-dev.17, a virtual MIDI loopback + monitor |
+
+No install was performed (task rule). Installing these is a user decision.
+
+## 5. Spike status
+
+| Spike | Status | Blocking reason |
+|---|---|---|
+| A — native device + remote mapping | **BLOCKED** | No Bitwig 6.1.7, no Patchbay, no JDK/Rust/Py3.12 toolchain; device-builder code upstream is unlicensed (see ADR 0001). |
+| B — real-time bank transfer | **BLOCKED** | Same; additionally no known Java→Nitro write path to prove. |
+| C — Grid + four-channel routing | **BLOCKED** | Same; channel ≠ 0 behaviour of `NoteEvent` unknown. |
+
+Step-by-step procedures, preconditions and the evidence checklist for each
+spike are in [../tests/host/README.md](../tests/host/README.md). Summary of what
+each run must capture, recorded back into §6 below:
+
+- **A:** artifact SHA-256 and preflight report status; Bitwig build + jar hashes; Patchbay version, map pack id, Nitro Devices framework version; screenshot of device in browser and inserted; MIDI-monitor log of note output (pitch, velocity, channel, timestamps); parameter readback after save/close/reopen; Remote Controls page created + persisted; trigger behaviour from a MIDI CC held high (one rising edge = one event).
+- **B:** A→B swap log (MIDI 60 → 67) showing exactly one swap at the bar boundary and no mixed notes; the write path used (parameter atoms / data array / other) with source file + line; timing of the write vs. boundary; behaviour under stop, seek, loop wrap, duplicate device, offline bounce, service kill; any engine log errors.
+- **C:** four monitor logs (one per lane), proof that channel 1–4 events reach only their destination, no duplicates, no drum-machine traffic, no feedback; screenshots of the routing chain.
+
+## 6. Results log
+
+| Date | Spike/Test | Host build | Artifact SHA-256 | Result | Evidence location |
+|---|---|---|---|---|---|
+| 2026-12-10 | A, B, C | none (Bitwig not installed) | — | BLOCKED | this file §1.1 |
