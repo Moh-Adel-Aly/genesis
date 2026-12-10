@@ -1,0 +1,252 @@
+"""Loopback HTTP JSON job API (spec §6.3).
+
+Endpoints (all require ``Authorization: Bearer <token>``):
+  GET    /v1/health                         version, capabilities, provider readiness
+  POST   /v1/jobs                           validate request -> 202 + jobId (idempotent by requestId)
+  GET    /v1/jobs/{jobId}?instanceId=...    queued/running/ready/failed/canceled
+  DELETE /v1/jobs/{jobId}?instanceId=...    cancel (safe to repeat)
+
+Job responses (POST 202, GET, DELETE) are ``contracts/schemas/job_status.v1.json``
+documents: schemaVersion, jobId, requestId, instanceId, kind, status, revision
+ids, optional provider/isAi, ``result`` (the snapshot, only when ready) and
+``error {code, message}`` for failed/canceled jobs (NO MATCH is ``failed`` with
+code ``no_match``). Rejections and other responses use the same envelope keys
+(schemaVersion, requestId, activeRevision/controlRevision/configRevision -
+null when unknown - and status, ``"rejected"`` for errors) plus
+``error: {code, message}``. A repeated POST with the same requestId and payload
+returns the same job (header ``X-Genesis-Idempotent-Replay: true``).
+
+Instances: an instance is registered implicitly by its first accepted POST
+/v1/jobs. GET/DELETE must name the owning ``instanceId``; an instance that never
+submitted a job is rejected as ``unknown_instance`` and a job owned by another
+instance is reported as ``unknown_job`` (no cross-instance delivery).
+Stale revisions (any of active/control/config revision lower than the highest
+already seen for that instance) are rejected with 409 ``stale_revision``.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import time
+import uuid
+from contextlib import asynccontextmanager
+from typing import Any, Callable, Dict, List, Mapping, Optional
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from genesis_core.types import ALGORITHM_VERSION, SCHEMA_VERSION, RequestKind
+
+from . import SERVICE_NAME, __version__
+from .config import ServiceConfig, anthropic_credentials_hint
+from .jobs import REVISION_KEYS, CoordinatorError, Generator, JobCoordinator
+from .logs import log_event
+
+SUPPORTED_SCHEMA_VERSIONS = (SCHEMA_VERSION,)
+MAX_REVISION = 2 ** 63 - 1
+POLL_INTERVAL_MS = 150
+_DEFAULT = object()
+
+
+def envelope(status: str, *, request_id: Optional[str] = None,
+             revisions: Optional[Mapping[str, Any]] = None, **extra: Any) -> Dict[str, Any]:
+    revisions = revisions or {}
+    body: Dict[str, Any] = {"schemaVersion": SCHEMA_VERSION, "requestId": request_id}
+    for k in REVISION_KEYS:
+        body[k] = revisions.get(k)
+    body["status"] = status
+    body.update(extra)
+    return body
+
+
+def error_response(http: int, code: str, message: str, *, request_id: Optional[str] = None,
+                   revisions: Optional[Mapping[str, Any]] = None, **extra: Any) -> JSONResponse:
+    err: Dict[str, Any] = {"code": code, "message": message}
+    err.update(extra)
+    return JSONResponse(envelope("rejected", request_id=request_id, revisions=revisions, error=err),
+                        status_code=http)
+
+
+def _is_uuid(v: Any) -> bool:
+    if not isinstance(v, str) or len(v) != 36:
+        return False
+    try:
+        uuid.UUID(v)
+        return True
+    except ValueError:
+        return False
+
+
+def _host_only(host_header: str) -> str:
+    h = host_header.strip().lower()
+    if h.startswith("["):
+        return h[: h.find("]") + 1] if "]" in h else h
+    return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+
+
+def structural_errors(req: Mapping[str, Any]) -> List[str]:
+    errs: List[str] = []
+    if not _is_uuid(req.get("requestId")):
+        errs.append("requestId must be a UUID string")
+    if not _is_uuid(req.get("instanceId")):
+        errs.append("instanceId must be a UUID string")
+    if req.get("kind") not in [k.value for k in RequestKind]:
+        errs.append("kind must be one of rhythm|melody|composition")
+    for k in REVISION_KEYS:
+        v = req.get(k)
+        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= MAX_REVISION:
+            errs.append(f"{k} must be a non-negative integer")
+    if not isinstance(req.get("settings"), dict):
+        errs.append("settings must be an object")
+    return errs
+
+
+def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
+               generator: Optional[Generator] = None, coordinator: Optional[JobCoordinator] = None,
+               request_validator: Any = _DEFAULT, clock: Callable[[], float] = time.monotonic) -> FastAPI:
+    config = config or ServiceConfig()
+    if not token or len(token) < 16:
+        raise ValueError("a random token of at least 16 characters is required")
+    token_bytes = token.encode("utf-8")
+    from . import generation
+    if request_validator is _DEFAULT:
+        request_validator = generation.core_request_validator()
+    if coordinator is None:
+        if generator is None:
+            generator = generation.make_core_generator(config)
+        coordinator = JobCoordinator(
+            generator, max_workers=config.max_workers, job_deadline_s=config.job_deadline_s,
+            job_ttl_s=config.job_ttl_s, instance_ttl_s=config.instance_ttl_s,
+            max_instances=config.max_instances, max_jobs=config.max_jobs, clock=clock)
+    allowed_hosts = {h.lower() for h in config.allowed_hosts}
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        yield
+        coordinator.shutdown(wait=False)   # cancel in-flight jobs; late results are discarded
+
+    app = FastAPI(title=SERVICE_NAME, version=__version__, docs_url=None, redoc_url=None,
+                  openapi_url=None, lifespan=lifespan)
+    app.state.coordinator = coordinator
+    app.state.config = config
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        if _host_only(request.headers.get("host", "")) not in allowed_hosts:
+            return error_response(400, "invalid_host", "host header not allowed")
+        auth = request.headers.get("authorization", "")
+        presented = auth[7:].encode("utf-8") if auth[:7].lower() == "bearer " else b""
+        if not hmac.compare_digest(presented, token_bytes):
+            log_event("auth_rejected", code="unauthorized")
+            resp = error_response(401, "unauthorized", "missing or invalid bearer token")
+            resp.headers["WWW-Authenticate"] = "Bearer"
+            return resp
+        cl = request.headers.get("content-length")
+        if cl is not None:
+            try:
+                if int(cl) > config.max_body_bytes:
+                    return error_response(413, "payload_too_large",
+                                          f"body exceeds {config.max_body_bytes} bytes")
+            except ValueError:
+                return error_response(400, "invalid_request", "bad content-length")
+        return await call_next(request)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exc(request: Request, exc: StarletteHTTPException):
+        code = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, "http_error")
+        return error_response(exc.status_code, code, str(exc.detail))
+
+    @app.get("/v1/health")
+    def health():
+        from .generation import core_status
+        core = core_status()
+        if config.provider_mode == "anthropic":
+            try:
+                import anthropic
+                sdk = getattr(anthropic, "__version__", "unknown")
+            except ImportError:
+                sdk = None
+            provider = {"mode": "anthropic", "name": f"anthropic:{config.anthropic_model}",
+                        "isAi": True, "ready": sdk is not None, "sdkVersion": sdk,
+                        "credentials": anthropic_credentials_hint()}
+        else:
+            provider = {"mode": "local", "name": "local", "isAi": False,
+                        "ready": core.get("local_provider", False)}
+        ready = provider["ready"] and core.get("search", False) and core.get("serialize", False)
+        return envelope(
+            "ok" if ready else "degraded",
+            service={"name": SERVICE_NAME, "version": __version__, "algorithmVersion": ALGORITHM_VERSION},
+            capabilities={"schemaVersions": list(SUPPORTED_SCHEMA_VERSIONS),
+                          "kinds": [k.value for k in RequestKind], "maxBodyBytes": config.max_body_bytes,
+                          "jobDeadlineMs": int(config.job_deadline_s * 1000),
+                          "maxConcurrentJobsPerInstance": 1, "pollIntervalMs": POLL_INTERVAL_MS,
+                          "idempotentBy": "requestId"},
+            provider=provider, core=core, stats=coordinator.stats())
+
+    @app.post("/v1/jobs")
+    async def create_job(request: Request):
+        chunks, size = [], 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > config.max_body_bytes:
+                return error_response(413, "payload_too_large", f"body exceeds {config.max_body_bytes} bytes")
+            chunks.append(chunk)
+        try:
+            req = json.loads(b"".join(chunks).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError, RecursionError):
+            return error_response(400, "invalid_request", "body is not valid UTF-8 JSON")
+        if not isinstance(req, dict):
+            return error_response(400, "invalid_request", "body must be a JSON object")
+        rid = req.get("requestId") if _is_uuid(req.get("requestId")) else None
+        revs = {k: req.get(k) for k in REVISION_KEYS if isinstance(req.get(k), int)}
+        sv = req.get("schemaVersion")
+        if isinstance(sv, bool) or sv not in SUPPORTED_SCHEMA_VERSIONS:
+            return error_response(400, "unsupported_version",
+                                  f"supported schemaVersion: {list(SUPPORTED_SCHEMA_VERSIONS)}",
+                                  request_id=rid, revisions=revs)
+        errs = structural_errors(req)
+        if not errs and request_validator is not None:
+            errs = list(request_validator(req))
+        if errs:
+            log_event("job_rejected", requestId=rid, reason="invalid_request")
+            return error_response(422, "invalid_request", "request failed validation",
+                                  request_id=rid, revisions=revs, details=errs[:10])
+        try:
+            job, created = coordinator.submit(req)
+        except CoordinatorError as exc:
+            return error_response(exc.http_status, exc.code, str(exc), request_id=rid, revisions=revs,
+                                  **{k: v for k, v in exc.extra.items() if k in ("stale", "seen")})
+        headers = {"X-Genesis-Idempotent-Replay": "true" if not created else "false"}
+        return JSONResponse(job.view(), status_code=202, headers=headers)
+
+    def _instance_param(request: Request):
+        iid = request.query_params.get("instanceId")
+        if not _is_uuid(iid):
+            return None, error_response(400, "invalid_request", "instanceId query parameter (UUID) required")
+        return iid, None
+
+    @app.get("/v1/jobs/{job_id}")
+    def get_job(job_id: str, request: Request):
+        iid, err = _instance_param(request)
+        if err:
+            return err
+        try:
+            view = coordinator.get(job_id, iid)
+        except CoordinatorError as exc:
+            return error_response(exc.http_status, exc.code, str(exc))
+        return view
+
+    @app.delete("/v1/jobs/{job_id}")
+    def cancel_job(job_id: str, request: Request):
+        iid, err = _instance_param(request)
+        if err:
+            return err
+        try:
+            view = coordinator.cancel(job_id, iid)
+        except CoordinatorError as exc:
+            return error_response(exc.http_status, exc.code, str(exc))
+        return view
+
+    return app
+
