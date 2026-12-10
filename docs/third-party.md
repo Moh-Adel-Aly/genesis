@@ -46,3 +46,6 @@ the repository's `LICENSE` file or GitHub's SPDX detection, as noted.
 | teVirtualMIDI / loopMIDI (Tobias Erichsen) | Freeware, closed source; no official GitHub repo found. Usable as an installed tool for manual tests only; never bundled. Prefer Windows MIDI Services loopback if present. |
 | MIDI-OX | Freeware, closed source. Usable as a manual monitor only. |
 | Bitwig Studio jars, factory devices, Nitro std library | Proprietary. Never copied, committed or redistributed. Local build inputs only. |
+
+
+**Personal-use decision (2026-12-10):** GENESIS is personal-use only. The polarity builders and their GPL tools are run locally as external tools from pinned out-of-repo clones (see ADR 0001 amendment); still not copied into this repository.

@@ -119,3 +119,13 @@ any of it. Record the choice in third-party.md before M2.
 6. Licensing of the device builder (above).
 7. Is the audio engine a separate process (memory not shared with Java)? Inferred from
    upstream "audio-engine logs"; confirm in Task Manager during Spike A.
+
+## Amendment 2026-12-10 — builder licence decision
+
+GENESIS is a personal-use project and will not be sold or distributed (owner decision, 2026-12-10). On that basis the polarity device builder (`polarity/bitwig-devices` @ `9a0748c`, `polarity/bitwig-devices-blueprint` @ `bdc5341`, both without a licence file as re-checked via the GitHub API on 2026-12-10) is used **locally as an external tool only**:
+
+- It runs from an out-of-repo clone pinned to the commits above; no polarity code is copied into this repository.
+- This repository holds only GENESIS-authored Nitro source and build notes naming the builder commit used.
+- If GENESIS is ever shared, this decision must be revisited first: obtain a licence from the author or replace the builder with one written on the MIT-licensed `tools/nitro_ast` and `schemas`.
+
+Spike A step 1 (2026-12-10) passed with an upstream prebuilt Note FX device; see host-matrix §6.1.
