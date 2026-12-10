@@ -1,0 +1,3 @@
+direct-set CONTENTS/rhythm.density 1.0 port=-1 symbols=0 rejected=0 playing=true beat=1.924961805343628 device="GENESIS Bank Spike" densityExists=true density=0.25
+density-set 0.25 port=-1 symbols=0 rejected=0 playing=true beat=16.48162847221829 device="GENESIS Bank Spike" densityExists=true density=1.0
+direct-set CONTENTS/rhythm.density 0.25 port=-1 symbols=0 rejected=0 playing=true beat=31.09329513879493 device="GENESIS Bank Spike" densityExists=true density=1.0

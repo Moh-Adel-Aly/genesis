@@ -100,7 +100,7 @@ No install was performed (task rule). Installing these is a user decision.
 | Spike | Status | Blocking reason |
 |---|---|---|
 | A — native device + remote mapping | **PASS** (2026-12-10, trial licence) | Own device rev 2: Remote Controls page persists, CC→trigger gives one event per held high, dotted IDs fine. Trigger must be a 0..1 parameter (Bitwig trigger type is not mappable). See §6.2–6.3. |
-| B — real-time bank transfer | **PASS (M1 and M2 routes)**; P1 **FAIL** (2026-12-10) | Note-stream protocol into the device's note input, via loopMIDI (M1) or the GENESIS Bank Bridge extension over TCP (M2): full bank accepted, bar-exact swap, corrupt/truncated frames ignored, latest bank wins. Density write by parameter id (P1) is acknowledged but has no effect. See §6.4, §6.5. |
+| B — real-time bank transfer | **PASS (M1, M2 and P1)** (2026-12-10) | Note-stream protocol into the device's note input, via loopMIDI (M1) or the GENESIS Bank Bridge extension over TCP (M2): full bank accepted, bar-exact swap, corrupt/truncated frames ignored, latest bank wins. Density write by id (P1) works only through `Device.setDirectParameterValueNormalized("CONTENTS/rhythm.density", …)`. See §6.4–§6.6. |
 | C — Grid + four-channel routing | **PASS (Option A)** (2026-12-10) | Instrument Layer, 4 layers with layer channel filter 1–4 → HW Instrument per port: each port gets only its lane. Note Grid (default patch) keeps lane channels: PASS. See §6.3–6.4. |
 
 Step-by-step procedures, preconditions and the evidence checklist for each
@@ -212,3 +212,14 @@ Results (evidence `tests/host/evidence/2026-12-10_spikeB_*`):
 Security finding: Bitwig's `RemoteSocket` (the only TCP API for extensions) listens on `::` port 58017, all interfaces, process BitwigStudioApp. The API has no bind-address parameter, so the bridge **cannot** be made loopback-only. This conflicts with the spec's localhost-only rule. Mitigation: keep a Windows Firewall *block* rule for inbound 58017 (the user should deny the Windows network-access prompt that appeared when the socket opened), and the bridge requires the `GENESIS-BANK-1` hello before accepting anything. M1 (loopMIDI) has no network exposure and remains the default route.
 
 Still not tested: stop/seek/loop-wrap during a write, duplicating the device onto another track, offline bounce, persistence of the active bank.
+
+### 6.6 P1 debugged — density by parameter id (2026-12-10)
+
+Diagnostic bridge build (status lists candidate ids, remote-control page and the host's direct parameter ids; ops `d`, `r`, `x`):
+- `createSpecificBitwigDevice(UUID).createParameter("rhythm.density")` binds correctly: `exists=true name="Density" disp="100 %"`. Other candidates (`CONTENTS/rhythm.density`, `density`, `Density`) do not exist through that API. The device has no Remote Controls pages.
+- `Device.addDirectParameterIdObserver` reports exactly one id: **`CONTENTS/rhythm.density`** (name "Density").
+- Writing 0.25 via `Parameter.value().set()` on the specific-device parameter: **ignored** (reads back 1.0 / "100 %").
+- Writing 0.25 via `Device.setDirectParameterValueNormalized("CONTENTS/rhythm.density", 0.25, 1)`: reads back 0.25 / "25.0 %".
+- Musical check while playing (`tests/host/evidence/2026-12-10_spikeB_P1direct*`): `D` (old path) at beat 16.5 → bars stay 15–17 hits; direct write at beat 31.1 → the next bar has exactly **4** hits (round(0.25 × 16)). Density restored to 1.0 afterwards.
+
+Fix: the bridge's `D` op now uses the direct path (`DENSITY_DIRECT_ID = "CONTENTS/rhythm.density"`); the specific-device parameter is kept for reading. Rebuilt build SHA-256 `61e6a6b55a204c9a4b260038ba50d6958a8705f784b208353dcea5bc9aa410b2`, installed (Bitwig hot-reloads changed extensions), `D 0.5` reads back "50.0 %". **P1 PASS.** Rule for GENESIS: write Nitro parameters with the direct API and the `CONTENTS/` prefix; do not rely on `SpecificBitwigDevice` parameter writes.

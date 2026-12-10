@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.bitwig.extension.controller.ControllerExtension;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.CursorDeviceFollowMode;
+import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.MidiIn;
 import com.bitwig.extension.controller.api.NoteInput;
@@ -27,24 +28,32 @@ import com.bitwig.extension.controller.api.Transport;
  *   <li>M2: a TCP client (tests/host/bank_writer.py --tcp) sends length-prefixed
  *       messages. 'N' + (key, velocity) pairs are injected into the same note input
  *       with {@link NoteInput#sendRawMidiEvent(int, int, int)} as note-on/note-off pairs.</li>
- *   <li>P1: 'D' + big-endian double sets "rhythm.density" of the selected GENESIS Bank
- *       Spike through {@code Device.createSpecificBitwigDevice(UUID).createParameter(id)}.
- *       This tests the parameter-by-id path.</li>
+ *   <li>P1: 'D' + big-endian double sets density of the selected GENESIS Bank Spike with
+ *       {@code Device.setDirectParameterValueNormalized("CONTENTS/rhythm.density", v, 1)}.
+ *       {@code createSpecificBitwigDevice(UUID).createParameter("rhythm.density")} is used
+ *       for reading only: its set() is ignored on the host (2026-12-10).</li>
  * </ul>
  *
  * 'H' + "GENESIS-BANK-1" must open each connection. 'Q' replies with counters and
- * the transport position. Nothing here is host-verified.
+ * the transport position. Host-verified 2026-12-10 (docs/host-matrix.md §6.5, §6.6).
  */
 final class GenesisBankBridgeExtension extends ControllerExtension {
     static final UUID BANK_SPIKE_UUID = UUID.fromString("a04bdace-5d4a-50ad-adb1-f37deca4904c");
     static final String HELLO = "GENESIS-BANK-1";
     static final int DEFAULT_PORT = 58017;
+    static final String DENSITY_DIRECT_ID = "CONTENTS/rhythm.density";
 
     private final ControllerHost host;
     private NoteInput noteInput;
     private Transport transport;
     private PinnableCursorDevice cursorDevice;
     private Parameter density;
+    // P1 diagnostics (host 2026-12-10): candidate ids, the remote-controls page and the
+    // host's own list of direct parameter ids.
+    static final String[] CANDIDATE_IDS = {"rhythm.density", "CONTENTS/rhythm.density", "density", "Density"};
+    private final Parameter[] candidates = new Parameter[CANDIDATE_IDS.length];
+    private CursorRemoteControlsPage remotePage;
+    private volatile String[] directIds = new String[0];
     private long symbols;
     private long rejectedMessages;
     private int port;
@@ -73,6 +82,30 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
         density.exists().markInterested();
         density.name().markInterested();
         density.value().markInterested();
+        for (int i = 0; i < CANDIDATE_IDS.length; i++) {
+            Parameter c = i == 0 ? density : specific.createParameter(CANDIDATE_IDS[i]);
+            c.exists().markInterested();
+            c.name().markInterested();
+            c.value().markInterested();
+            c.displayedValue().markInterested();
+            candidates[i] = c;
+        }
+        remotePage = cursorDevice.createCursorRemoteControlsPage(8);
+        remotePage.pageNames().markInterested();
+        for (int i = 0; i < 8; i++) {
+            Parameter r = remotePage.getParameter(i);
+            r.exists().markInterested();
+            r.name().markInterested();
+            r.value().markInterested();
+            r.displayedValue().markInterested();
+        }
+        cursorDevice.addDirectParameterIdObserver(raw -> {
+            String[] ids = (String[]) raw;
+            directIds = ids;
+            debug("direct ids (" + ids.length + "): " + String.join(", ", ids));
+        });
+        cursorDevice.addDirectParameterNameObserver(64, (id, name) -> debug("direct name " + id + " = " + name));
+        cursorDevice.addDirectParameterNormalizedValueObserver((id, value) -> debug("direct value " + id + " = " + value));
 
         RemoteSocket socket = host.createRemoteConnection("GENESIS Bank Bridge", DEFAULT_PORT);
         port = socket.getPort();
@@ -110,6 +143,9 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
                         case 'n' -> inject(data, false);
                         case 'D' -> setDensity(connection, data);
                         case 'Q' -> reply(connection, status());
+                        case 'd' -> setCandidate(connection, data);
+                        case 'r' -> setRemote(connection, data);
+                        case 'x' -> setDirect(connection, data);
                         default -> rejectedMessages++;
                     }
                     debug("op " + op + " done");
@@ -166,11 +202,42 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
             return;
         }
         if (density.exists().get()) {
-            density.value().set(value);
+            // Host 2026-12-10: Parameter.value().set() on the SpecificBitwigDevice parameter
+            // is ignored for this Nitro device (reads work, writes do not). The direct
+            // parameter path works and is bar-audible; the host id carries "CONTENTS/".
+            cursorDevice.setDirectParameterValueNormalized(DENSITY_DIRECT_ID, value, 1);
             reply(connection, "density-set " + value + " " + status());
         } else {
             reply(connection, "density-missing " + status());
         }
+    }
+
+    /** 'd' + index byte + big-endian double: set candidate parameter i. */
+    private void setCandidate(RemoteConnection connection, byte[] data) {
+        if (data.length != 10 || data[1] < 0 || data[1] >= candidates.length) { rejectedMessages++; return; }
+        double v = ByteBuffer.wrap(data, 2, 8).getDouble();
+        candidates[data[1]].value().set(v);
+        debug("candidate " + CANDIDATE_IDS[data[1]] + " set " + v);
+        reply(connection, "candidate-set " + CANDIDATE_IDS[data[1]] + " " + v + " " + status());
+    }
+
+    /** 'r' + slot byte + big-endian double: set remote-control slot i of the selected page. */
+    private void setRemote(RemoteConnection connection, byte[] data) {
+        if (data.length != 10 || data[1] < 0 || data[1] >= 8) { rejectedMessages++; return; }
+        double v = ByteBuffer.wrap(data, 2, 8).getDouble();
+        remotePage.getParameter(data[1]).value().set(v);
+        debug("remote " + data[1] + " set " + v);
+        reply(connection, "remote-set " + data[1] + " " + v + " " + status());
+    }
+
+    /** 'x' + big-endian double + UTF-8 id: Device.setDirectParameterValueNormalized(id, v, 1). */
+    private void setDirect(RemoteConnection connection, byte[] data) {
+        if (data.length < 10) { rejectedMessages++; return; }
+        double v = ByteBuffer.wrap(data, 1, 8).getDouble();
+        String id = new String(data, 9, data.length - 9, StandardCharsets.UTF_8);
+        cursorDevice.setDirectParameterValueNormalized(id, v, 1);
+        debug("direct set " + id + " " + v);
+        reply(connection, "direct-set " + id + " " + v + " " + status());
     }
 
     private String status() {
@@ -181,7 +248,30 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
                 + " beat=" + transport.playPosition().get()
                 + " device=\"" + cursorDevice.name().get() + "\""
                 + " densityExists=" + density.exists().get()
-                + " density=" + density.value().get();
+                + " density=" + density.value().get()
+                + diagnostics();
+    }
+
+    private String diagnostics() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < candidates.length; i++) {
+            Parameter c = candidates[i];
+            b.append(" | cand").append(i).append(' ').append(CANDIDATE_IDS[i])
+                    .append(" exists=").append(c.exists().get())
+                    .append(" name=\"").append(c.name().get()).append('"')
+                    .append(" v=").append(c.value().get())
+                    .append(" disp=\"").append(c.displayedValue().get()).append('"');
+        }
+        b.append(" | pages=").append(String.join("/", remotePage.pageNames().get()));
+        for (int i = 0; i < 8; i++) {
+            Parameter r = remotePage.getParameter(i);
+            if (r.exists().get()) {
+                b.append(" | rc").append(i).append(" \"").append(r.name().get()).append("\" v=")
+                        .append(r.value().get()).append(" disp=\"").append(r.displayedValue().get()).append('"');
+            }
+        }
+        b.append(" | directIds=").append(String.join(",", directIds));
+        return b.toString();
     }
 
     private void reply(RemoteConnection connection, String text) {
