@@ -34,6 +34,7 @@ class SongAnalysis:
     division: Estimate          # value: division label ("1/16", "1/16T", "1/8", ...)
     lanes: Dict[str, Estimate]  # melody/pad/bass/counter -> activity 0..1
     notes: Optional[Dict[str, Any]] = None      # optional note material (basic-pitch)
+    sections: Optional[Dict[str, Any]] = None   # whole-song parts: list, summary, analyzed
     warnings: List[str] = field(default_factory=list)
     libraries: Dict[str, str] = field(default_factory=dict)
     timings_s: Dict[str, float] = field(default_factory=dict)
@@ -54,6 +55,7 @@ class SongAnalysis:
             "density": est(self.density), "division": est(self.division),
             "lanes": {k: est(v) for k, v in self.lanes.items()},
             "notes": self.notes,
+            "sections": self.sections,
             "warnings": list(self.warnings),
             "libraries": dict(self.libraries),
             "timingsS": {k: round(v, 2) for k, v in self.timings_s.items()},
@@ -70,7 +72,7 @@ class SongAnalysis:
             tempo=est(d["tempo"]), meter=est(d["meter"]), key=est(d["key"]), scale=est(d["scale"]),
             genre=est(d["genre"]), phrase=est(d["phrase"]), density=est(d["density"]),
             division=est(d["division"]), lanes={k: est(v) for k, v in d["lanes"].items()},
-            notes=d.get("notes"), warnings=list(d.get("warnings") or []),
+            notes=d.get("notes"), sections=d.get("sections"), warnings=list(d.get("warnings") or []),
             libraries=dict(d.get("libraries") or {}), timings_s=dict(d.get("timingsS") or {}),
             version=d.get("version", ANALYSIS_VERSION))
 

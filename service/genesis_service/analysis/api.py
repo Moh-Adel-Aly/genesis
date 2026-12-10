@@ -1,7 +1,8 @@
 """Loopback HTTP routes for song analysis (same bearer token and host checks as /v1/jobs).
 
   POST /v1/analyze         {"path": "<absolute local file>", "seconds": 150 | 0 (whole),
-                            "notes": true|false|null (auto), "groups": [...]}
+                            "notes": true|false|null (auto), "groups": [...],
+                            "tempo": bpm|null (use this tempo), "sections": true|false}
                            -> 200 {"schema", "analysis", "plan", "preset"}
   POST /v1/analyze/apply   {"slot": 1..4, "writes": [{"paramId": "setup.key", "value": 0.909}, ...]}
                            -> 200 {"status": "ok", "written": n}
@@ -77,6 +78,13 @@ def register_analysis_routes(app: FastAPI, config: ServiceConfig, token: str,
         notes = body.get("notes")
         if notes is not None and not isinstance(notes, bool):
             return _error(400, "invalid_request", "'notes' must be true, false or null")
+        tempo = body.get("tempo")
+        if tempo is not None and (isinstance(tempo, bool) or not isinstance(tempo, (int, float))
+                                  or not 40 <= tempo <= 250):
+            return _error(400, "invalid_request", "'tempo' must be null or 40..250 bpm")
+        want_sections = body.get("sections", True)
+        if not isinstance(want_sections, bool):
+            return _error(400, "invalid_request", "'sections' must be true or false")
         groups = body.get("groups")
         if groups is not None and (not isinstance(groups, list)
                                    or any(g not in mapping.GROUP_NAMES for g in groups)):
@@ -96,7 +104,8 @@ def register_analysis_routes(app: FastAPI, config: ServiceConfig, token: str,
             from starlette.concurrency import run_in_threadpool
             use_notes = features.notes_available()[0] if notes is None else notes
             a = await run_in_threadpool(features.analyze, path, max_seconds=float(seconds) or None,
-                                        notes=use_notes)
+                                        notes=use_notes, sections=want_sections,
+                                        tempo=float(tempo) if tempo is not None else None)
             result = result_dict(a, mapping.DEFAULT_GROUPS if groups is None else groups)
         except ValueError as exc:
             log_event("analysis_failed", status="invalid_audio",

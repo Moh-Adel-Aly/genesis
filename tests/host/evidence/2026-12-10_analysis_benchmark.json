@@ -1,0 +1,297 @@
+{
+ "rows": [
+  {
+   "name": "house 124 A minor",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 124.02,
+    "key": "A Natural Minor",
+    "division": "1/16",
+    "genre": "Deep House",
+    "sections": 1
+   }
+  },
+  {
+   "name": "techno 132 F minor rich",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 132.03,
+    "key": "F Natural Minor",
+    "division": "1/16",
+    "genre": "Custom",
+    "sections": 1
+   }
+  },
+  {
+   "name": "trance 138 D major rich",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 137.97,
+    "key": "D Major",
+    "division": "1/16",
+    "genre": "Custom",
+    "sections": 1
+   }
+  },
+  {
+   "name": "psy 145 E phrygian",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": false,
+    "division": true
+   },
+   "got": {
+    "bpm": 145.03,
+    "key": "E Natural Minor",
+    "division": "1/16",
+    "genre": "Custom",
+    "sections": 1
+   }
+  },
+  {
+   "name": "dnb 174 G minor",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 173.93,
+    "key": "G Natural Minor",
+    "division": "1/16",
+    "genre": "Drum & Bass",
+    "sections": 1
+   }
+  },
+  {
+   "name": "halftime 85 C minor",
+   "scores": {
+    "tempo": false,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 170.05,
+    "key": "C Natural Minor",
+    "division": "1/8",
+    "genre": "Custom",
+    "sections": 1
+   }
+  },
+  {
+   "name": "triplet house 121 A# minor",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 120.96,
+    "key": "A# Natural Minor",
+    "division": "1/16T",
+    "genre": "Melodic Techno",
+    "sections": 1
+   }
+  },
+  {
+   "name": "swing deep 120 G dorian",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": false,
+    "division": true
+   },
+   "got": {
+    "bpm": 119.99,
+    "key": "G Melodic Minor",
+    "division": "1/16",
+    "genre": "Deep House",
+    "sections": 1
+   }
+  },
+  {
+   "name": "downtempo 96 B minor",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 95.98,
+    "key": "B Natural Minor",
+    "division": "1/8",
+    "genre": "Custom",
+    "sections": 1
+   }
+  },
+  {
+   "name": "ambient 70 E major no drums",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true
+   },
+   "got": {
+    "bpm": 69.99,
+    "key": "E Major",
+    "division": "1/4",
+    "genre": "Custom",
+    "sections": 1
+   }
+  },
+  {
+   "name": "harmonic minor 128 D",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": false,
+    "division": true
+   },
+   "got": {
+    "bpm": 128.0,
+    "key": "D Natural Minor",
+    "division": "1/8",
+    "genre": "Melodic Techno",
+    "sections": 1
+   }
+  },
+  {
+   "name": "intro + drop 140 Bb minor",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "scale": true,
+    "division": true,
+    "sections": true
+   },
+   "got": {
+    "bpm": 140.04,
+    "key": "A# Natural Minor",
+    "division": "1/16",
+    "genre": "Psytrance",
+    "sections": 2
+   }
+  },
+  {
+   "name": "key change A min -> C min 126",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "sections": true
+   },
+   "got": {
+    "bpm": 126.01,
+    "key": "A Natural Minor",
+    "division": "1/8",
+    "genre": "Melodic Techno",
+    "sections": 2
+   }
+  },
+  {
+   "name": "tempo change 110 -> 145",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true,
+    "sections": true
+   },
+   "got": {
+    "bpm": 145.03,
+    "key": "F Natural Minor",
+    "division": "1/16",
+    "genre": "Custom",
+    "sections": 2
+   }
+  },
+  {
+   "name": "Shpongle - Divine Moments of Truth (whole song)",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true
+   },
+   "got": {
+    "bpm": 121.11,
+    "key": "A# Natural Minor",
+    "division": "1/16T",
+    "genre": "Progressive House",
+    "sections": 6
+   }
+  },
+  {
+   "name": "Shpongle - Divine Moments of Truth (quick)",
+   "scores": {
+    "tempo": true,
+    "tempoFamily": true,
+    "root": true
+   },
+   "got": {
+    "bpm": 121.09,
+    "key": "A# Natural Minor",
+    "division": "1/16T",
+    "genre": "Progressive House",
+    "sections": 6
+   }
+  }
+ ],
+ "totals": {
+  "tempo": {
+   "ok": 15,
+   "of": 16
+  },
+  "tempoFamily": {
+   "ok": 16,
+   "of": 16
+  },
+  "root": {
+   "ok": 16,
+   "of": 16
+  },
+  "scale": {
+   "ok": 9,
+   "of": 12
+  },
+  "division": {
+   "ok": 12,
+   "of": 12
+  },
+  "sections": {
+   "ok": 3,
+   "of": 3
+  }
+ }
+}
