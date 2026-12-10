@@ -100,8 +100,8 @@ def test_status_checks_report_problems(fake):
     assert c["bitwig"].status == "FAIL" and "not exactly 6.1.7 or 6.1.10" in c["bitwig"].detail
     assert "patchbay_map" not in c
     assert c["framework"].status == "FAIL" and c["device_folder"].status == "WARN"
-    assert c["loopmidi"].status == "WARN" and "GENESIS Melody" in c["loopmidi"].detail
-    assert "GENESIS Pad" not in c["loopmidi"].detail
+    assert c["loopmidi"].status == "FAIL" and "GENESIS Bridge In" in c["loopmidi"].detail
+    assert c["loopmidi_optional"].detail.startswith("1 of 5 present")
     assert c["api_key"].status == "INFO" and c["bitwig_running"].detail == "BitwigStudioApp.exe"
     assert c["firewall"].status == "WARN"
 
@@ -126,18 +126,24 @@ def test_manifest_supports_bitwig_6110_with_same_libs(fake):
     assert m["host"]["bitwig"]["alsoSupported"][0]["patchbayMap"] == "windows-6.1.10"
 
 
-def test_manifest_lists_all_six_loopmidi_ports(fake):
-    assert fake.bundle.manifest["host"]["loopMidi"]["ports"] == PORTS
+def test_manifest_requires_only_the_bridge_port(fake):
     m = json.loads((REPO / "packaging" / "manifest.json").read_text(encoding="utf-8-sig"))
-    assert m["host"]["loopMidi"]["ports"] == PORTS
+    assert m["host"]["loopMidi"]["ports"] == ["GENESIS Bridge In"]
+    assert m["host"]["loopMidi"]["ports"] + m["host"]["loopMidi"]["optionalPorts"] == PORTS[-1:] + PORTS[:-1]
 
 
 def test_missing_bridge_input_port_is_reported(fake):
     lanes = [p for p in PORTS if p != "GENESIS Bridge In"]
     c = checks(fake, midi_names=lambda: ([p + f" {i}" for i, p in enumerate(lanes)], "MIDI"))
-    assert c["loopmidi"].status == "WARN" and c["loopmidi"].detail.startswith("missing: GENESIS Bridge In")
+    assert c["loopmidi"].status == "FAIL" and c["loopmidi"].detail.startswith("missing: GENESIS Bridge In")
     c = checks(fake)
-    assert c["loopmidi"].status == "OK" and "all 6 present" in c["loopmidi"].detail
+    assert c["loopmidi"].status == "OK" and c["loopmidi_optional"].detail.startswith("5 of 5 present")
+
+
+def test_test_ports_are_optional(fake):
+    c = checks(fake, midi_names=lambda: (["GENESIS Bridge In 0"], "MIDI"))
+    assert c["loopmidi"].status == "OK"
+    assert c["loopmidi_optional"].status == "INFO" and c["loopmidi_optional"].detail.startswith("0 of 5 present")
 
 
 def test_patchbay_missing_and_midi_unavailable(fake, monkeypatch):

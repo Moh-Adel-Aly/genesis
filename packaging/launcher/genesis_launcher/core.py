@@ -410,12 +410,18 @@ def run_checks(bundle: Bundle, paths: Paths, *, processes: Optional[list[str]] =
     if names is None:
         names = loopmidi_registry_ports(h["loopMidi"]["registryKey"])
         how = "loopMIDI settings"
+    optional = h["loopMidi"].get("optionalPorts", [])
     if names is None:
-        out.append(Check("loopmidi", "loopMIDI ports", "WARN", "cannot list MIDI ports; is loopMIDI installed?"))
+        out.append(Check("loopmidi", "loopMIDI port", "WARN", "cannot list MIDI ports; is loopMIDI installed?"))
     else:
         missing = [p for p in want if not port_present(p, names)]
-        out.append(Check("loopmidi", "loopMIDI ports", "OK" if not missing else "WARN",
-                         f"all {len(want)} present ({how})" if not missing else f"missing: {', '.join(missing)} ({how})"))
+        out.append(Check("loopmidi", "loopMIDI port", "OK" if not missing else "FAIL",
+                         f"{', '.join(want)} present ({how})" if not missing
+                         else f"missing: {', '.join(missing)} ({how}); create it in loopMIDI while Bitwig is closed"))
+        if optional:
+            have = [p for p in optional if port_present(p, names)]
+            out.append(Check("loopmidi_optional", "Test ports (optional)", "INFO",
+                             f"{len(have)} of {len(optional)} present; only needed for testing"))
 
     # Installed components vs bundled hashes
     for c in bundle.components():

@@ -32,7 +32,7 @@ Real-host facts behind these tips: [host-matrix.md §6](host-matrix.md).
 - **Routing (Option A):** each Instrument Layer layer needs its own **Channel** filter (1, 2, 3, 4). Set it **with that layer selected**; Bitwig can reset it to "All" when set while another layer is selected. Click through the layers to check.
 - **Routing (Option B):** Note Receiver source = the GENESIS device, Channel Filter = that part's channel only.
 - **HW Instrument** port and channel match the synth. "Keep Ch." passes GENESIS's channel 1-4; "Ch 1" sends everything on channel 1 (fine after the split).
-- Monitor with the loopMIDI ports: point a HW Instrument at `GENESIS Monitor` and check with a MIDI monitor (developers: `tests\host\midi_monitor.py`).
+- Monitor with the optional loopMIDI test ports: point a HW Instrument at `GENESIS Monitor` and check with a MIDI monitor (developers: `tests\host\midi_monitor.py`).
 
 ## New AI banks never arrive / nothing changes on New
 

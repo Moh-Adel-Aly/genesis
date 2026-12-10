@@ -36,18 +36,17 @@ version is right. Bitwig 6.2 is a beta and is not supported yet (Patchbay does n
 
 6.1.10 needs one extra Patchbay step: import its map pack (step 4).
 
-## 3. loopMIDI ports
+## 3. loopMIDI port
 
-Install **loopMIDI** (Tobias Erichsen). Open it and create six ports with exactly these names:
+Install **loopMIDI** (Tobias Erichsen). Open it and create **one** port with exactly this name:
 
 | Port | Used for |
 |---|---|
-| `GENESIS Monitor` | testing and checks |
-| `GENESIS Melody` | Melody synth |
-| `GENESIS Pad` | Pad synth |
-| `GENESIS Bass` | Bass synth |
-| `GENESIS Counter` | Counter-melody synth |
-| `GENESIS Bridge In` | MIDI input of the GENESIS Bridge controller (step 8) |
+| `GENESIS Bridge In` | **Required.** MIDI input of the GENESIS Bridge controller (step 8) |
+
+Optional, only for testing (the checklist shows them as *Test ports (optional)*; you can skip
+them): `GENESIS Monitor`, `GENESIS Melody`, `GENESIS Pad`, `GENESIS Bass`, `GENESIS Counter`.
+Your synths use your hardware MIDI interface (step 7), not loopMIDI ports.
 
 Type the name in the box at the bottom, click **+**. Keep loopMIDI running whenever you
 use GENESIS (the ports exist only while it runs). Tip: tick "Autostart" in its tray menu.
@@ -60,8 +59,8 @@ Create or rename loopMIDI ports **while Bitwig is closed**. Changing them while 
 can break its MIDI outputs ("MIDI Output Error ... no driver installed"); restart Bitwig if
 that happens.
 
-If your synths are hardware on a USB MIDI interface, you can send a part straight to that
-interface instead of a loopMIDI port (step 7). The loopMIDI ports are still needed for checks.
+Your synths connect through your MIDI interface (step 7). The optional test ports are only
+for checking GENESIS's output without synths.
 
 ## 4. Patchbay (loads GENESIS into Bitwig)
 
@@ -132,8 +131,9 @@ GENESIS plays Melody on channel 1, Pad on 2, Bass on 3, Counter on 4. Pick one o
 2. Select layer 1, in the Inspector set its **Channel** filter to **1**. Layer 2 -> 2,
    layer 3 -> 3, layer 4 -> 4. Set each filter **while that layer is selected**, then click
    the other layers to check (Bitwig can reset a filter to "All" otherwise).
-3. In each layer insert **HW Instrument**: MIDI out = `GENESIS Melody` / `Pad` / `Bass` /
-   `Counter` (or your synth's MIDI interface), channel = the channel your synth listens on.
+3. In each layer insert **HW Instrument**: MIDI out = your synth's MIDI interface, channel =
+   the channel your synth listens on. (Without synths, for testing: the optional ports
+   `GENESIS Melody` / `Pad` / `Bass` / `Counter`.)
 
 ### Option B: one track per synth
 
