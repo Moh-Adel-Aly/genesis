@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,8 +19,6 @@ import com.bitwig.extension.controller.ControllerExtension;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.Device;
 import com.bitwig.extension.controller.api.DeviceBank;
-import com.bitwig.extension.controller.api.MidiIn;
-import com.bitwig.extension.controller.api.NoteInput;
 import com.bitwig.extension.controller.api.Preferences;
 import com.bitwig.extension.controller.api.RemoteConnection;
 import com.bitwig.extension.controller.api.RemoteSocket;
@@ -43,10 +42,12 @@ import genesis.bridge.BridgeProtocol.Rejected;
  *       6.1.7 API exposes neither a bind address nor the peer address, so every session must
  *       authenticate with the service's token ({@code %LOCALAPPDATA%\GENESIS\service.token},
  *       compared in constant time) before anything else is accepted.</li>
- *   <li>Four instance slots. Slot k owns note input "GENESIS k" (excluded from "All Ins") and a
- *       per-project binding "Slot k track" (Studio I/O panel). Bank symbols for slot k are injected
- *       only into note input k; parameter writes go only to the single GENESIS device on the single
- *       track whose name equals the binding. Ambiguity (0 or 2+ tracks/devices) refuses delivery.</li>
+ *   <li>Four instance slots, each with a per-project binding "Slot k track" (Studio I/O panel).
+ *       Bank symbols and parameter writes for slot k go only to the single GENESIS device on the
+ *       single track whose name equals the binding. Ambiguity (0 or 2+ tracks/devices) refuses
+ *       delivery. No MIDI ports: bank symbols are written, MAILBOX_SIZE at a time and paced, into
+ *       the device's hidden mailbox parameters (bank.mailbox.*); the device consumes a batch once
+ *       its sequence number is new and its checksum matches.</li>
  *   <li>Parameter writes use {@code Device.setDirectParameterValueNormalized("CONTENTS/" + id)}
  *       (host-proven path, docs/host-matrix.md §6.6), immediately or at the next bar line.</li>
  *   <li>Test-only transport ops ('T') exist only while the "Enable test operations" preference
@@ -86,7 +87,17 @@ final class GenesisBridgeExtension extends ControllerExtension {
     private final double[][][] pressLevel = new double[TRACKS][PRESS_IDS.length][2];
     private final int[][] pressEdges = new int[TRACKS][PRESS_IDS.length];
     private final List<Map<String, Double>> values = new ArrayList<>();
-    private final NoteInput[] noteInput = new NoteInput[BridgeProtocol.SLOTS + 1];
+    /** Mailbox (genesis.nitro mb_*): symbols per batch, pacing between batches. */
+    static final int MAILBOX_SIZE = 64;
+    static final int MAILBOX_PACE_MS = 30;
+    static final String MB_SEQ = "CONTENTS/bank.mailbox.seq";
+    static final String MB_CK_A = "CONTENTS/bank.mailbox.check_a";
+    static final String MB_CK_B = "CONTENTS/bank.mailbox.check_b";
+    private final List<ArrayDeque<Integer>> mailboxQueue = new ArrayList<>();
+    private final int[] mailboxSeq = new int[TRACKS];
+    private final int[] mailboxTrack = new int[BridgeProtocol.SLOTS + 1];
+    private boolean pumpScheduled;
+    private long batches;
     private final SettableStringValue[] slotTrack = new SettableStringValue[BridgeProtocol.SLOTS + 1];
     private final List<List<ParamWrite>> deferred = new ArrayList<>();
     private SettableBooleanValue testOps;
@@ -132,15 +143,11 @@ final class GenesisBridgeExtension extends ControllerExtension {
             deviceUuid = UUID.fromString(DEFAULT_DEVICE_UUID);
         }
 
-        MidiIn in = host.getMidiInPort(0);
         deferred.add(new ArrayList<>()); // index 0 unused: slots are 1-based
+        mailboxQueue.add(new ArrayDeque<>()); // index 0 unused
         for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
-            // Slot 1 also passes the MIDI port's own notes (M1 via loopMIDI); slots 2..4 only
-            // receive what this extension injects.
-            noteInput[k] = k == 1 ? in.createNoteInput("GENESIS 1", "80????", "90????")
-                                  : in.createNoteInput("GENESIS " + k);
-            noteInput[k].setShouldConsumeEvents(true);
-            noteInput[k].includeInAllInputs().set(false); // never reach "All Ins" tracks
+            mailboxQueue.add(new ArrayDeque<>());
+            mailboxTrack[k] = -1;
             slotTrack[k] = host.getDocumentState().getStringSetting("Slot " + k + " track", "GENESIS instances", 64, "");
             slotTrack[k].markInterested();
             deferred.add(new ArrayList<>());
@@ -219,6 +226,9 @@ final class GenesisBridgeExtension extends ControllerExtension {
         for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
             if (deferred.get(k).isEmpty()) {
                 continue;
+            }
+            if (!mailboxQueue.get(k).isEmpty()) {
+                continue; // the bank is still being written: apply its parameters at the bar after
             }
             int t = resolve(k).track;
             if (t >= 0) {
@@ -410,14 +420,73 @@ final class GenesisBridgeExtension extends ControllerExtension {
 
     private void inject(Session s, Message m) throws Rejected {
         int slot = BridgeProtocol.slot(m);
-        int[] pairs = BridgeProtocol.notePairs(m); // validated completely before any injection
+        int[] pairs = BridgeProtocol.notePairs(m); // validated completely before any queueing
+        Resolution r = resolve(slot);
+        if (r.track() < 0) {
+            throw new Rejected(r.problem());
+        }
+        if (!paramIds.get(r.track()).contains(MB_SEQ)) {
+            throw new Rejected("device_without_mailbox"); // an older GENESIS build: Install / Update
+        }
+        ArrayDeque<Integer> q = mailboxQueue.get(slot);
+        if (pairs.length >= 2 && pairs[1] == BridgeProtocol.OP_BEGIN) {
+            q.clear(); // a new frame (or a retraction) supersedes symbols still queued for this slot
+        }
+        if (mailboxTrack[slot] != r.track()) {
+            q.clear();
+            mailboxTrack[slot] = r.track();
+        }
         for (int i = 0; i < pairs.length; i += 2) {
-            noteInput[slot].sendRawMidiEvent(0x90, pairs[i], pairs[i + 1]);
-            noteInput[slot].sendRawMidiEvent(0x80, pairs[i], 0);
+            q.add(pairs[i] + 128 * pairs[i + 1]); // key + 128 * velocity, both validated 0..127 / 1..127
         }
         injected += pairs.length / 2;
+        schedulePump();
         send(s, new BridgeProtocol.Json().put("seq", m.seq()).put("op", "N").put("ok", true)
-                .put("symbols", pairs.length / 2).line());
+                .put("symbols", pairs.length / 2).put("queued", q.size()).line());
+    }
+
+    private void schedulePump() {
+        if (!pumpScheduled) {
+            pumpScheduled = true;
+            host.scheduleTask(this::pump, MAILBOX_PACE_MS);
+        }
+    }
+
+    /** One mailbox batch per slot: data first, then the checksum, then the new sequence number. */
+    private void pump() {
+        pumpScheduled = false;
+        boolean more = false;
+        for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
+            ArrayDeque<Integer> q = mailboxQueue.get(k);
+            if (q.isEmpty()) {
+                continue;
+            }
+            int t = resolve(k).track();
+            if (t < 0 || t != mailboxTrack[k]) {
+                debug("mailbox dropped slot=" + k + " symbols=" + q.size() + " (slot no longer resolves)");
+                q.clear();
+                continue;
+            }
+            int[] data = new int[MAILBOX_SIZE];
+            for (int i = 0; i < MAILBOX_SIZE && !q.isEmpty(); i++) {
+                data[i] = q.poll();
+            }
+            int seq = BridgeProtocol.nextMailboxSeq(mailboxSeq[t]);
+            int[] ck = BridgeProtocol.mailboxCheck(seq, data);
+            for (int i = 0; i < MAILBOX_SIZE; i++) {
+                device[t].setDirectParameterValueNormalized("CONTENTS/bank.mailbox.d" + i,
+                        BridgeProtocol.intNormalized(data[i], 16383), 1);
+            }
+            device[t].setDirectParameterValueNormalized(MB_CK_A, BridgeProtocol.intNormalized(ck[0], 16383), 1);
+            device[t].setDirectParameterValueNormalized(MB_CK_B, BridgeProtocol.intNormalized(ck[1], 16383), 1);
+            device[t].setDirectParameterValueNormalized(MB_SEQ, BridgeProtocol.intNormalized(seq, 255), 1);
+            mailboxSeq[t] = seq;
+            batches++;
+            more |= !q.isEmpty();
+        }
+        if (more) {
+            schedulePump();
+        }
     }
 
     private void params(Session s, Message m) throws Rejected {
@@ -451,6 +520,7 @@ final class GenesisBridgeExtension extends ControllerExtension {
             BridgeProtocol.Json j = new BridgeProtocol.Json().put("slot", k)
                     .put("track", slotTrack[k].get()).put("trackIndex", r.track()).put("ready", r.track() >= 0).put("problem", r.problem())
                     .put("devices", r.devices()).put("deferred", deferred.get(k).size())
+                    .put("queued", mailboxQueue.get(k).size())
                     .put("revertEdges", r.track() >= 0 ? revertEdges[r.track()] : -1)
                     .put("paramIds", r.track() >= 0 ? paramIds.get(r.track()).size() : 0);
             if (r.track() >= 0) {

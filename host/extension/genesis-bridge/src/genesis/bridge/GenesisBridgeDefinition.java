@@ -14,13 +14,14 @@ public final class GenesisBridgeDefinition extends ControllerExtensionDefinition
 
     @Override public String getName() { return "GENESIS Bridge"; }
     @Override public String getAuthor() { return "GENESIS"; }
-    @Override public String getVersion() { return "0.2.0"; }
+    @Override public String getVersion() { return "0.3.0"; }
     @Override public UUID getId() { return ID; }
     /** Same API level as the host-tested spike build. */
     @Override public int getRequiredAPIVersion() { return 18; }
     @Override public String getHardwareVendor() { return "GENESIS"; }
     @Override public String getHardwareModel() { return "Bridge"; }
-    @Override public int getNumMidiInPorts() { return 1; }
+    /** No MIDI ports: banks reach the device through its mailbox parameters (docs/bridge.md). */
+    @Override public int getNumMidiInPorts() { return 0; }
     @Override public int getNumMidiOutPorts() { return 0; }
 
     @Override

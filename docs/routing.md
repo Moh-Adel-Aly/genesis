@@ -51,10 +51,10 @@ Rules:
    controller-extension/Remote-Control mapping, not a note input to the GENESIS
    track. If a synth echoes MIDI thru on the same interface, disable MIDI thru on
    the synth or exclude that port from track inputs.
-   The GENESIS Bridge controller has its own loopMIDI input, "GENESIS Bridge In"
-   (needed: without an input it stays inactive); never one of the lane ports, which
-   carry GENESIS's output. Full port set: GENESIS Monitor, Melody, Pad, Bass, Counter,
-   Bridge In.
+   The GENESIS Bridge controller (0.3) has no MIDI ports and the GENESIS track needs
+   no MIDI input (track input "No input"): AI banks arrive through the device's hidden
+   mailbox parameters (bridge.md §3.1). No loopMIDI / virtual ports are needed; the
+   optional test ports (GENESIS Monitor, Melody, Pad, Bass, Counter) are for tests only.
 5. The drum machine keeps its existing track and clock configuration; it is not on
    any HW Instrument port that GENESIS targets. Verify by monitoring its port during T13.
 6. Option A is preferred (single track, single save). Option B is the fallback if

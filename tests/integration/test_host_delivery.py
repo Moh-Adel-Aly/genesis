@@ -9,6 +9,7 @@ the reference decoder of the device protocol (bank_protocol.Decoder).
 import copy
 import json
 import threading
+import math
 import time
 import uuid
 from pathlib import Path
@@ -223,7 +224,7 @@ def test_reveal_window_and_late_next_phrase(bridge):
     """T07/T08: sent inside the bar before the reveal; if missed, one phrase later."""
     bridge.beat = 0.0
     bridge.beat_step = 0.5
-    co, hd = make(bridge, timing="reveal_bar")
+    co, hd = make(bridge, timing="reveal_bar", mailbox_max_beats_per_s=0.0)   # no mailbox lead
     job, state = submit(co, hd, request(IID_A, reveal=960 * 8))       # reveal at beat 8
     assert state == COMMITTED
     first_n = next(i for i, (_, op, _) in enumerate(bridge.ops) if op == "N")
@@ -233,12 +234,30 @@ def test_reveal_window_and_late_next_phrase(bridge):
 
     bridge2 = FakeBridge(TOKEN)
     bridge2.beat, bridge2.beat_step = 9.0, 0.5                        # already past beat 8: late
-    co2, hd2 = make(bridge2, timing="reveal_bar")
+    co2, hd2 = make(bridge2, timing="reveal_bar", mailbox_max_beats_per_s=0.0)
     job2, state2 = submit(co2, hd2, request(IID_A, reveal=960 * 8))
     assert state2 == COMMITTED and hd2._records[job2.job_id].target_beat == 8.0 + 16.0
     for x in (hd, co, hd2, co2):
         x.shutdown()
     bridge2.close()
+
+
+def test_mailbox_transfer_opens_the_window_earlier(bridge):
+    """Bridge 0.3 writes the bank into the device mailbox, 64 symbols per 30 ms: the frame is
+    sent early enough to land before the reveal bar even at a fast tempo."""
+    bridge.beat, bridge.beat_step = 0.0, 0.5
+    co, hd = make(bridge, timing="reveal_bar")
+    job, state = submit(co, hd, request(IID_A, reveal=960 * 32))      # reveal at beat 32
+    assert state == COMMITTED and hd._records[job.job_id].target_beat == 32.0
+    symbols = len(bridge.symbols[1])
+    cfg = hd._cfg
+    transfer = math.ceil(((math.ceil(symbols / 64) + 1) * cfg.mailbox_pace_s + 0.25)
+                         * cfg.mailbox_max_beats_per_s)
+    assert transfer >= 4                                              # a full frame: > one beat
+    first_n = next(i for i, (_, op, _) in enumerate(bridge.ops) if op == "N")
+    sent_at = sum(1 for _, op, _ in bridge.ops[:first_n] if op == "Q") * 0.5
+    assert 32.0 - 4.0 - transfer <= sent_at <= 32.0 - 0.5 - transfer
+    hd.shutdown(); co.shutdown()
 
 
 def test_loop_wrap_keeps_counting_played_time(bridge):

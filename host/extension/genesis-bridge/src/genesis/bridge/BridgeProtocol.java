@@ -118,6 +118,31 @@ final class BridgeProtocol {
         return s;
     }
 
+    /** Bank protocol BEGIN velocity (host/nitro/genesis-bank-spike/bank_protocol.py). */
+    static final int OP_BEGIN = 127;
+    /** Mailbox sequence numbers run 1..255 (0 is the device's default and never sent). */
+    static final int MAILBOX_SEQ_MAX = 255;
+
+    static int nextMailboxSeq(int seq) {
+        return seq % MAILBOX_SEQ_MAX + 1;
+    }
+
+    /** Checksum of one mailbox batch; identical to genesis.nitro mailbox() and test_dsp.mailbox_check. */
+    static int[] mailboxCheck(int seq, int[] data) {
+        int a = 1 + seq;
+        int b = seq % 16369;
+        for (int d : data) {
+            a = (a + d + 1) % 16381;
+            b = (b + a) % 16369;
+        }
+        return new int[] {a, b};
+    }
+
+    /** Normalized value of integer {@code v} for an integer parameter of range 0..max. */
+    static double intNormalized(int v, int max) {
+        return (double) v / max;
+    }
+
     /** 'N': validates every pair before anything is injected (all-or-nothing per message). */
     static int[] notePairs(Message m) throws Rejected {
         int n = m.bodyLength() - 1;

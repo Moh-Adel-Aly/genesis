@@ -219,7 +219,7 @@ None of these have been run in Bitwig yet. All of them need Bitwig 6.1.7.
    map to the expected index.
 4. **Level parameters.** The 0..1 action levels are mappable to a controller. Trigger buttons
    fire on click.
-5. **Frame delivery.** A v2 frame sent through the note input is accepted (status 1), then
+5. **Frame delivery.** A v2 frame sent through the parameter mailbox (production, bridge.md §3.1) or the note input (tests) is accepted (status 1), then
    READY, then committed at the phrase boundary. A legacy frame swaps at the next bar.
 6. **Persistence (T16).** Save and reopen a project: the device restores the active and
    previous snapshot (status 13) and Revert returns to the previous one. A duplicated device

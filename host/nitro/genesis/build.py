@@ -91,6 +91,16 @@ VALUES = (
     ("latency_bass", "int", ("lane.bass.latency_ms", "Bass Latency", -100, 100, 0, " ms")),
     ("latency_counter", "int", ("lane.counter.latency_ms", "Counter Latency", -100, 100, 0, " ms")),
 )
+# Parameter mailbox (genesis.nitro mb_*; docs/bridge.md): hidden integer parameters the GENESIS
+# Bridge writes bank symbols into. Not on the panel; automation and modulation are off so a
+# recorded lane can never replay an old batch.
+MAILBOX_SIZE = 64
+MAILBOX = (
+    ("mb_seq", ("bank.mailbox.seq", "Mailbox Seq", 0, 255, 0, "")),
+    ("mb_ck_a", ("bank.mailbox.check_a", "Mailbox Check A", 0, 16383, 0, "")),
+    ("mb_ck_b", ("bank.mailbox.check_b", "Mailbox Check B", 0, 16383, 0, "")),
+    *((f"mb_d{i}", (f"bank.mailbox.d{i}", f"Mailbox {i + 1}", 0, 16383, 0, "")) for i in range(MAILBOX_SIZE)),
+)
 TRIGGERS = (
     ("press_rhythm", "action.ai_rhythm.press", "AI Rhythm", "AI RHYTHM"),
     ("press_melody", "action.new_melody.press", "New Melody", "NEW MELODY"),
@@ -101,6 +111,7 @@ TRANSPORT = (("transport_playing", 3, 1), ("beat_time", 1, 1), ("beats_per_frame
 EXPECTED_INPUTS = (
     *((port, 1, 1) for port, *_ in DECIMALS), *TRANSPORT,
     *((port, 3, 1) for port, _, _ in VALUES),
+    *((port, 3, 1) for port, _ in MAILBOX),
     *((f"restore{page}", 3, 1) for page in range(STATE_PAGES)),
     *((port, 2, 1) for port, *_ in TRIGGERS), ("note_thru", 2, 0),
 )
@@ -164,7 +175,8 @@ def trigger_item(bounds: tuple[int, int, int, int], title: str, tooltip: str) ->
     })
 
 
-def integer_atom(identifier: str, title: str, minimum: int, maximum: int, default: int, postfix: str) -> dict:
+def integer_atom(identifier: str, title: str, minimum: int, maximum: int, default: int, postfix: str,
+                 automatable: bool = True) -> dict:
     """integer_value_atom (class 394) as upstream halftime/chord-arp build it."""
     value_type = {
         "min#345": v("Int32", minimum), "max#346": v("Int32", maximum),
@@ -181,7 +193,7 @@ def integer_atom(identifier: str, title: str, minimum: int, maximum: int, defaul
         "should_inherit_name#10561": v("Bool", False),
         "modulations_to_ignore#3826": v("String", ""),
         "value_type#702": v("Object", obj(143, "integer_value_type", value_type)),
-        "allow_automation#7489": v("Bool", True), "allow_modulation#7490": v("Bool", True),
+        "allow_automation#7489": v("Bool", automatable), "allow_modulation#7490": v("Bool", automatable),
         "value#828": v("Int32", default),
     })
 
@@ -227,6 +239,7 @@ def build_document(payload: bytes, profile: dict) -> dict:
     values = {}
     for port, kind, spec in VALUES:
         values[port] = configure_choice(old[180], spec) if kind == "choice" else integer_atom(*spec)
+    mailbox = {port: integer_atom(*spec, automatable=False) for port, spec in MAILBOX}
     triggers = {port: trigger_atom(identifier, title) for port, identifier, title, _ in TRIGGERS}
     states = [state_array(page) for page in range(STATE_PAGES)]
 
@@ -245,6 +258,7 @@ def build_document(payload: bytes, profile: dict) -> dict:
     panel.connections(core, [*(wire(decimals[port]) for port, *_ in DECIMALS),
                              *(wire(transport, index) for index in range(len(TRANSPORT))),
                              *(wire(values[port]) for port, _, _ in VALUES),
+                             *(wire(mailbox[port]) for port, _ in MAILBOX),
                              *state_wires,
                              *(wire(triggers[port]) for port, *_ in TRIGGERS), note_wire])
     for page, state in enumerate(states):
@@ -338,7 +352,7 @@ def build_document(payload: bytes, profile: dict) -> dict:
     state_entries = [{"ObjectRef": 0} for _ in states]
     panel.field(body, "child_components#173",
                 [*({"Object": item} for item in (transport, *triggers.values(), *decimals.values(),
-                                                 *values.values(), core)),
+                                                 *values.values(), *mailbox.values(), core)),
                  *state_entries, {"Object": drawing}])
     output = body["fields"]["proxy_out_ports#178"]["value"][0]["Object"]
     panel.connections(output, [wire(core, NOTE_OUT_INDEX)])

@@ -86,6 +86,12 @@ class ServiceConfig:
     delivery_max_wait_s: float = 120.0         # give up waiting for the reveal window / device
     delivery_attempts: int = 3                 # send attempts (connect errors, device rejects)
     reveal_margin_beats: float = 0.5           # send no later than this before the reveal bar
+    # Bridge mailbox (docs/bridge.md "Bank over parameters"): the bridge writes 64 symbols per
+    # batch every 30 ms, so a frame needs time to land; the send window opens that much earlier,
+    # sized for a fast tempo (beats per second) because the bridge reports no tempo.
+    mailbox_batch_symbols: int = 64
+    mailbox_pace_s: float = 0.03
+    mailbox_max_beats_per_s: float = 3.5
     persist_settings: bool = False             # PUT /v1/model writes settings.json (service entry points)
 
     def __post_init__(self):

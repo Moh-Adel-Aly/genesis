@@ -339,7 +339,7 @@
         "source": "genesis.nitro",
         "componentName": "genesis",
         "instances": 1,
-        "expectedInputs": 48,
+        "expectedInputs": 115,
         "expectedOutputs": 22,
         "expectedAudioOutputs": 2,
         "maxDrawingVectors": 2,

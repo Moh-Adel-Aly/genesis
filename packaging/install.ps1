@@ -6,7 +6,7 @@
   No administrator rights needed. Steps:
     1. Refuses to run while any Bitwig process is running (pattern from the manifest).
     2. Checks prerequisites (Bitwig 6.1.7 exact jar hashes, Patchbay, Framework: Nitro
-       Devices, loopMIDI ports, Python venv). FAIL stops the install; WARN is reported.
+       Devices, Python venv; loopMIDI is not needed). FAIL stops the install; WARN is reported.
     3. Checks every selected artifact against the SHA-256 pinned in the manifest
        (packaging\pin.ps1 records them). Unpinned or mismatching artifacts stop the
        install before anything is copied.

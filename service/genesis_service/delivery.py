@@ -177,6 +177,7 @@ class BridgeTransport:
     name = "bridge"
     can_params = True
     has_status = True
+    paced_mailbox = True     # bridge 0.3+: symbols reach the device as paced parameter batches
 
     def __init__(self, host: str, port: int, token: str, **conn_kw: Any):
         self._lock = threading.RLock()
@@ -626,6 +627,8 @@ class HostDelivery:
         end = self._clock() + self._cfg.delivery_max_wait_s
         timing = self._cfg.delivery_timing if getattr(self._tx, "has_status", False) else "immediate"
         target = plan.reveal_tick / PPQ if plan.reveal_tick is not None else None
+        transfer = self._transfer_beats(plan)
+        margin = self._cfg.reveal_margin_beats + transfer
         prev_raw: Optional[float] = None
         offset = 0.0             # beats added by loop wraps / seeks: time is counted as PLAYED time
         seen_playing = False
@@ -677,15 +680,24 @@ class HostDelivery:
             if playing:
                 if not seen_playing:
                     seen_playing = True
-                    if seen_stopped and beat > target - self._cfg.reveal_margin_beats:
+                    if seen_stopped and beat > target - margin:
                         # pressed while stopped / target already passed: next bar + one phrase
                         target = math.floor(beat / bar + 1) * bar + phrase_beats
-                while beat > target - self._cfg.reveal_margin_beats:
+                while beat > target - margin:
                     target += phrase_beats                              # late: next phrase (T08)
                 rec.target_beat = target
-                if beat >= target - bar:
+                if beat >= target - bar - transfer:
                     return revert0
             self._sleep(self._poll)
+
+    def _transfer_beats(self, plan: DeliveryPlan) -> float:
+        """Beats the bridge needs to write the frame into the device mailbox (0 for MIDI paths),
+        at the fastest tempo we plan for, rounded up to whole beats."""
+        if not getattr(self._tx, "paced_mailbox", False):
+            return 0.0
+        batches = math.ceil(len(plan.symbols) / max(1, self._cfg.mailbox_batch_symbols))
+        seconds = (batches + 1) * self._cfg.mailbox_pace_s + 0.25   # + one batch + host slack
+        return float(math.ceil(seconds * self._cfg.mailbox_max_beats_per_s))
 
     def _send_frame(self, rec: DeliveryRecord, plan: DeliveryPlan) -> None:
         """Send all symbols; COMMIT only if the job is still deliverable at that moment."""

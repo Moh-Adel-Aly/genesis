@@ -6,7 +6,7 @@
   Reports:
     - prerequisites: Bitwig 6.1.7 exact (jar hashes), Patchbay + its Bitwig path,
       Framework: Nitro Devices (version, enabled, device folder registered), loopMIDI
-      ports + loopMIDI running, Python venv imports;
+      (reported only, not needed), Python venv imports;
     - each installed artifact against the SHA-256 pinned in the manifest;
     - where the companion would find the Anthropic API key: env / .env /
       saved on this PC / missing (will prompt on first start). The key itself is never

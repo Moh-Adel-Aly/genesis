@@ -62,9 +62,24 @@ LANE_CH = {Lane.MELODY: 1, Lane.PAD: 2, Lane.BASS: 3, Lane.COUNTER: 4}
 
 AUDIO_PARAMS = ("density", "rotation", "bass_activity", "pad_activity", "counter_activity", "variation",
                 "act_rhythm", "act_melody", "act_composition", "act_revert")
+MB_SIZE = 64
+MAILBOX_PARAMS = ("mb_seq", "mb_ck_a", "mb_ck_b", *(f"mb_d{i}" for i in range(MB_SIZE)))
 INT_PARAMS = ("steps", "division", "setup_genre", "setup_key", "setup_scale", "setup_phrase",
-              "setup_pad_voices", "latency_melody", "latency_pad", "latency_bass", "latency_counter")
-INT_DEFAULTS = (16, 2, 0, 0, 0, 1, 1, 0, 0, 0, 0)
+              "setup_pad_voices", "latency_melody", "latency_pad", "latency_bass", "latency_counter",
+              *MAILBOX_PARAMS)
+INT_DEFAULTS = (16, 2, 0, 0, 0, 1, 1, 0, 0, 0, 0, *(0 for _ in MAILBOX_PARAMS))
+# How Device.send() delivers bank symbols: "mailbox" (production: the bridge writes the mb_*
+# parameters) or "notes" (note input, the M1 path). GENESIS_DSP_TRANSPORT overrides.
+TRANSPORT_MODE = os.environ.get("GENESIS_DSP_TRANSPORT", "mailbox")
+
+
+def mailbox_check(seq: int, data) -> tuple[int, int]:
+    """Same checksum as genesis.nitro mailbox() and the bridge."""
+    a, b = 1 + seq, seq % 16369
+    for d in data:
+        a = (a + d + 1) % 16381
+        b = (b + a) % 16369
+    return a, b
 AUDIO_DEFAULTS = (0.4375, 0.0, 0.65, 0.35, 0.25, 0.5, 0.0, 0.0, 0.0, 0.0)
 PRESSES = ("rhythm", "melody", "composition", "revert")
 
@@ -195,6 +210,8 @@ class Device:
         self.pending: list[tuple[int, int, int]] = []         # (type, key, velocity) note input queue
         self._press_next: set[int] = set()
         self._restore_next = None
+        self.transport = TRANSPORT_MODE
+        self.mb_seq = 0
 
     # -- inputs
     def set(self, name: str, value) -> None:
@@ -232,7 +249,18 @@ class Device:
         for index in self._press_next:
             self.inputs[self.PRESS0 + index].count = 1
         self._press_next = set()
-        if self.pending:
+        if self.pending and self.transport == "mailbox":
+            if self.frame >= 1:      # frame 0 sets the device's baseline (recalled values)
+                batch, self.pending = self.pending[:MB_SIZE], self.pending[MB_SIZE:]
+                data = [key + 128 * vel for kind, key, vel in batch if kind == NOTE_ON]
+                data += [0] * (MB_SIZE - len(data))
+                self.mb_seq = self.mb_seq % 255 + 1
+                ck = mailbox_check(self.mb_seq, data)
+                for name, value in zip(MAILBOX_PARAMS, (self.mb_seq, *ck, *data)):
+                    index = INT_PARAMS.index(name)
+                    self.int_slots[index].value = value
+                    self.inputs[self.INT0 + index].count = 1
+        elif self.pending:
             batch, self.pending = self.pending[:per_frame], self.pending[per_frame:]
             for slot, (kind, key, vel) in zip(self.thru, batch):
                 slot.note.type, slot.note.channel, slot.note.key = kind, 0, key
@@ -282,7 +310,7 @@ class Device:
         """Send a v2 frame while stopped and wait for the device's verdict."""
         start = len(self.status)
         self.send(bp.encode_snapshot(snapshot, gen, **kwargs))
-        for _ in range(64):
+        for _ in range(256):   # a 16-bar frame is ~105 mailbox batches
             self.idle(1)
             if not self.pending and any(code in range(1, 10) for _, code, _ in self.status[start:]):
                 break
@@ -752,7 +780,7 @@ class Requests(unittest.TestCase):
         old_token = [v for _, code, v in dev.status[start:] if code == bp.ST_DISPATCH_MELODY][0]
         mark = len(dev.status)
         dev.send(bp.encode_snapshot(self.candidate("melody"), 20, kind=bp.KIND_MELODY, token=old_token))
-        dev.idle(30)
+        dev.idle(120)   # ~30 mailbox batches
         self.assertIn(bp.ST_REJECT_STALE, dev.codes(mark))
         self.assertNotIn(bp.ST_SWAP, dev.codes(mark))
 
@@ -808,7 +836,7 @@ class Requests(unittest.TestCase):
         snap = with_rhythm(starter_snapshot(1), pulses=9)
         start = len(b.status)
         b.send(bp.encode_snapshot(snap, 5, instance=1234))
-        b.idle(30)
+        b.idle(120)   # ~30 mailbox batches
         self.assertIn(bp.ST_REJECT_INSTANCE, b.codes(start))
         a.load(snap, 5, instance=1234)
         self.assertIn(bp.ST_ACCEPT, a.codes())
@@ -875,6 +903,69 @@ class Transport(unittest.TestCase):
         got = lane_notes(dev.log, f0 + 2 * BAR, f0 + 4 * BAR)
         self.assertEqual(got, [n for n in expected_notes(new, None, loops=1, origin=2 * BAR, f0=f0)
                                if n[0] < f0 + 4 * BAR])
+
+    def _mailbox_write(self, dev, names_values):
+        for name, value in names_values:
+            index = INT_PARAMS.index(name)
+            dev.int_slots[index].value = value
+            dev.inputs[dev.INT0 + index].count = 1
+
+    def _batches(self, symbols, seq0):
+        out = []
+        for i in range(0, len(symbols), MB_SIZE):
+            data = [k + 128 * v for k, v in symbols[i:i + MB_SIZE]]
+            data += [0] * (MB_SIZE - len(data))
+            seq = (seq0 + i // MB_SIZE) % 255 + 1
+            out.append((seq, mailbox_check(seq, data), data))
+        return out
+
+    def test_mailbox_partial_batches_wait_and_duplicates_are_ignored(self):
+        """A batch is consumed only once all its values match the checksum (values may reach
+        the device in any order and frame) and only once per sequence number."""
+        dev = Device()
+        dev.transport = "manual"
+        dev.idle(10)
+        bank = tuple(48 + (i * 7) % 30 for i in range(4 * 384))
+        batches = self._batches(bp.encode(list(bank), 41), 0)
+        f0 = dev.frame
+        for n, (seq, (ca, cb), data) in enumerate(batches):
+            # sequence and checksum first, data in two halves on later frames
+            self._mailbox_write(dev, [("mb_seq", seq), ("mb_ck_a", ca), ("mb_ck_b", cb)])
+            dev.step(0.0, False)
+            self._mailbox_write(dev, [(f"mb_d{i}", data[i]) for i in range(MB_SIZE // 2)])
+            dev.step(0.0, False)
+            self._mailbox_write(dev, [(f"mb_d{i}", data[i]) for i in range(MB_SIZE // 2, MB_SIZE)])
+            dev.step(0.0, False)
+            if n == 3:   # the same batch again (a host re-sending values): ignored
+                self._mailbox_write(dev, [("mb_seq", seq)])
+                dev.step(0.0, False)
+        dev.idle(10)
+        verdicts = [code for f, code, v in dev.status if f >= f0 and code in (1, 2, 3, 4, 5)]
+        self.assertEqual(verdicts, [bp.ST_ACCEPT])
+        dev.play(0.0, 2 * BAR)
+        dev.stop()
+        self.assertIn(bp.ST_SWAP, dev.codes())
+
+    def test_mailbox_recalled_values_are_never_replayed(self):
+        """The first sequence value the device sees (a recalled project) is only a baseline."""
+        dev = Device()
+        dev.transport = "manual"
+        bank = tuple(50 for _ in range(4 * 384))
+        seq, (ca, cb), data = self._batches(bp.encode(list(bank), 42), 6)[0]
+        self._mailbox_write(dev, [("mb_seq", seq), ("mb_ck_a", ca), ("mb_ck_b", cb),
+                                  *((f"mb_d{i}", data[i]) for i in range(MB_SIZE))])
+        dev.idle(20)
+        self.assertEqual([code for f, code, v in dev.status if code in (1, 2, 3, 4, 5)], [])
+
+    def test_mailbox_bad_checksum_is_never_consumed(self):
+        dev = Device()
+        dev.transport = "manual"
+        dev.idle(10)
+        seq, (ca, cb), data = self._batches(bp.encode([60] * 384, 43), 0)[0]
+        self._mailbox_write(dev, [("mb_seq", seq), ("mb_ck_a", (ca + 1) % 16381), ("mb_ck_b", cb),
+                                  *((f"mb_d{i}", data[i]) for i in range(MB_SIZE))])
+        dev.idle(20)
+        self.assertEqual([code for f, code, v in dev.status if code in (1, 2, 3, 4, 5)], [])
 
     def test_status_channel_is_never_a_lane_channel(self):
         """MIDI channel 16 carries status notes: a snapshot routing a lane there is refused."""

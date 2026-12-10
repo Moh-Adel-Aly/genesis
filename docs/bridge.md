@@ -23,11 +23,11 @@ job READY (coordinator) ──► HostDelivery (one thread per delivery)
    │ snapshot.pitch.bank ──► bank_protocol.encode (BEGIN, LEN, DATA×n, CK, COMMIT)
    │ snapshot.rhythm      ──► 7 parameter writes (rhythm/composition only)
    ▼
-GENESIS Bridge (TCP 58017)          or   loopMIDI port (M1, mido, bank only)
-   │ 'N' → NoteInput "GENESIS k" (slot k only)    │
+GENESIS Bridge 0.3 (TCP 58017, no MIDI ports)   or   MIDI port (M1, mido, bank only; testing)
+   │ 'N' → paced mailbox batches: 64 × "CONTENTS/bank.mailbox.d<i>", check_a/b, seq
    │ 'P' → Device.setDirectParameterValueNormalized("CONTENTS/<id>") at next bar
-   ▼
-track whose input is "GENESIS k" → GENESIS device: decode into inactive slot,
+   ▼        (both only to the one GENESIS device on the track named in slot k)
+GENESIS device: mailbox() → same symbol decoder as the note input → inactive slot,
 accept/reject (ch16 status), swap at its next bar line
 ```
 
@@ -48,7 +48,7 @@ payload. Payload = `op u8 | seq u16 BE | body`, at most 1,024 bytes.
 |---|---|---|
 | `H` | ASCII `GENESIS-BRIDGE-2 <token>` (token 16–128 url-safe chars) — must be the first message | `{"ok":true,"proto":2,"slots":4,"testOps":false}` |
 | `Q` | — | status (below) |
-| `N` | `slot u8` + 1–256 `(key 0..127, velocity 1..127)` pairs; all validated before any injection; each pair → note-on + note-off on note input `GENESIS <slot>` | `{"ok":true,"symbols":n}` |
+| `N` | `slot u8` + 1–256 `(key 0..127, velocity 1..127)` pairs; all validated before anything is queued; the slot must resolve (else its problem code) and the device must have the mailbox (else `device_without_mailbox`); symbols are queued and written as paced mailbox batches (§3.1); a BEGIN symbol first drops what is still queued for that slot | `{"ok":true,"symbols":n,"queued":q}` |
 | `P` | `slot u8, flags u8 (bit0 = at next bar), count u8 (1..16)`, then `count × (f64 BE value 0..1, idLen u8, id)`; id regex `[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,3}`, bridge adds `CONTENTS/`; every id must be in the device's direct-parameter id list, else nothing is written | `{"ok":true,"writes":n,"deferred":bool}` |
 | `C` | `slot u8` — drop that slot's deferred writes | `{"ok":true}` |
 | `T` | test-only transport ops (`p`, `s`, `J`+beat, `a`/`m`+slot+value, `L`); refused unless the preference **Enable test operations** is on (default off) | |
@@ -75,9 +75,7 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
 
 ## 3. Multi-instance addressing (T23)
 
-* Four slots. Slot *k* = note input **"GENESIS k"** (created with
-  `includeInAllInputs(false)`, so "All Ins" tracks never see bank symbols) +
-  the per-project setting **"Slot k track"** (Bitwig: GENESIS Bridge panel,
+* Four slots. Slot *k* = the per-project setting **"Slot k track"** (Bitwig: GENESIS Bridge panel,
   its icon in the title bar; `DocumentState`, saved with the project).
 * A slot is *ready* only if exactly one track (flat track bank, 64 tracks) has
   that name, the name is bound to no other slot, and exactly one device on it
@@ -85,23 +83,51 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
   "GENESIS device UUID", default = the production GENESIS `834dbe83-…`; after a
   change restart the extension). Otherwise
   `P` is refused with the problem code and the service waits.
-* Bank symbols for slot *k* go only into note input *k*; parameter writes only
-  to the resolved device. The service maps `instanceId → slot` from its own
+* Bank symbols (mailbox) and parameter writes for slot *k* go only to the
+  resolved device. The service maps `instanceId → slot` from its own
   configuration (`--instance-slot <uuid>=<k>`); an unmapped instance is never
   delivered (`unknown_instance`), and delivery views are visible to the owning
   instance only.
-* Controller MIDI input: the loopMIDI port **"GENESIS Bridge In"** (host-proven:
-  with no input the controller stays inactive; a lane port such as GENESIS
-  Monitor/Melody/Pad/Bass/Counter would feed GENESIS's output back into it).
-  Preference "GENESIS device UUID" = `834dbe83-ac35-5307-bd60-8201783f1f5f`;
+* No MIDI ports (`getNumMidiInPorts() = 0`, bridge 0.3): no loopMIDI port, no
+  track input routing. Preference "GENESIS device UUID" = `834dbe83-ac35-5307-bd60-8201783f1f5f`;
   "Enable test operations … UNSAFE" off. User steps: [setup.md §8](setup.md).
-* Setup per instance: name the track, set "Slot k track" to that name, set the
-  track's input to Bridge → "Bridge – GENESIS k" and monitoring **On**.
-* Limit: the API cannot read a track's input routing, so the bridge cannot
-  verify that the track using input *k* is the one named in slot *k*. A
-  mis-wired input would feed the bank to the wrong device while parameters go
-  to the right one. With a MIDI monitor configured, the service only marks a
-  delivery `committed` after the expected device's ch16 swap.
+* Setup per instance: name the track and set "Slot k track" to that name. The
+  former limit (a mis-wired note input could feed the bank to another device)
+  is gone: bank and parameters now take the same, verified path.
+
+### 3.1 Bank over parameters (mailbox)
+
+The GENESIS device has 67 hidden integer parameters (not on the panel,
+automation and modulation off): `bank.mailbox.seq` (0..255),
+`bank.mailbox.check_a` / `check_b` (0..16383) and `bank.mailbox.d0..d63`
+(0..16383). One mailbox value carries one bank-protocol symbol as
+`key + 128 × velocity` (0 = empty). Per batch the bridge writes d0..d63, then
+check_a/check_b, then a new seq (1..255, wrapping), via
+`setDirectParameterValueNormalized(id, value / max, 1)`; one batch per slot
+every 30 ms (`host.scheduleTask`).
+
+The device (`mailbox()` in genesis.nitro, every frame) reads the values; when
+seq differs from the last consumed one and the checksum
+(`a = 1 + seq, b = seq mod 16369; per value d: a = (a + d + 1) mod 16381,
+b = (b + a) mod 16369`) matches, it feeds the non-empty values, in order, into
+the same decoder the note input uses (`receive(key, vel)`), then remembers seq.
+Values that arrive in any order or over several frames are simply waited for.
+The first seq seen after load (recalled with the project) is only a baseline
+and is never replayed. Java (`BridgeProtocol.mailboxCheck`), device and the
+offline/DSP tests share this checksum.
+
+Timing: a 4-bar frame (~2,150 symbols) is ~34 batches ≈ 1 s; a 16-bar frame
+≈ 3.3 s. The service opens the send window that much earlier, sized for 3.5
+beats/s (≈ 210 bpm; `mailbox_*` in `ServiceConfig`). Next-bar parameter writes
+(`P` with bit0) are held by the bridge until the slot's mailbox queue is empty,
+then applied at the next bar line.
+
+Simulated only (DSP tests: partial and reordered batches, duplicate seq, bad
+checksum, recalled values; bridge offline check: stream, checksum, pacing,
+older device refused). **Not verified in Bitwig**: parameter value precision
+for 0..16383 integer parameters, ordering and latency of direct parameter
+writes, undo-history entries per write, whether hidden values are saved with
+the project, and that a 0-port controller is active.
 
 ## 4. Security design and its limits
 
@@ -220,9 +246,11 @@ production GENESIS (`834dbe83-…`). Turn it off with `ServiceConfig.press_watch
 
 ## 8. Needs a real-host check (BLOCKED until run in Bitwig)
 
-1. Extension loads in 6.1.7; four note inputs "GENESIS 1–4" appear;
-   `includeInAllInputs(false)` keeps them out of "All Ins"; slot 2–4 inputs
-   created without masks still deliver `sendRawMidiEvent` notes.
+1. Extension 0.3 loads in 6.1.7/6.1.10 with no MIDI ports and is active;
+   mailbox writes arrive in the device exactly (all 64 values of a batch,
+   0..16383 integer values, no rounding), at 30 ms pacing; how many undo
+   entries a delivery adds; whether the mailbox values are saved with the
+   project (the device ignores a recalled seq either way).
 2. `DocumentState` string settings "Slot k track" visible, editable, saved with
    the project.
 3. `createTrackBank(64,0,0,true)` + per-track `DeviceBank` with

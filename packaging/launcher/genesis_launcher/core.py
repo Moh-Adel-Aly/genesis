@@ -404,24 +404,25 @@ def run_checks(bundle: Bundle, paths: Paths, *, processes: Optional[list[str]] =
             out.append(Check("device_folder", "Device folder in Patchbay", "WARN",
                              f"add {paths.device_root.parent} in Patchbay > Tools > Device Folders"))
 
-    # loopMIDI ports
-    want = h["loopMidi"]["ports"]
+    # loopMIDI: not needed (bank over device parameters). Only reported, never a failure.
+    want = h["loopMidi"].get("ports", [])
+    optional = h["loopMidi"].get("optionalPorts", [])
     names, how = (midi_names or midi_input_names)()
     if names is None:
         names = loopmidi_registry_ports(h["loopMidi"]["registryKey"])
         how = "loopMIDI settings"
-    optional = h["loopMidi"].get("optionalPorts", [])
-    if names is None:
-        out.append(Check("loopmidi", "loopMIDI port", "WARN", "cannot list MIDI ports; is loopMIDI installed?"))
-    else:
-        missing = [p for p in want if not port_present(p, names)]
-        out.append(Check("loopmidi", "loopMIDI port", "OK" if not missing else "FAIL",
-                         f"{', '.join(want)} present ({how})" if not missing
-                         else f"missing: {', '.join(missing)} ({how}); create it in loopMIDI while Bitwig is closed"))
-        if optional:
-            have = [p for p in optional if port_present(p, names)]
-            out.append(Check("loopmidi_optional", "Test ports (optional)", "INFO",
-                             f"{len(have)} of {len(optional)} present; only needed for testing"))
+    if want:   # a manifest that still requires ports (older bridge builds)
+        if names is None:
+            out.append(Check("loopmidi", "loopMIDI port", "WARN", "cannot list MIDI ports; is loopMIDI installed?"))
+        else:
+            missing = [p for p in want if not port_present(p, names)]
+            out.append(Check("loopmidi", "loopMIDI port", "OK" if not missing else "FAIL",
+                             f"{', '.join(want)} present ({how})" if not missing
+                             else f"missing: {', '.join(missing)} ({how}); create it in loopMIDI while Bitwig is closed"))
+    if optional:
+        have = [p for p in optional if names is not None and port_present(p, names)]
+        out.append(Check("loopmidi_optional", "loopMIDI (not needed)", "INFO",
+                         f"not required; {len(have)} of {len(optional)} optional test ports present"))
 
     # Installed components vs bundled hashes
     for c in bundle.components():

@@ -309,3 +309,19 @@ Latest versions checked 2026-12-10 (all supported by this build):
 | Patchbay map pack for 6.1.10 | `patchbay-map-windows-6.1.10-2.0.0-dev.15.zip` (`b5d5a56c...82269`, matches the release SHA256SUMS); pack id `windows-6.1.10-map1`, `target_jar_sha256` = the 6.1.10 `bitwig.jar` above | launcher's `patchbay_map` check verified against the real pack |
 | Framework: Nitro Devices | 1.3.0-dev.3 (ships inside the current Patchbay zip) | unchanged |
 | loopMIDI | 1.0.16.27 (official page); installed on this PC | unchanged |
+
+## 8. Bank over parameters (2026-12-10) — NOT host-tested
+
+loopMIDI is no longer part of the production path. Bridge 0.3 declares no MIDI
+ports and writes banks into the GENESIS device's hidden mailbox parameters
+(bridge.md §3.1). Evidence so far is offline only:
+
+| Check | Result | Label |
+|---|---|---|
+| Device DSP tests (6.1.7 compiler IR, llvmlite) with every frame delivered through the mailbox, plus partial/reordered batches, duplicate seq, bad checksum, recalled values | 26/26 pass | simulated |
+| Bridge offline check (Proxy stubs): stream equals the encoder's symbols, checksum + seq per batch, one batch per scheduled task, older device refused, no MIDI | 23/23 pass | simulated |
+| Service: send window opens early enough for the paced transfer | pytest pass | simulated |
+
+Host checks still needed: see bridge.md §8 item 1. The rows above about note
+inputs and loopMIDI (§6) describe the earlier 0.2 path.
+

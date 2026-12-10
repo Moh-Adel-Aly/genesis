@@ -200,6 +200,77 @@ component genesis
    value_inport i32 latency_pad = 0;
    value_inport i32 latency_bass = 0;
    value_inport i32 latency_counter = 0;
+   // Parameter mailbox (docs/bridge.md "Bank over parameters"): the GENESIS Bridge writes up to
+   // MB_SIZE bank-protocol symbols (key + 128 * velocity, 0 = empty) into mb_d*, then the
+   // checksum and finally a new sequence number. A batch is consumed once, when its sequence is
+   // new and its checksum matches, in mb_d order, exactly like note symbols. No automation.
+   value_inport i32 mb_seq = 0;
+   value_inport i32 mb_ck_a = 0;
+   value_inport i32 mb_ck_b = 0;
+   value_inport i32 mb_d0 = 0;
+   value_inport i32 mb_d1 = 0;
+   value_inport i32 mb_d2 = 0;
+   value_inport i32 mb_d3 = 0;
+   value_inport i32 mb_d4 = 0;
+   value_inport i32 mb_d5 = 0;
+   value_inport i32 mb_d6 = 0;
+   value_inport i32 mb_d7 = 0;
+   value_inport i32 mb_d8 = 0;
+   value_inport i32 mb_d9 = 0;
+   value_inport i32 mb_d10 = 0;
+   value_inport i32 mb_d11 = 0;
+   value_inport i32 mb_d12 = 0;
+   value_inport i32 mb_d13 = 0;
+   value_inport i32 mb_d14 = 0;
+   value_inport i32 mb_d15 = 0;
+   value_inport i32 mb_d16 = 0;
+   value_inport i32 mb_d17 = 0;
+   value_inport i32 mb_d18 = 0;
+   value_inport i32 mb_d19 = 0;
+   value_inport i32 mb_d20 = 0;
+   value_inport i32 mb_d21 = 0;
+   value_inport i32 mb_d22 = 0;
+   value_inport i32 mb_d23 = 0;
+   value_inport i32 mb_d24 = 0;
+   value_inport i32 mb_d25 = 0;
+   value_inport i32 mb_d26 = 0;
+   value_inport i32 mb_d27 = 0;
+   value_inport i32 mb_d28 = 0;
+   value_inport i32 mb_d29 = 0;
+   value_inport i32 mb_d30 = 0;
+   value_inport i32 mb_d31 = 0;
+   value_inport i32 mb_d32 = 0;
+   value_inport i32 mb_d33 = 0;
+   value_inport i32 mb_d34 = 0;
+   value_inport i32 mb_d35 = 0;
+   value_inport i32 mb_d36 = 0;
+   value_inport i32 mb_d37 = 0;
+   value_inport i32 mb_d38 = 0;
+   value_inport i32 mb_d39 = 0;
+   value_inport i32 mb_d40 = 0;
+   value_inport i32 mb_d41 = 0;
+   value_inport i32 mb_d42 = 0;
+   value_inport i32 mb_d43 = 0;
+   value_inport i32 mb_d44 = 0;
+   value_inport i32 mb_d45 = 0;
+   value_inport i32 mb_d46 = 0;
+   value_inport i32 mb_d47 = 0;
+   value_inport i32 mb_d48 = 0;
+   value_inport i32 mb_d49 = 0;
+   value_inport i32 mb_d50 = 0;
+   value_inport i32 mb_d51 = 0;
+   value_inport i32 mb_d52 = 0;
+   value_inport i32 mb_d53 = 0;
+   value_inport i32 mb_d54 = 0;
+   value_inport i32 mb_d55 = 0;
+   value_inport i32 mb_d56 = 0;
+   value_inport i32 mb_d57 = 0;
+   value_inport i32 mb_d58 = 0;
+   value_inport i32 mb_d59 = 0;
+   value_inport i32 mb_d60 = 0;
+   value_inport i32 mb_d61 = 0;
+   value_inport i32 mb_d62 = 0;
+   value_inport i32 mb_d63 = 0;
    value_inport f32[PAGE_SIZE] restore0;
    value_inport f32[PAGE_SIZE] restore1;
    value_inport f32[PAGE_SIZE] restore2;
@@ -265,6 +336,12 @@ component genesis
    bool frame_playing = false;
    bool first_frame = true;
    i64 frames_since_load = 0;
+
+   // ---- parameter mailbox
+   const i32 MB_SIZE = 64;
+   i32 mb_last = -1;             // -1: take the first value seen as the baseline (recalled params)
+   i32[64] mb_buf;
+   i32 mb_batches = 0;
 
    // ---- knobs: 0 density, 1 steps, 2 rotation, 3 division, 4 bass, 5 pad, 6 counter activity
    f32 seen_density = 0.0;
@@ -3086,6 +3163,102 @@ component genesis
       build_starter();
    }
 
+   // Parameter mailbox: consume a new, complete batch (see the mb_* inports).
+   void mailbox()
+   {
+      if (mb_seq == mb_last) { return; }
+      if (mb_last < 0)
+      {
+         mb_last = mb_seq;        // recalled or initial value: never replayed
+         return;
+      }
+      mb_buf[0] = mb_d0;
+      mb_buf[1] = mb_d1;
+      mb_buf[2] = mb_d2;
+      mb_buf[3] = mb_d3;
+      mb_buf[4] = mb_d4;
+      mb_buf[5] = mb_d5;
+      mb_buf[6] = mb_d6;
+      mb_buf[7] = mb_d7;
+      mb_buf[8] = mb_d8;
+      mb_buf[9] = mb_d9;
+      mb_buf[10] = mb_d10;
+      mb_buf[11] = mb_d11;
+      mb_buf[12] = mb_d12;
+      mb_buf[13] = mb_d13;
+      mb_buf[14] = mb_d14;
+      mb_buf[15] = mb_d15;
+      mb_buf[16] = mb_d16;
+      mb_buf[17] = mb_d17;
+      mb_buf[18] = mb_d18;
+      mb_buf[19] = mb_d19;
+      mb_buf[20] = mb_d20;
+      mb_buf[21] = mb_d21;
+      mb_buf[22] = mb_d22;
+      mb_buf[23] = mb_d23;
+      mb_buf[24] = mb_d24;
+      mb_buf[25] = mb_d25;
+      mb_buf[26] = mb_d26;
+      mb_buf[27] = mb_d27;
+      mb_buf[28] = mb_d28;
+      mb_buf[29] = mb_d29;
+      mb_buf[30] = mb_d30;
+      mb_buf[31] = mb_d31;
+      mb_buf[32] = mb_d32;
+      mb_buf[33] = mb_d33;
+      mb_buf[34] = mb_d34;
+      mb_buf[35] = mb_d35;
+      mb_buf[36] = mb_d36;
+      mb_buf[37] = mb_d37;
+      mb_buf[38] = mb_d38;
+      mb_buf[39] = mb_d39;
+      mb_buf[40] = mb_d40;
+      mb_buf[41] = mb_d41;
+      mb_buf[42] = mb_d42;
+      mb_buf[43] = mb_d43;
+      mb_buf[44] = mb_d44;
+      mb_buf[45] = mb_d45;
+      mb_buf[46] = mb_d46;
+      mb_buf[47] = mb_d47;
+      mb_buf[48] = mb_d48;
+      mb_buf[49] = mb_d49;
+      mb_buf[50] = mb_d50;
+      mb_buf[51] = mb_d51;
+      mb_buf[52] = mb_d52;
+      mb_buf[53] = mb_d53;
+      mb_buf[54] = mb_d54;
+      mb_buf[55] = mb_d55;
+      mb_buf[56] = mb_d56;
+      mb_buf[57] = mb_d57;
+      mb_buf[58] = mb_d58;
+      mb_buf[59] = mb_d59;
+      mb_buf[60] = mb_d60;
+      mb_buf[61] = mb_d61;
+      mb_buf[62] = mb_d62;
+      mb_buf[63] = mb_d63;
+      i32 a = 1 + mb_seq;
+      i32 b = mb_seq % 16369;
+      for (i32 i = 0; i < MB_SIZE; ++i)
+      {
+         i32 d = mb_buf[i];
+         if (d < 0 || d > 16383) { return; }
+         a = (a + d + 1) % 16381;
+         b = (b + a) % 16369;
+      }
+      if (a != mb_ck_a || b != mb_ck_b) { return; }   // not all values arrived yet: next frame
+      mb_last = mb_seq;
+      mb_batches = mb_batches + 1;
+      for (i32 i = 0; i < MB_SIZE; ++i)
+      {
+         i32 d = mb_buf[i];
+         if (d >= 128)
+         {
+            symbols = symbols + 1;
+            receive(d % 128, d / 128);
+         }
+      }
+   }
+
    void ensure_init()
    {
       if (state_magic != INIT_MAGIC)
@@ -3253,6 +3426,7 @@ component genesis
       in_act_composition = act_composition;
       in_act_revert = act_revert;
       check_restore();
+      mailbox();
 
       f64 inc = cast(beats_per_frame, f64);
       bool playing = transport_playing && inc > 0.0;

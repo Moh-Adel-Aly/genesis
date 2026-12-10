@@ -33,6 +33,32 @@ EXT = HERE / "build" / "GENESIS Bridge.bwextension"
 SRC = HERE / "genesis-bridge" / "offline" / "BridgeOfflineCheck.java"
 TOKEN = "A" * 20 + "b_c-" + "9" * 19
 IDS = ",".join("CONTENTS/" + i for i in bpr.RHYTHM_PARAM_IDS + ("generation.variation", "action.revert"))
+MAILBOX = 64
+MB_IDS = ",".join("CONTENTS/bank.mailbox." + i for i in ("seq", "check_a", "check_b", *(f"d{n}" for n in range(MAILBOX))))
+
+
+def mailbox_check(seq, data):
+    """genesis.nitro mailbox() checksum (independent Python copy)."""
+    a, b = 1 + seq, seq % 16369
+    for d in data:
+        a = (a + d + 1) % 16381
+        b = (b + a) % 16369
+    return a, b
+
+
+def mailbox_batches(out, track=0):
+    """Reassemble (seq, check, data) batches from the bridge's mailbox parameter writes."""
+    cur, batches = {}, []
+    for line in out:
+        if not line.startswith(f"param {track} CONTENTS/bank.mailbox."):
+            continue
+        _, _, pid, value = line.split(" ")
+        name = pid.rsplit(".", 1)[1]
+        cur[name] = float(value)
+        if name == "seq":
+            data = [round(cur[f"d{n}"] * 16383) for n in range(MAILBOX)]
+            batches.append((round(cur["seq"] * 255), (round(cur["check_a"] * 16383), round(cur["check_b"] * 16383)), data))
+    return batches
 
 
 def hx(payload: bytes) -> str:
@@ -76,24 +102,34 @@ def main() -> int:
         symbols = bp.encode(bank, gen=42)
         hello = ["connect c1", "send c1 " + hx(bpr.frame(bpr.hello(1, TOKEN))[4:])]
 
-        # 1. full bank into slot 2 only, exactly the encoder's stream
-        lines = list(hello)
+        # 1. full bank into slot 1's device mailbox, paced (one batch per scheduled task)
+        lines = list(hello) + [f"ids 0 {IDS},{MB_IDS}"]
         seq = 2
         for part in bpr.chunk_pairs(symbols, 64):
-            lines.append("send c1 " + hx(bpr.notes(seq, 2, part)))
+            lines.append("send c1 " + hx(bpr.notes(seq, 1, part)))
             seq += 1
         lines.append("send c1 " + hx(bpr.status(seq)))
+        lines += ["tick"] * 40
         out = run(lines)
         r = replies(out)
         check("hello accepted with proto 2", r and r[0].get("ok") and r[0].get("proto") == 2 and r[0].get("testOps") is False)
-        midi = [tuple(int(x) for x in l.split()[2:]) for l in out if l.startswith("midi 2 ")]
-        check("bank stream on slot 2 equals bank_protocol.raw_midi (1,543 symbols)", midi == bp.raw_midi(symbols))
-        check("nothing injected into other slots (T23)", not [l for l in out if l.startswith("midi ") and not l.startswith("midi 2 ")])
+        check("no MIDI is sent: the bridge has no MIDI ports", not [l for l in out if l.startswith("midi ")])
+        batches = mailbox_batches(out)
+        stream = [d for _, _, data in batches for d in data if d]
+        check(f"mailbox stream equals the encoder's symbols ({len(symbols):,} in {len(batches)} batches)",
+              stream == [k + 128 * v for k, v in symbols] and len(batches) == -(-len(symbols) // MAILBOX))
+        check("every batch: new sequence 1..255 and a matching checksum (genesis.nitro mailbox())",
+              all(ck == mailbox_check(sq, data) for sq, ck, data in batches)
+              and [sq for sq, _, _ in batches] == [n % 255 + 1 for n in range(len(batches))])
+        check("one batch per scheduled task (paced, 30 ms)",
+              len(batches) == len(mailbox_batches(run(lines[:-40] + ["tick"] * 5))) + len(batches) - 5)
         model = bp.Decoder()
-        for status, key, vel in midi:
-            if status == 0x90:
-                model.feed(key, vel)
-        check("reference decoder accepts the injected frame", model.result == [(bp.ST_ACCEPT, 42)])
+        for d in stream:
+            model.feed(d % 128, d // 128)
+        check("reference decoder accepts the mailbox frame", model.result == [(bp.ST_ACCEPT, 42)])
+        out = run(hello + [f"ids 0 {IDS}", "send c1 " + hx(bpr.notes(2, 1, symbols[:10])), "tick"])
+        check("device without mailbox parameters (older build) refused",
+              replies(out)[-1].get("error") == "device_without_mailbox" and not mailbox_batches(out))
         st = r[-1]
         slots = {s["slot"]: s for s in st["slots"]}
         check("status: slot 1/2 ready, slot 3 ambiguous track, slot 4 ambiguous device",
@@ -120,7 +156,7 @@ def main() -> int:
         big = b"N" + b"\x00\x05" + bytes([1]) + bytes([60, 1]) * 600
         out = run(hello + ["send c1 " + hx(big)])
         check("oversize message rejected + disconnect", replies(out)[-1].get("error") == "too_large" and "disconnect c1" in out)
-        out = run(hello + ["send c1 " + hx(bpr.status(i)) for i in range(2, 140)])
+        out = run(hello + ["send c1 " + hx(bpr.status(i)) for i in range(2, 400)])
         check("rate limit enforced", any(x.get("error") == "rate_limited" for x in replies(out)))
         vel0 = b"N\x00\x09\x01" + bytes([60, 0])
         out = run(hello + ["send c1 " + hx(vel0)])

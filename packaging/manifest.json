@@ -42,9 +42,10 @@
     "loopMidi": {
       "registryKey": "HKCU:\\Software\\Tobias Erichsen\\loopMIDI\\Ports",
       "process": "loopMIDI",
-      "ports": ["GENESIS Bridge In"],
+      "required": false,
+      "ports": [],
       "optionalPorts": ["GENESIS Monitor", "GENESIS Melody", "GENESIS Pad", "GENESIS Bass", "GENESIS Counter"],
-      "notes": "ports: needed (the GENESIS Bridge controller's MIDI input). optionalPorts: testing and checks only; synths use a hardware MIDI interface or any port you choose."
+      "notes": "Not needed. Since bridge 0.3 / device mailbox the bank reaches GENESIS through hidden device parameters, and the bridge has no MIDI ports. optionalPorts: offline testing and the optional status monitor only."
     },
     "python": {
       "venv": "{RepoRoot}\\.venv",
@@ -77,7 +78,7 @@
       "name": "GENESIS Bridge",
       "kind": "bitwig-controller-extension",
       "required": false,
-      "version": "0.1.0",
+      "version": "0.3.0",
       "producedBy": "host/extension/build.ps1",
       "source": "{RepoRoot}\\host\\extension\\build\\GENESIS Bridge.bwextension",
       "destination": "{ExtensionsDir}\\GENESIS Bridge.bwextension",
