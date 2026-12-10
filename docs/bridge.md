@@ -82,8 +82,8 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
 * A slot is *ready* only if exactly one track (flat track bank, 64 tracks) has
   that name, the name is bound to no other slot, and exactly one device on it
   matches the GENESIS device UUID (`createBitwigDeviceMatcher`; preference
-  "GENESIS device UUID", default = GENESIS Bank Spike `a04bdace-…`; set it to
-  the production GENESIS device's UUID and restart the extension). Otherwise
+  "GENESIS device UUID", default = the production GENESIS `834dbe83-…`; after a
+  change restart the extension). Otherwise
   `P` is refused with the problem code and the service waits.
 * Bank symbols for slot *k* go only into note input *k*; parameter writes only
   to the resolved device. The service maps `instanceId → slot` from its own

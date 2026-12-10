@@ -257,8 +257,8 @@ def api_key_source(manifest: dict, paths: Paths, environ=None,
     env = os.environ if environ is None else environ
     if env.get(k["envVar"]):
         return "env"
-    if read_dotenv_has_key(paths.dotenv, k["envVar"]):
-        return ".env"
+    if any(read_dotenv_has_key(p, k["envVar"]) for p in (paths.dotenv, paths.state_dir / ".env")):
+        return ".env"                           # same two places the service reads (config.env_file_candidates)
     if (saved or credential_saved)(k["credentialTarget"]):
         return "saved on this PC"
     return KEY_MISSING
@@ -477,6 +477,17 @@ def execute_install(plan: Plan, bundle: Bundle, paths: Paths, *, processes: Opti
     record = json.loads(rec_path.read_text(encoding="utf-8-sig")) if rec_path.exists() else None
     entries = {f["id"]: f for f in (record or {}).get("files", [])}
     changed = False
+
+    def save_record() -> None:
+        paths.state_dir.mkdir(parents=True, exist_ok=True)
+        m = bundle.manifest
+        rec = {"package": m["package"]["name"], "version": m["package"]["version"],
+               "updatedAt": now.isoformat(), "installedBy": "GENESIS.exe",
+               "files": sorted(entries.values(), key=lambda e: e["id"])}
+        tmp = rec_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+        os.replace(tmp, rec_path)
+
     for a in plan.actions:
         if a.action == "up-to-date":
             lines.append(f"{a.name}: already up to date")
@@ -507,16 +518,10 @@ def execute_install(plan: Plan, bundle: Bundle, paths: Paths, *, processes: Opti
         entries[a.id] = {"id": a.id, "destination": str(a.destination), "sha256": a.sha256,
                          "backup": prev or (str(backup) if backup else None), "installedAt": now.isoformat()}
         changed = True
+        save_record()          # after every file: a later failure never leaves an untracked install
         lines.append(f"{a.name}: installed to {a.destination}")
     if changed:
-        paths.state_dir.mkdir(parents=True, exist_ok=True)
-        m = bundle.manifest
-        rec = {"package": m["package"]["name"], "version": m["package"]["version"],
-               "updatedAt": now.isoformat(), "installedBy": "GENESIS.exe",
-               "files": sorted(entries.values(), key=lambda e: e["id"])}
-        tmp = rec_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(rec, indent=2), encoding="utf-8")
-        os.replace(tmp, rec_path)
+        save_record()
     return lines
 
 

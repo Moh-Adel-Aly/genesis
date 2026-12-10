@@ -449,7 +449,7 @@ final class GenesisBridgeExtension extends ControllerExtension {
         for (int k = 1; k <= BridgeProtocol.SLOTS; k++) {
             Resolution r = resolve(k);
             BridgeProtocol.Json j = new BridgeProtocol.Json().put("slot", k)
-                    .put("track", slotTrack[k].get()).put("ready", r.track() >= 0).put("problem", r.problem())
+                    .put("track", slotTrack[k].get()).put("trackIndex", r.track()).put("ready", r.track() >= 0).put("problem", r.problem())
                     .put("devices", r.devices()).put("deferred", deferred.get(k).size())
                     .put("revertEdges", r.track() >= 0 ? revertEdges[r.track()] : -1)
                     .put("paramIds", r.track() >= 0 ? paramIds.get(r.track()).size() : 0);

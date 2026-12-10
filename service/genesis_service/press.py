@@ -223,15 +223,16 @@ class PressWatcher:
 
     def __init__(self, delivery: Any, submit: Callable[[Dict[str, Any]], Tuple[bool, Any]], *,
                  store: Optional[InstanceStore] = None, poll_s: float = 0.15,
-                 sleep: Callable[[float], None] = time.sleep):
+                 sleep: Optional[Callable[[float], None]] = None):
         self._dl = delivery
         self._submit = submit
         self._store = store or InstanceStore(default_state_dir())
         self._poll = poll_s
-        self._sleep = sleep
+        self._stop = threading.Event()
+        self._sleep = sleep or self._stop.wait          # stop() interrupts the wait at once
         self._seen: Dict[int, List[int]] = {}         # slot -> last press counters
         self._reverts: Dict[int, int] = {}
-        self._stop = threading.Event()
+        self._track: Dict[int, Any] = {}              # slot -> bank index of its resolved track
         self._thread: Optional[threading.Thread] = None
         delivery.add_commit_listener(self._on_commit)
 
@@ -240,7 +241,7 @@ class PressWatcher:
         self._thread = threading.Thread(target=self._loop, name="genesis-press-watcher", daemon=True)
         self._thread.start()
 
-    def stop(self, timeout: float = 1.0) -> None:
+    def stop(self, timeout: float = 5.0) -> None:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout)
@@ -253,6 +254,8 @@ class PressWatcher:
                 failures = 0
             except Exception as exc:     # bridge away / Bitwig closed: back off, keep trying
                 failures += 1
+                for slot in list(self._seen):   # Bitwig/extension may restart: re-baseline after
+                    self._forget(slot)
                 if failures in (1, 10) or failures % 100 == 0:
                     log_event("press_watch_unavailable", logging.INFO, errorType=type(exc).__name__)
                 self._sleep(min(5.0, self._poll * 2 ** min(failures, 5)))
@@ -265,7 +268,15 @@ class PressWatcher:
             self._store.committed(rec.instance_id, rec.snapshot, initial=starter_active())
 
     def active(self, iid: str) -> Dict[str, Any]:
-        return self._store.get(iid).get("active") or starter_active()
+        stored = self._store.get(iid).get("active")
+        if stored:
+            try:
+                from genesis_core.serialize import snapshot_from_dict
+                snapshot_from_dict(stored)            # stale or damaged file: fall back, never block
+                return stored
+            except Exception as exc:
+                log_event("press_store_unreadable", logging.WARNING, instanceId=iid, errorType=type(exc).__name__)
+        return starter_active()
 
     def poll_once(self) -> List[str]:
         """One status poll. Returns the request ids submitted (for tests/logs)."""
@@ -279,24 +290,38 @@ class PressWatcher:
             iid = instances.get(slot)
             presses = ss.get("presses")
             if iid is None or not ss.get("ready") or not isinstance(presses, list) or len(presses) != 3:
-                self._seen.pop(slot, None)
+                self._forget(slot)
                 continue
             counts = [int(x) if isinstance(x, int) else 0 for x in presses]
             reverts = ss.get("revertEdges") if isinstance(ss.get("revertEdges"), int) else 0
+            track = ss.get("trackIndex")
             prev, prev_rev = self._seen.get(slot), self._reverts.get(slot)
-            self._seen[slot], self._reverts[slot] = counts, reverts
-            if prev_rev is not None and reverts > prev_rev:
+            moved = self._track.get(slot) != track
+            self._seen[slot], self._reverts[slot], self._track[slot] = counts, reverts, track
+            if prev is None or prev_rev is None or moved:
+                continue          # first sight / slot now on another track: baseline only, no replay
+            if any(c < p for c, p in zip(counts, prev)) or reverts < prev_rev:
+                continue          # counters went back: extension restarted, re-baselined above
+            if reverts > prev_rev:
                 self._store.reverted(iid)
-            if prev is None:
-                continue          # first sight of this slot: baseline only, no replay of old presses
             new = [i for i in range(3) if counts[i] > prev[i]]
             if not new:
                 continue
             kind = KINDS[max(new)]  # New Composition supersedes the single-domain actions (spec §2.2)
-            rid = self._press(kind, iid, slot, ss.get("values") or {}, st)
+            try:
+                rid = self._press(kind, iid, slot, ss.get("values") or {}, st)
+            except Exception as exc:  # one bad slot must not block the others or the loop
+                log_event("press_failed", logging.WARNING, instanceId=iid, slot=slot, kind=kind,
+                          errorType=type(exc).__name__)
+                rid = None
             if rid:
                 submitted.append(rid)
         return submitted
+
+    def _forget(self, slot: Any) -> None:
+        self._seen.pop(slot, None)
+        self._reverts.pop(slot, None)
+        self._track.pop(slot, None)
 
     def _press(self, kind: str, iid: str, slot: int, values: Mapping[str, Any], st: Mapping[str, Any]) -> Optional[str]:
         active = self.active(iid)

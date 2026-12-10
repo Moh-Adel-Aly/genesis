@@ -184,7 +184,7 @@ class App:
             self.refresh_checks()
             return
         except OSError as exc:
-            messagebox.showerror("GENESIS", f"Install failed: {exc}\nNothing else was changed.")
+            messagebox.showerror("GENESIS", f"Install failed: {exc}\nFiles installed before the error are kept and recorded; Uninstall removes them. Fix the problem and run Install again.")
             self.refresh_checks()
             return
         self._firewall_step()

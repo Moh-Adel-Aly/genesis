@@ -20,8 +20,9 @@ Windows may warn the first time, because the file is not code-signed:
 - "Windows protected your PC" (SmartScreen): click **More info**, then **Run anyway**.
 - An antivirus may also ask; allow it only if you got GENESIS.exe from a person you trust.
 
-The GENESIS window has two tabs:
+The GENESIS window has three tabs:
 - **Status** shows a checklist. Green = OK, amber = needs attention, red = must fix.
+- **Song** analyzes a reference track and sets GENESIS to match it (step 8).
 - **Models** compares the AI models (see step 10).
 
 Work down the checklist with the steps below. Click **Refresh** after each step.
@@ -200,8 +201,18 @@ buttons on GENESIS start a new bank:
 * **REVERT**: go back to the previous bank.
 
 A new bank starts playing at the next phrase boundary while the transport runs. The
-service log (GENESIS.exe > Status > Open logs) shows each press. Without the service
+service log (`%LOCALAPPDATA%\GENESIS\logs\service.log`) shows each press. Without the service
 the buttons do nothing, and the device keeps playing its built-in bank.
+
+Limits (the button path has passed simulated tests but has not been tested in Bitwig yet):
+
+* **Arranger loop:** a new bank lands a full phrase after the next bar, in song time. A
+  loop shorter than that (for example a 4-bar loop with a 4-bar phrase) wraps first, and
+  the press is dropped (`transport_discontinuity` in the log). Turn the arranger loop off,
+  or use a loop at least two phrases long, while performing with the buttons.
+* Ignored presses (key, scale or phrase changed: press NEW COMP) show only in the log.
+* One saved bank per slot is shared across projects. Your first press in another project
+  builds on the last bank of that slot.
 
 ### Song tab: match a reference track
 

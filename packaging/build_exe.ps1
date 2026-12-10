@@ -5,14 +5,16 @@
 .DESCRIPTION
   Bundles: the launcher (packaging\launcher), genesis_service + genesis_core, mido/python-rtmidi,
   docs\setup.md + docs\troubleshooting.md, the install manifest and the built artifacts:
-    -DeviceArtifact  GENESIS .bwdevice   (file or folder; default: device builder out dir)
+    -DeviceArtifact  GENESIS .bwdevice   (default: packaging\dist\GENESIS.bwdevice, as manifest.json)
     -BridgeArtifact  GENESIS Bridge .bwextension (default: host\extension\build\)
-    -GridArtifact    GENESIS Grid module (optional; default: grid builder out dir)
-  A missing artifact does not stop the build: that component is marked "bundled": false and
-  the launcher reports it as not included. This script builds no artifact itself.
+    -GridArtifact    GENESIS Grid module (optional; default: packaging\dist\GENESIS Grid.bwmodule)
+  A missing device or bridge stops the build (Install would refuse without them). A missing
+  Grid module is marked "bundled": false. This script builds no artifact itself.
 
-  Needs the repo .venv with the service + host extras and PyInstaller (pinned in the
-  "packaging" extra). -InstallPyInstaller installs it into .venv.
+  Needs a venv with the service + host + analysis + packaging extras and
+  basic-pitch==0.4.0 (--no-deps). Default: the repo .venv; -Python picks another one.
+  Use a venv on a SHORT path (e.g. C:\gv): onnxruntime / llvmlite cannot load their DLLs
+  from very long folder paths, and the exe would then ship without song analysis.
   The exe is unsigned: Windows SmartScreen / antivirus may warn (docs/setup.md).
   Ends with GENESIS.exe --selftest (headless checks; installs nothing, opens no MIDI port,
   never connects to TCP 58017) unless -SkipSelftest.
@@ -22,7 +24,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Scratch = 'C:\Users\Senchi\AppData\Local\Temp\claude\s\597758912414\scratchpad',
+    [string]$Python = '',
     [string]$DeviceArtifact = '',
     [string]$BridgeArtifact = '',
     [string]$GridArtifact = '',
@@ -31,11 +33,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$Py = Join-Path $Repo '.venv\Scripts\python.exe'
+$Py = if ($Python) { $Python } else { Join-Path $Repo '.venv\Scripts\python.exe' }
 if (-not (Test-Path $Py)) { throw "No venv at $Py (python -m venv .venv; pip install -e "".[service,host,packaging]"")" }
-if (-not $DeviceArtifact) { $DeviceArtifact = Join-Path $Scratch 'genesis-device-out' }
+if (-not $DeviceArtifact) { $DeviceArtifact = Join-Path $Repo 'packaging\dist\GENESIS.bwdevice' }
 if (-not $BridgeArtifact) { $BridgeArtifact = Join-Path $Repo 'host\extension\build\GENESIS Bridge.bwextension' }
-if (-not $GridArtifact) { $GridArtifact = Join-Path $Scratch 'genesis-grid-out' }
+if (-not $GridArtifact) { $GridArtifact = Join-Path $Repo 'packaging\dist\GENESIS Grid.bwmodule' }
+foreach ($req in @(@('device', $DeviceArtifact), @('bridge', $BridgeArtifact))) {
+    if (-not (Test-Path -LiteralPath $req[1])) { throw "Required $($req[0]) artifact missing: $($req[1]) (build it first)" }
+}
 
 function Invoke-Native([string]$Label, [scriptblock]$Block) {
     Write-Host "== $Label"
@@ -62,6 +67,17 @@ Invoke-Native 'Stage bundle (manifest, artifacts, docs)' {
 $Icon = Join-Path $Stage 'GENESIS.ico'
 Invoke-Native 'Icon' { & $Py (Join-Path $Repo 'packaging\launcher\make_icon.py') $Icon }
 
+# Song analysis (Song tab): bundled when its libraries load in this venv (docs/analysis.md).
+$analysisArgs = @()
+& $Py -c "import librosa, soundfile, onnxruntime, basic_pitch" 2>$null
+if ($LASTEXITCODE -eq 0) {
+    $analysisArgs = @('--collect-submodules', 'librosa', '--collect-data', 'librosa', '--collect-data', 'basic_pitch',
+        '--collect-submodules', 'basic_pitch', '--collect-all', 'onnxruntime', '--collect-all', '_soundfile_data',
+        '--hidden-import', '_soundfile', '--collect-data', 'resampy')
+    Write-Host '== Song analysis: bundled'
+} else {
+    Write-Warning 'Song analysis libraries do not load in this venv: GENESIS.exe will ship WITHOUT song analysis.'
+}
 $pyiArgs = @(
     '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile', '--windowed', '--name', 'GENESIS',
     '--icon', $Icon,
@@ -73,6 +89,7 @@ $pyiArgs = @(
     '--distpath', $Dist, '--workpath', (Join-Path $Build 'pyi'), '--specpath', $Build,
     (Join-Path $Repo 'packaging\launcher\entry.py')
 )
+$pyiArgs = @($pyiArgs[0..($pyiArgs.Count - 2)]) + $analysisArgs + @($pyiArgs[-1])   # entry script last
 Invoke-Native 'PyInstaller' { & $Py @pyiArgs }
 
 $Exe = Join-Path $Dist 'GENESIS.exe'

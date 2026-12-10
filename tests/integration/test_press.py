@@ -108,3 +108,76 @@ def test_press_on_device_becomes_committed_delivery(bridge, tmp_path):
     assert store.get(iid)["active"] == starter_active()        # Revert: back to the device's starter bank
     hd.shutdown()
     co.shutdown()
+
+
+def _watcher(bridge, tmp_path, submitted):
+    config = ServiceConfig(delivery_mode="bridge", bridge_port=bridge.port)
+    tx = BridgeTransport("127.0.0.1", bridge.port, TOKEN, connect_wait=0.0, reply_timeout=2.0)
+    hd = HostDelivery(config, JobCoordinator(Gate()), tx, poll_s=0.005)
+
+    def submit(req):
+        submitted.append(req)
+        return True, {}
+    return hd, PressWatcher(hd, submit, store=InstanceStore(tmp_path))
+
+
+def test_rebound_slot_and_moved_track_only_rebaseline(bridge, tmp_path):
+    got = []
+    hd, w = _watcher(bridge, tmp_path, got)
+    iid = DEFAULT_SLOT_INSTANCES[1]
+    w.poll_once()
+    w._store.committed(iid, starter_active())
+    before = w._store.get(iid)
+    bridge.ready.discard(1)
+    w.poll_once()                                   # slot unbound
+    bridge.ready.add(1)
+    bridge.revert_edges[1] += 5                     # another track's counters
+    bridge.presses[1][0] += 3
+    w.poll_once()
+    assert got == [] and w._store.get(iid) == before
+    bridge.track_index[1] = 7                        # track moved in the bank
+    bridge.presses[1][1] += 2
+    w.poll_once()
+    assert got == []
+    bridge.presses[1][1] += 1                        # a real press afterwards still counts
+    w.poll_once()
+    assert [r["kind"] for r in got] == ["melody"]
+    hd.shutdown()
+
+
+def test_counter_reset_after_extension_restart(bridge, tmp_path):
+    got = []
+    hd, w = _watcher(bridge, tmp_path, got)
+    bridge.presses[1] = [5, 0, 0]
+    w.poll_once()
+    bridge.presses[1] = [0, 0, 0]                    # extension restarted
+    w.poll_once()
+    assert got == []
+    bridge.presses[1] = [1, 0, 0]
+    w.poll_once()
+    assert [r["kind"] for r in got] == ["rhythm"]
+    hd.shutdown()
+
+
+def test_damaged_store_falls_back_and_other_slots_continue(bridge, tmp_path):
+    got = []
+    hd, w = _watcher(bridge, tmp_path, got)
+    bridge.ready.add(2)
+    w.poll_once()
+    w._store.get(DEFAULT_SLOT_INSTANCES[1])["active"] = {"schemaVersion": 999}
+    bridge.presses[1][0] += 1
+    bridge.presses[2][0] += 1
+    w.poll_once()
+    assert sorted(r["instanceId"] for r in got) == sorted([DEFAULT_SLOT_INSTANCES[1], DEFAULT_SLOT_INSTANCES[2]])
+    hd.shutdown()
+
+
+def test_stop_ends_the_thread_promptly(bridge, tmp_path):
+    hd, w = _watcher(bridge, tmp_path, [])
+    bridge.close()                                   # bridge gone: loop backs off for seconds
+    w.start()
+    time.sleep(0.4)
+    t0 = time.monotonic()
+    w.stop(timeout=2.0)
+    assert not w._thread.is_alive() and time.monotonic() - t0 < 2.5   # bounded by the reply timeout
+    hd.shutdown()
