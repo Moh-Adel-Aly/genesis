@@ -81,8 +81,11 @@ event, status, duration, slot and count: never the path, file name or musical re
 `--no-deps` matters. On Python 3.11/Windows, a normal `pip install basic-pitch` pulls
 TensorFlow 2.15 (about 500 MB) and downgrades numpy to 1.26, which breaks the repo's
 `numpy==2.4.6` pin. With `--no-deps`, basic-pitch uses its ONNX model on the pinned
-`onnxruntime`. The packaged `GENESIS.exe` does **not** include these libraries. Its Song tab
-then says how to install them and to start the launcher from source.
+`onnxruntime`. `packaging/build_exe.ps1` bundles these libraries (and the basic-pitch model) into
+`GENESIS.exe` when they load in the build venv; build with `-Python` pointing at a venv on a
+short path (next paragraph). Without them the exe still builds, and its Song tab says the
+analysis is not installed. The exe built on 2026-12-10 includes them (about 149 MB) and ran
+a note-detection analysis on a test file.
 
 **Long folder paths.** Windows could not load the native libraries (onnxruntime, cffi,
 llvmlite) from a venv whose path is very deep (about 200+ characters; error "The filename or

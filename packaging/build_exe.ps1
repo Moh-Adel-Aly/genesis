@@ -69,8 +69,11 @@ Invoke-Native 'Icon' { & $Py (Join-Path $Repo 'packaging\launcher\make_icon.py')
 
 # Song analysis (Song tab): bundled when its libraries load in this venv (docs/analysis.md).
 $analysisArgs = @()
-& $Py -c "import librosa, soundfile, onnxruntime, basic_pitch" 2>$null
-if ($LASTEXITCODE -eq 0) {
+$ErrorActionPreference = 'Continue'     # basic_pitch prints harmless warnings on stderr
+& $Py -c "import librosa, soundfile, onnxruntime, basic_pitch" 2>&1 | Out-Null
+$probe = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($probe -eq 0) {
     $analysisArgs = @('--collect-submodules', 'librosa', '--collect-data', 'librosa', '--collect-data', 'basic_pitch',
         '--collect-submodules', 'basic_pitch', '--collect-all', 'onnxruntime', '--collect-all', '_soundfile_data',
         '--hidden-import', '_soundfile', '--collect-data', 'resampy')
