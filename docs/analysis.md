@@ -31,14 +31,17 @@ The **Song** tab of `GENESIS.exe`: choose a file, Analyze, review the ticked row
 Recommended UX for the tab (the user asked for clear options and logs):
 
 1. **Choose song...**, then a file name and size. Say plainly that the file stays on this computer.
-2. Options: **Quick** (2.5 min from 20 % into the song, about 20 s; default) or **Whole song**
+2. Options: **Quick** (up to 2.5 min of the song's main part with a beat, about 25 s;
+   default) or **Whole song**
    (slower, blurs songs that change key); **Detect notes** (default on: it fixes the scale
    choice, see Accuracy); **Save notes as MIDI** (a file to drag into Bitwig).
 3. **Analyze** with a progress bar, a stage label and **Cancel**. Log each stage with a time.
 4. A table of every settable value with its confidence (green/amber/red) and a **Use**
    checkbox, pre-ticked from `plan[].apply`: low-confidence rows and genre start unticked,
    and the row says why. Tempo, meter and detected notes are info rows (tempo is a Bitwig
-   setting: "set Bitwig's tempo to 121 bpm").
+   setting: "set Bitwig's tempo to 121 bpm"). So are the tempo alternatives and one row per
+   part of the song ("Part 0:48-8:34: 121.1 bpm, A# Natural Minor - analyzed for the
+   settings"). A tempo picker can rerun with `Options(tempo=...)` (`song.tempo_choices`).
 5. **Apply ticked settings** with a slot picker. Then say what happens next: key, scale,
    genre and phrase apply with the next New Composition; density, grid and lane activity
    change immediately.
@@ -53,14 +56,16 @@ Recommended UX for the tab (the user asked for clear options and logs):
 ```
 
 Options: `--seconds N` (default 150) or `--full`; `--notes` / `--no-notes` (default: on when
-basic-pitch is installed); `--midi FILE`; `--groups key,scale,genre,phrase,rhythm,lanes`
+basic-pitch is installed); `--tempo BPM` (use this tempo, e.g. one of the listed
+alternatives, instead of estimating it); `--no-sections` (skip the whole-song section map);
+`--midi FILE`; `--groups key,scale,genre,phrase,rhythm,lanes`
 (which groups count as "apply"); `--json`; `--out FILE`. Exit codes: 0 ok, 2 bad input
 (type, size, unreadable, shorter than 8 s), 3 analysis libraries not installed.
 
 ### Service API (loopback, bearer token)
 
 - `POST /v1/analyze` `{"path": "<absolute local file>", "seconds": 150 | 0, "notes": null,
-  "groups": [...]}` → `{"schema", "analysis", "plan", "preset", "deviceSettings",
+  "groups": [...], "tempo": null | 40..250, "sections": true}` → `{"schema", "analysis", "plan", "preset", "deviceSettings",
   "deviceSettingsConfidence"}`. `deviceSettings` is `{genre, root, scale, phraseBars}` with
   device names. Takes a path to a file that
   is already on this computer: no upload. One analysis at a time (409 `analysis_busy`).
@@ -126,6 +131,65 @@ fit is below 0.55, the result is **Custom** with hint words from the closed Cust
 (`sparse`, `dense`, `melodic`, `syncopated`, `repetitive`). `genesis_core.genres` understands
 those words.
 
+## Sections and tempo choices
+
+A song is often not one tempo or one key. Before the detailed analysis, one light pass over
+the **whole** file (about 4 s for 10 minutes) maps its parts (`analysis.sections`):
+
+- Boundaries come from a novelty curve over 2 s blocks: the change between the 16 s before
+  and after, in harmony (chroma), loudness, bass weight, drum activity, brightness and the
+  local tempo pulse. Parts are at least 16 s long; neighbours that end up equal are merged.
+- Each part gets its own tempo (same sub-bin refinement as the main estimate), key and scale
+  (chroma + bass), loudness relative to the loudest part, and whether it has a beat.
+- `sections.summary` says whether the tempo or key changes; the warnings list them grouped,
+  e.g. `tempo changes: 121 bpm (0:48-8:34), 161 bpm (8:34-10:10)`.
+- **Quick mode listens to one part**: the main part with a beat (long and loud), not a fixed
+  slice from 20 %. `sections.analyzed` says which and why. Whole-song mode still analyzes all.
+
+**Tempo alternatives** (`tempo.detail.alternatives`): the same pulse counted differently
+(half, double, x2/3 triplet feel, x3/2, x3/4 dotted feel, x4/3), with their periodicity
+strength relative to the estimate, plus the tempo of every other part with a beat. Different
+tools disagree on exactly these ratios (see the real-song run below). Rerun with
+`--tempo BPM` (API `"tempo"`, launcher `Options(tempo=...)`) to use one: grid, density,
+phrase and genre are then computed on that beat. `tempo.detail.source` is `estimated` or
+`chosen`. The launcher lists the choices (`song.tempo_choices`) and shows one row per part.
+
+## Accuracy benchmark
+
+`python -m genesis_service.analysis.bench [--notes] [--real truth.json] [--out report.json]`
+scores the analysis on songs with known answers:
+
+- 14 **synthetic** songs (`analysis/synth.py`, generated, nothing recorded): house, techno,
+  trance, psy (Phrygian), D&B, half-time, triplet house, swung Dorian, downtempo, ambient
+  without drums, harmonic minor, and three multi-part songs (intro + drop, key change, tempo
+  change).
+- **Real** songs from a JSON list you keep outside git (`analysis_samples/` is ignored):
+  `[{"path", "bpm" (number or list), "root" (0-11 or list), "scale", "division"}]`, any field
+  optional.
+
+Results (`tests/host/evidence/2026-12-10_analysis_benchmark.json`, notes on):
+
+| Check | Before this change | Now |
+|---|---|---|
+| Tempo exact (within 2 %) | 12/14 | 13/14 (+ real song 2/2) |
+| Tempo up to half/double/triplet/dotted, or in the offered alternatives | 13/14 | 14/14 (+ 2/2) |
+| Key root | 14/14 | 14/14 (+ 2/2) |
+| Grid (1/4, 1/8, 1/16, 1/16T) | 10/12 | 12/12 |
+| Number of parts (multi-part songs) | 0/3 (no sections) | 3/3 |
+| Scale | 9/12 | 9/12 |
+
+What changed to get there: tempo refinement as a cascade over 1-2-4-8-16 beats (the old
+one-shot search jumped to a neighbouring 16th at 145 bpm and said 140.6); a cross-check
+against the part's own tempo (librosa's prior said 112 for a 140 bpm drop); 8th-note
+grooves recognized by their phase lock to the 8th grid even with ghost onsets; triplets must
+beat the 8th grid too; quick mode analyzes one part instead of a blend.
+
+The remaining misses: the half-time case reads 170 for 85 (listed as an alternative), and
+three scales between neighbouring modes (Phrygian/Dorian/Harmonic Minor read as Natural or
+Melodic Minor). In those synthetic songs the distinguishing note is quiet, and basic-pitch
+barely transcribes the synthetic melody (203 notes in 40 s, mostly bass), so the scale falls
+back to audio chroma, where the top two scales are within 0.01-0.04.
+
 ## Accuracy and limits (read this before trusting a number)
 
 - **Confidences are margins, not probabilities.** 0.5 means the winner clearly beat the
@@ -145,28 +209,52 @@ those words.
   so 4 vs 8 bars cannot be told from harmony. It is applied only when confident.
 - **Lane activity** values are rough proxies. Mixes do not label which sound is "pad" or
   "counter". Treat them as a starting point for the knobs.
-- **Tempo**: drifting or live-played tempo gives one average value. Very slow or very fast
-  songs may be read at half or double time (alternatives are listed in `tempo.detail`).
+- **Tempo**: one value per part; a drifting or live-played tempo gives an average. Songs that
+  change tempo are split into parts (see above). Half/double/triplet/dotted readings are
+  offered as alternatives; pick one with `--tempo`.
 - **4/4 only**: the meter check only distinguishes 3 from 4 beats per bar.
 - `madmom` (better beat/downbeat tracking) did not build on Windows/Python 3.11 (needs
   Cython at build time; not pursued).
 
 ## Real-song run (2026-12-10)
 
-`tests/host/evidence/2026-12-10_song_analysis.json`: a random 10-minute track the user
-supplied (not committed; only derived numbers in the evidence). Quick mode (150 s from 122 s),
-notes on, 20 s:
+The user supplied a 10-minute track (not committed; only derived numbers in the evidence).
+Its embedded cover art identified it as Shpongle, "Divine Moments of Truth" (1998), a
+psychedelic downtempo track the user called "very hard". Published values disagree with each
+other:
 
-| Value | Result | Believable? |
+| Source | Tempo | Key |
 |---|---|---|
-| Tempo | 121.05 bpm (conf 0.40; an earlier unrefined build said 123.05, one tempogram bin away) | Likely; 4/4 kick found on 99 % of beats. Not checked against a reference. |
-| Key | A# (Bb) minor, scale Natural Minor (key 0.47, scale 0.51) | Audio and transcribed notes agree on A#. Bass 81 % on A#. The whole-song audio-only run says A# **major**: the quality changes across sections. |
-| Genre | Progressive House 0.37 (Melodic Techno 0.35 next) | Plausible family (123 bpm, steady kick, strong pads), but a coin toss between the two. Not applied by default. |
-| Phrase | 8 bars, conf 0.17 | Unclear; not applied. |
-| Grid / density | 1/16T, density 0.44 | Hats and melody both lock to a triplet grid (6 per beat), not straight 16ths: a shuffle/triplet groove. |
-| Lanes | bass 0.83, pad 1.00, counter 0.03 | Heavy sustained pads and a busy bassline fit the numbers. Counter is near zero. |
+| AcousticBrainz (Essentia, 6 of 37 submissions read) | 121.0 (second peak 157) | D# minor; chord-based A# minor |
+| Beatport, 2017 remaster (search snippet only) | 121 | A# minor |
+| Beatport, original mix (search snippet only) | 160 | Bb minor |
+| Spotify-derived sites (songbpm, tunebat, 12notez) | 91 | F# major |
+| Genre (Wikipedia) | psybient / world | |
 
-Nobody has listened to compare, so these are **plausible, not verified**.
+91, 121 and 160 are each about 4/3 apart, and no human-verified value was found.
+
+**What the section pass found** (`2026-12-10_song_analysis.json` quick, `..._whole.json`):
+
+| Part | Tempo | Key (chroma + bass) |
+|---|---|---|
+| 0:00-0:48 intro, no beat | - | A# major |
+| 0:48-8:34 (dip at 6:54) | **121.1** | A# major (audio) / **A# natural minor** (with notes) |
+| 8:34-10:10 | **161.5** | A Phrygian / A# Lydian (both the F major note set) |
+
+So the song **does** change tempo: 121 bpm for most of it, then x4/3 = 161 for the last
+1.5 minutes. That explains why Essentia says 121 and Beatport 160. Spotify's 91 is 121 x 3/4
+and is offered as an alternative too. Both readings now appear in the result: 121.1 as the
+tempo, 161.5 ("tempo of section 8:34-9:36 (x4/3)") and 90.8 among the alternatives.
+
+Main result (quick mode, notes on, part 0:48-3:18): tempo 121.09, key **A# natural minor**
+(key conf 0.47, scale conf 0.60), grid 1/16T (hi-hats lock to triplets: 0.55 vs 0.03 on
+straight 16ths), bass 0.87, pad 1.00. Key and tempo agree with Beatport's remaster listing and
+with Essentia's tempo and chord key.
+
+**Genre is wrong**: Progressive House 0.44 (whole song 0.50). The right family (psybient,
+psychill) is not one of the 14 device genres, and the heuristic's Psytrance window starts
+at 138 bpm. Genre starts unticked for this reason. The phrase length (conf 0.02-0.17) is not
+applied.
 
 ## Not verified (BLOCKED until done by hand)
 

@@ -29,6 +29,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import genre as genre_mod
 from .model import Estimate, SongAnalysis
+from . import sections as sec_mod
 from .scales import (NOTE_NAMES, SCALE_INTERVALS, SCALE_NAMES, estimate_key, rank_scales,
                      scale_margin)
 
@@ -109,7 +110,7 @@ def _np():
 
 # ---------------------------------------------------------------- steps (numpy in, numbers out)
 
-def _tempo_and_beats(y_p, sr: int):
+def _tempo_and_beats(y_p, sr: int, forced: Optional[float] = None, hint: Optional[float] = None):
     import librosa
     np = _np()
     env = librosa.onset.onset_strength(y=y_p, sr=sr, hop_length=HOP)
@@ -125,15 +126,21 @@ def _tempo_and_beats(y_p, sr: int):
         i = int(np.argmin(np.abs(np.where(valid, freqs, np.inf) - b)))
         return float(ac[i])
 
-    alts = {}
-    for cand in (raw / 2, raw, raw * 2, raw * 2 / 3, raw * 3 / 2):
-        if 50 <= cand <= 220:
-            alts[round(cand, 2)] = round(strength(cand), 4)
-    if bpm < 90 and 100 <= bpm * 2 <= 180 and strength(bpm * 2) > 0.6 * strength(bpm):
-        bpm *= 2
-    elif bpm > 185 and strength(bpm / 2) > 0.6 * strength(bpm):
-        bpm /= 2
-    bpm = _refine_bpm(env, bpm, sr)
+    if forced:
+        estimated = _refine_bpm(env, _fold(raw, strength), sr)
+        bpm = _refine_bpm(env, float(forced), sr)
+        if abs(bpm - forced) > 0.015 * forced:      # refinement wandered: trust the user
+            bpm = float(forced)
+    else:
+        bpm = _refine_bpm(env, _fold(raw, strength), sr)
+        if hint and abs(hint - bpm) > 0.03 * bpm and not any(abs(hint - bpm * r) <= 0.02 * hint
+                                                              for r in (0.5, 2.0)):
+            # The section pass measured another tempo for this part: keep whichever pulse the
+            # onsets actually repeat at (librosa's prior can prefer a wrong lag when the
+            # tempogram is flat, e.g. 112 for a 140 bpm 16th-note groove).
+            h = _refine_bpm(env, float(hint), sr)
+            if _comb(env, h, sr) > _comb(env, bpm, sr):
+                bpm = h
     _, beats = librosa.beat.beat_track(onset_envelope=env, sr=sr, hop_length=HOP, bpm=bpm, units="frames")
     beats = np.asarray(beats, dtype=int)
     times = librosa.frames_to_time(beats, sr=sr, hop_length=HOP)
@@ -147,30 +154,91 @@ def _tempo_and_beats(y_p, sr: int):
         s_other = max([strength(bpm * k) for k in (0.5, 2.0, 2 / 3, 1.5) if 50 <= bpm * k <= 220] or [0.0])
         salience = _clip01((s_main - s_other) / max(1e-9, s_main) + 0.5)
         conf = regularity * salience
-    return env, float(bpm), beats, times, conf, {"rawBpm": round(raw, 2), "alternatives": alts}
+    detail = {"rawBpm": round(raw, 2), "alternatives": _alternatives(bpm, strength)}
+    if forced:
+        detail.update({"source": "chosen", "estimatedBpm": round(estimated, 2)})
+    else:
+        detail["source"] = "estimated"
+    return env, float(bpm), beats, times, conf, detail
 
 
-def _refine_bpm(env, bpm: float, sr: int) -> float:
-    """Sub-bin tempo: the onset autocorrelation peak near 8 (or 4) beats, parabolically
-    interpolated. librosa's tempo estimate is quantized to tempogram lags (~2 % steps at
-    120 bpm); measuring over 8 beats brings that to well under 0.5 %."""
+def _comb(env, bpm: float, sr: int) -> float:
+    """Mean onset autocorrelation at 1, 2 and 4 beats (normalized): how well ``bpm`` explains
+    the repetition in ``env``."""
     import librosa
     np = _np()
     x = env - np.mean(env)
-    for beats in (8, 4):
-        lag0 = beats * 60.0 / bpm * sr / HOP
-        lo, hi = int(lag0 * 0.96), int(math.ceil(lag0 * 1.04)) + 1
-        if hi + 1 >= len(x) // 2:
-            continue
-        ac = librosa.autocorrelate(x, max_size=hi + 2)
-        i = lo + int(np.argmax(ac[lo:hi]))
-        if 0 < i < len(ac) - 1:
-            a, b, c = ac[i - 1], ac[i], ac[i + 1]
-            den = a - 2 * b + c
-            shift = 0.5 * (a - c) / den if den != 0 else 0.0
-            lag = i + max(-0.5, min(0.5, shift))
-            return beats * 60.0 * sr / (HOP * lag)
+    lag = 60.0 / bpm * sr / HOP
+    ac = librosa.autocorrelate(x, max_size=int(4 * lag) + 3)
+    if ac[0] <= 0:
+        return 0.0
+    vals = []
+    for k in (1, 2, 4):
+        i = k * lag
+        j = int(i)
+        if j + 1 >= len(ac):
+            break
+        vals.append(float(ac[j] + (ac[j + 1] - ac[j]) * (i - j)))
+    return float(np.mean(vals) / ac[0]) if vals else 0.0
+
+
+def _fold(bpm: float, strength) -> float:
+    """Electronic dance tempi live in ~90..180: fold obvious half/double-time readings."""
+    if bpm < 90 and 100 <= bpm * 2 <= 180 and strength(bpm * 2) > 0.6 * strength(bpm):
+        return bpm * 2
+    if bpm > 185 and strength(bpm / 2) > 0.6 * strength(bpm):
+        return bpm / 2
     return bpm
+
+
+ALT_RATIOS = ((0.5, "half-time"), (2.0, "double-time"), (2 / 3, "x2/3: triplet feel"),
+              (1.5, "x3/2"), (0.75, "x3/4: dotted / 3-against-4 feel"), (4 / 3, "x4/3"))
+
+
+def _alternatives(bpm: float, strength) -> List[Dict[str, Any]]:
+    """Tempi a listener (or another tool) could equally call the tempo of this music: the same
+    pulse counted differently. ``strength`` is the share of the main tempo's periodicity."""
+    bpm = float(bpm)
+    s0 = max(1e-9, strength(bpm))
+    out = []
+    for r, why in ALT_RATIOS:
+        b = bpm * r
+        if 60 <= b <= 200:
+            out.append({"bpm": round(b, 2), "ratio": round(r, 4), "why": why,
+                        "strength": round(min(2.0, strength(b) / s0), 3)})
+    out.sort(key=lambda a: -a["strength"])
+    return out
+
+
+def _refine_bpm(env, bpm: float, sr: int) -> float:
+    """Sub-bin tempo from the onset autocorrelation, in a cascade over 1, 2, 4, 8 and 16 beats.
+
+    librosa's tempo estimate is quantized to tempogram lags (~2-3 % steps at 120-145 bpm).
+    Each step looks for the peak only within +-1/13 beat of where the previous, more
+    precise step predicts it, so it cannot jump to a neighbouring 16th or triplet peak (the
+    old one-shot search over +-4 % of 8 beats did exactly that at 145 bpm), and the longer
+    lags then bring the error well under 0.5 %."""
+    import librosa
+    np = _np()
+    x = env - np.mean(env)
+    beat_lag = 60.0 / bpm * sr / HOP
+    ac = None
+    for beats in (1, 2, 4, 8, 16):
+        lag0 = beats * beat_lag
+        half = max(1.0, 0.075 * beat_lag)
+        lo, hi = int(math.floor(lag0 - half)), int(math.ceil(lag0 + half)) + 1
+        if lo < 1 or hi + 1 >= len(x) // 2:
+            break
+        if ac is None or len(ac) < hi + 2:
+            ac = librosa.autocorrelate(x, max_size=min(len(x), max(hi + 2, int(17 * beat_lag) + 4)))
+        i = lo + int(np.argmax(ac[lo:hi]))
+        if not (0 < i < len(ac) - 1) or i in (lo, hi - 1) and beats > 1:
+            break          # no real peak inside the window: keep the last good estimate
+        a, b, c = ac[i - 1], ac[i], ac[i + 1]
+        den = a - 2 * b + c
+        shift = 0.5 * (a - c) / den if den != 0 else 0.0
+        beat_lag = (i + max(-0.5, min(0.5, shift))) / beats
+    return float(60.0 * sr / (HOP * beat_lag))
 
 
 def _meter(env, beats) -> Tuple[int, float, Dict[str, float]]:
@@ -393,12 +461,17 @@ def window(total: float, max_seconds: Optional[float]) -> Tuple[float, Optional[
 
 def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_MAX_SECONDS,
             notes: bool = False, midi_out: Optional[os.PathLike | str] = None,
-            progress: Optional[Progress] = None) -> SongAnalysis:
+            progress: Optional[Progress] = None, sections: bool = True,
+            tempo: Optional[float] = None) -> SongAnalysis:
     """Analyze one local audio file. Raises ValueError (bad input) or AnalysisUnavailable.
 
     ``max_seconds``: analyze at most this many seconds (a slice from 20 % into the song);
     None or 0 analyzes the whole file. ``notes``: also transcribe notes with basic-pitch;
-    ``midi_out``: write those notes as a MIDI file."""
+    ``midi_out``: write those notes as a MIDI file. ``sections``: also map the whole song's
+    parts (key / tempo / energy changes); in quick mode the analyzed slice is then the main
+    part with a beat instead of a fixed slice from 20 %. ``tempo``: use this bpm (one of the
+    offered alternatives, or the user's own) instead of estimating it; grid, density, phrase
+    and genre then follow from it."""
     check_available()
     p = check_path(path)
     say = progress or (lambda *_: None)
@@ -423,10 +496,42 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
     except Exception:
         total = float("nan")
     offset, duration = window(total, max_seconds)
+    sec_out: Optional[Dict[str, Any]] = None
     try:
-        y, sr = librosa.load(str(p), sr=SR, mono=True, offset=offset, duration=duration)
+        if sections:
+            y_full, sr = librosa.load(str(p), sr=SR, mono=True)      # one decode for both
+            total = len(y_full) / sr
+            offset, duration = window(total, max_seconds)
+        else:
+            y, sr = librosa.load(str(p), sr=SR, mono=True, offset=offset, duration=duration)
     except Exception as exc:
         raise ValueError(f"could not decode audio ({type(exc).__name__})") from None
+    if sections:
+        if len(y_full) / sr >= MIN_SECONDS and float(np.max(np.abs(y_full))) >= 1e-4:
+            say("sections", 0.05, "mapping the song's sections (whole song)")
+            ts = time.perf_counter()
+            found = sec_mod.find_sections(y_full, sr)
+            sec_list = found["list"]
+            reason = "whole song" if duration is None else "fixed slice from 20 % (no clear main part)"
+            main = sec_mod.main_section(sec_list)
+            sm = sec_mod.summary(sec_list)
+            # Quick mode listens to one part, the main one with a beat, whenever the song has
+            # parts: averaging an intro, a drop and a tempo change describes none of them.
+            changes = len(sec_list) > 1
+            if max_seconds and (duration is not None or changes) and main \
+                    and main["end"] - main["start"] >= 30:
+                offset = float(main["start"])
+                duration = float(min(max_seconds, main["end"] - main["start"]))
+                reason = f"main part with a beat ({main['label']})"
+            sec_out = {"list": sec_list, "summary": sm,
+                       "analyzed": {"start": round(offset, 1),
+                                    "end": round(offset + (duration or total), 1), "reason": reason},
+                       "detail": found["detail"]}
+            timings["sections"] = time.perf_counter() - ts
+            say("sections", 0.09, f"found {len(sec_list)} section(s)")
+        i0 = int(offset * sr)
+        y = y_full[i0: i0 + int(duration * sr)] if duration else y_full
+        del y_full
     analyzed = len(y) / sr
     if not math.isfinite(total):
         total = analyzed
@@ -437,6 +542,17 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
     if total > analyzed + 1:
         warnings.append(f"analyzed {analyzed:.0f} s of {total:.0f} s, from {offset:.0f} s "
                         "(choose 'Whole song' for everything)")
+    if sec_out:
+        sm, sl = sec_out["summary"], sec_out["list"]
+        dt = sec_mod.describe_time
+        tr = sec_mod.tempo_runs(sl)
+        if sm.get("tempoChanges") and len(tr) > 1:
+            warnings.append("tempo changes: " + ", ".join(
+                f"{b:.0f} bpm ({dt(a0)}-{dt(a1)})" for b, a0, a1 in tr)
+                + "; the device follows Bitwig's tempo, so pick the part you want")
+        kr = sec_mod.runs(sl, lambda x: x["keyLabel"] if x["end"] - x["start"] >= sec_mod.MIN_SECTION_S else None)
+        if sm.get("keyChanges") and len(kr) > 1:
+            warnings.append("key changes: " + ", ".join(f"{k} ({dt(a0)}-{dt(a1)})" for k, a0, a1 in kr))
     say("load", 0.10, f"loaded {analyzed:.0f} s of {total:.0f} s")
     t = lap("load", t0)
 
@@ -447,9 +563,27 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
     t = lap("separate", t)
 
     say("tempo", 0.30, "finding tempo and beats")
-    env, bpm, beats, beat_times, tempo_conf, tempo_detail = _tempo_and_beats(y_p, sr)
+    hint = None
+    if sec_out:
+        an = sec_out["analyzed"]
+        inside = [x for x in sec_out["list"] if x["beat"] and x["bpm"]
+                  and x["start"] <= an["start"] + 1 and x["end"] >= an["end"] - 1]
+        hint = inside[0]["bpm"] if inside else None
+    env, bpm, beats, beat_times, tempo_conf, tempo_detail = _tempo_and_beats(y_p, sr, tempo, hint)
     if len(beats) < 8:
         warnings.append("no steady beat found; rhythm values are rough")
+    if sec_out:
+        seen = []
+        for x in sec_out["list"]:
+            b = x.get("bpm")
+            if not (x["beat"] and b) or abs(b - bpm) <= 0.03 * bpm or any(abs(b - q) <= 0.02 * b for q in seen):
+                continue
+            seen.append(b)
+            tempo_detail["alternatives"].insert(0, {
+                "bpm": round(b, 2), "ratio": round(b / bpm, 4),
+                "why": f"tempo of section {sec_mod.describe_time(x['start'])}-{sec_mod.describe_time(x['end'])}"
+                       + (f" ({sec_mod.relation(b, bpm)})" if sec_mod.relation(b, bpm) else ""),
+                "strength": None, "section": x["index"]})
     t = lap("tempo", t)
 
     say("key", 0.45, "estimating key and scale")
@@ -506,6 +640,7 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
     g16t = _grid_times(bt_bars, 6)
     r16, off16 = _alignment(mel_on, bt_bars, 4)
     r16t, off16t = _alignment(mel_on, bt_bars, 6)
+    r8, _ = _alignment(mel_on, bt_bars, 2)
     beat_len = 60.0 / bpm
     mel_on16 = mel_on - off16 * beat_len          # remove the constant detector offset
     occ16, hit16 = _occupancy(mel_on16, g16, 16, 0.3)
@@ -518,8 +653,8 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
         division, density, div_conf, dens_conf = "1/16", 0.25, 0.0, 0.0
         warnings.append("too few melodic onsets for a rhythm estimate; using defaults")
     else:
-        # Triplet only when onsets clearly lock to sixths of a beat and not to quarters.
-        triplet = r16t > r16 + 0.15 and r16 < 0.35
+        # Triplet only when onsets clearly lock to sixths of a beat, not to 16ths or 8ths.
+        triplet = r16t > r16 + 0.15 and r16 < 0.35 and r16t > r8 + 0.1
         if triplet:
             division = "1/16T"
             occ, _ = _occupancy(mel_on - off16t * beat_len, g16t, 24, 0.3)
@@ -530,6 +665,10 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
             division, occ, div_conf = "1/4", occ4, _clip01(1 - off4 / 0.12)
         elif off8 < 0.12:
             division, occ, div_conf = "1/8", occ8, _clip01(1 - off8 / 0.12)
+        elif r8 >= 0.35:
+            # Onsets lock to the 8th grid (phase-coherent), and the odd-16th onsets are a minority
+            # (ghost triggers of decaying notes, ornaments): straight 16ths give r8 near 0.
+            division, occ, div_conf = "1/8", occ8, _clip01((r8 - 0.2) / 0.4) * _clip01(1.2 - off8)
         else:
             division, occ, div_conf = "1/16", occ16, _clip01(min(off8 / 0.25, r16 / 0.4))
         density = _clip01(float(np.mean(occ)))
@@ -663,10 +802,11 @@ def analyze(path: os.PathLike | str, *, max_seconds: Optional[float] = DEFAULT_M
         density=Estimate(round(density, 3), round(dens_conf, 3),
                          {"pulsesOf16": max(1, round(density * 16)), "syncopation": round(syncopation, 3)}),
         division=Estimate(division, round(div_conf, 3),
-                          {"align16": round(r16, 3), "align16T": round(r16t, 3),
+                          {"align16": round(r16, 3), "align16T": round(r16t, 3), "align8": round(r8, 3),
+                           "offbeat16Share": round(off8, 3),
                            "hatsAlign16": round(_alignment(hat_on, bt_bars, 4)[0], 3),
                            "hatsAlign16T": round(_alignment(hat_on, bt_bars, 6)[0], 3),
                            "offsetMs": round(1000 * off16 * beat_len, 1)}),
-        lanes=lanes, notes=notes_out, warnings=warnings, libraries=library_versions(),
+        lanes=lanes, notes=notes_out, sections=sec_out, warnings=warnings, libraries=library_versions(),
         timings_s=timings,
     )

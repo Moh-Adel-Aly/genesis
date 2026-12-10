@@ -458,3 +458,143 @@ def test_launcher_run_end_to_end(song_mod, synth):
     assert err is None, err
     assert result["analysis"]["source"]["fileName"] == p.name
     assert "p" in events and math.isfinite(result["analysis"]["tempo"]["value"])
+
+
+# ---------------------------------------------------------------- sections, tempo choice, benchmark
+
+def _render(tmp_path, name):
+    from genesis_service.analysis import synth as synth_mod
+    spec = next(s for s in synth_mod.benchmark_specs() if s.name == name)
+    p = tmp_path / (name.replace(" ", "_").replace(">", "") + ".wav")
+    synth_mod.write(spec, p)
+    return p, synth_mod.truth(spec)
+
+
+def test_bench_score_counts_related_tempi_and_alternatives():
+    from genesis_service.analysis import bench
+    a = {"tempo": {"value": 121.0, "detail": {"alternatives": [{"bpm": 161.3, "why": "x4/3"}]}},
+         "key": {"value": 10}, "scale": {"value": "Natural Minor"}, "division": {"value": "1/16T"},
+         "sections": {"list": [{}, {}]}}
+    s = bench.score(a, {"bpm": [160], "root": [10, 3], "scale": "Natural Minor", "division": "1/16",
+                        "sections": [1, 2]})
+    assert s == {"tempo": False, "tempoFamily": True, "root": True, "scale": True,
+                 "division": False, "sections": True}
+    assert bench.score(a, {"bpm": 60.5})["tempoFamily"] is True        # half-time
+    assert bench.score(a, {"bpm": 100})["tempoFamily"] is False
+
+
+def test_section_helpers_pure():
+    from genesis_service.analysis import sections as se
+    secs = [{"start": 0.0, "end": 48.0, "beat": False, "bpm": 110.0, "keyLabel": "A# Major", "root": 10,
+             "relLoudnessDb": -15.0},
+            {"start": 48.0, "end": 400.0, "beat": True, "bpm": 121.1, "keyLabel": "A# Natural Minor", "root": 10,
+             "relLoudnessDb": -1.0},
+            {"start": 400.0, "end": 500.0, "beat": True, "bpm": 121.2, "keyLabel": "A# Natural Minor", "root": 10,
+             "relLoudnessDb": 0.0},
+            {"start": 500.0, "end": 610.0, "beat": True, "bpm": 161.4, "keyLabel": "A Phrygian", "root": 9,
+             "relLoudnessDb": 0.0}]
+    assert se.tempo_runs(secs) == [(121.1, 48.0, 500.0), (161.4, 500.0, 610.0)]
+    sm = se.summary(secs)
+    assert sm["tempoChanges"] and sm["keyChanges"]
+    assert se.main_section(secs)["start"] == 48.0
+    assert se.relation(161.4, 121.1) == "x4/3" and se.relation(90.8, 121.1).startswith("x3/4")
+    assert se.relation(100.0, 121.1) is None
+    assert se.describe_time(514.4) == "8:34"
+
+
+@pytest.mark.parametrize("name", ["intro + drop 140 Bb minor", "key change A min -> C min 126",
+                                  "tempo change 110 -> 145"])
+def test_sections_found_on_synthetic_parts(tmp_path, name):
+    pytest.importorskip("librosa")
+    from genesis_service.analysis import analyze
+    p, truth = _render(tmp_path, name)
+    a = analyze(p, notes=False)
+    secs = a.sections["list"]
+    assert len(secs) == len(truth.sections), secs
+    for got, (t0, t1, bpm, root) in zip(secs, truth.sections):
+        assert abs(got["start"] - t0) <= 6.0
+        if got["beat"]:
+            assert abs(got["bpm"] - bpm) <= 0.02 * bpm
+        assert got["root"] == root
+    # Quick mode listens to one part, never to a blend of two.
+    an = a.sections["analyzed"]
+    assert any(s["start"] <= an["start"] + 1 and s["end"] >= an["end"] - 1 for s in secs)
+    json.dumps(a.to_dict())                                     # JSON-ready (no numpy scalars)
+
+
+def test_tempo_change_is_reported_and_offered(tmp_path):
+    pytest.importorskip("librosa")
+    from genesis_service.analysis import analyze
+    p, _ = _render(tmp_path, "tempo change 110 -> 145")
+    a = analyze(p, notes=False)
+    assert a.sections["summary"]["tempoChanges"]
+    assert any(w.startswith("tempo changes:") for w in a.warnings)
+    other = 110.0 if abs(float(a.tempo.value) - 145) < 3 else 145.0
+    alts = a.tempo.detail["alternatives"]
+    assert any(abs(x["bpm"] - other) <= 0.02 * other and "section" in x["why"] for x in alts), alts
+
+
+def test_tempo_refinement_at_145_and_choice_override(tmp_path):
+    """145 bpm 16ths: the old one-shot refinement jumped to a neighbouring 16th peak (140.6)."""
+    pytest.importorskip("librosa")
+    from genesis_service.analysis import analyze
+    p, truth = _render(tmp_path, "psy 145 E phrygian")
+    a = analyze(p, notes=False)
+    assert abs(float(a.tempo.value) - 145.0) <= 0.3, a.tempo
+    alts = {round(x["ratio"], 3) for x in a.tempo.detail["alternatives"]}
+    assert {0.5, 0.667, 0.75}.issubset(alts)
+    assert a.tempo.detail["source"] == "estimated"
+    b = analyze(p, notes=False, tempo=72.5)                    # user picks half-time
+    assert abs(float(b.tempo.value) - 72.5) <= 0.5 and b.tempo.detail["source"] == "chosen"
+    assert abs(b.tempo.detail["estimatedBpm"] - 145.0) <= 0.3
+
+
+@pytest.mark.parametrize("name", ["downtempo 96 B minor", "triplet house 121 A# minor", "house 124 A minor"])
+def test_grid_on_synthetic(tmp_path, name):
+    """Straight 8ths with ghost onsets -> 1/8 (was 1/16); triplets stay 1/16T; 16ths stay 1/16."""
+    pytest.importorskip("librosa")
+    from genesis_service.analysis import analyze
+    p, truth = _render(tmp_path, name)
+    a = analyze(p, notes=False, sections=False)
+    assert a.division.value == truth.division, a.division
+
+
+def test_cli_tempo_flag_and_sections_summary(synth, capsys):
+    from genesis_service.analysis.cli import main as analyze_main
+    p, _, _ = synth
+    assert analyze_main([str(p), "--no-notes", "--tempo", "60"]) == 0
+    out = capsys.readouterr().out
+    assert "(your choice)" in out and "Parts" in out
+
+
+def test_analyze_route_validates_tempo(tmp_path):
+    c = client()
+    f = tmp_path / "a.wav"
+    f.write_bytes(b"RIFF0000WAVE")
+    for bad in ({"tempo": 10}, {"tempo": True}, {"tempo": "fast"}, {"sections": "yes"}):
+        r = c.post("/v1/analyze", headers=AUTH, json={"path": str(f), **bad})
+        assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_request", (bad, r.text)
+
+
+def test_launcher_tempo_choices_and_part_rows(song_mod, tmp_path):
+    a = fake_analysis()
+    d = a.to_dict()
+    d["tempo"]["detail"] = {"alternatives": [
+        {"bpm": 161.4, "ratio": 1.333, "why": "tempo of section 8:34-10:10 (x4/3)", "strength": None},
+        {"bpm": 61.5, "ratio": 0.5, "why": "half-time", "strength": 0.9},
+        {"bpm": 92.3, "ratio": 0.75, "why": "x3/4", "strength": 0.2}]}
+    d["sections"] = {"list": [{"start": 0.0, "end": 48.0, "beat": False, "bpm": None, "keyLabel": "A# Major",
+                               "label": "intro (no beat)", "relLoudnessDb": -15.7, "keyConfidence": 0.3},
+                              {"start": 48.0, "end": 514.0, "beat": True, "bpm": 121.1, "keyLabel": "A# Natural Minor",
+                               "label": "main / peak", "relLoudnessDb": -1.4, "keyConfidence": 0.5}],
+                     "analyzed": {"start": 48.0, "end": 198.0, "reason": "main part"}}
+    result = {"analysis": d, "plan": [i.to_dict() for i in mapping.plan(a)]}
+    ch = song_mod.tempo_choices(result)
+    assert [c["bpm"] for c in ch] == [123.0, 161.4, 61.5]            # weak 3/4 left out
+    rows = song_mod.info_rows(result)
+    labels = [r["label"] for r in rows]
+    assert "Tempo, also plausible" in labels and "Part 0:48-8:34" in labels
+    part = rows[labels.index("Part 0:48-8:34")]
+    assert "analyzed" in part["note"] and "121.1 bpm" in part["display"]
+    assert song_mod.Options(tempo=161.4).cli_args(tmp_path / "r.json", None)[3:5] == ["--tempo", "161.40"]
+    assert "part 0:00-0:48: intro (no beat), no beat" in song_mod.summary_text(result)

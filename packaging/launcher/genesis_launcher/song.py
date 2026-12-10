@@ -62,10 +62,13 @@ class Options:
     whole_song: bool = False
     notes: bool = True
     midi: bool = False
+    tempo: Optional[float] = None      # rerun with this bpm (one of tempo_choices())
 
     def cli_args(self, out_json: Path, midi_path: Optional[Path]) -> List[str]:
         args = ["--full"] if self.whole_song else ["--seconds", str(QUICK_SECONDS)]
         args.append("--notes" if (self.notes or self.midi) else "--no-notes")
+        if self.tempo:
+            args += ["--tempo", f"{float(self.tempo):.2f}"]
         if self.midi and midi_path is not None:
             args += ["--midi", str(midi_path)]
         return args + ["--out", str(out_json), "--progress-json"]
@@ -161,14 +164,52 @@ def confidence_level(c: float) -> str:
     return "high" if c >= 0.6 else "medium" if c >= 0.3 else "low"
 
 
+def _mmss(t: float) -> str:
+    m, sec = divmod(int(round(float(t))), 60)
+    return f"{m}:{sec:02d}"
+
+
+def tempo_choices(result: dict, min_strength: float = 0.5) -> List[Dict[str, Any]]:
+    """The estimated tempo first, then the plausible alternatives (other sections' tempi and the
+    same pulse counted differently). Each: {bpm, why}. For a "use this tempo" picker: rerun
+    with ``Options(tempo=bpm)``."""
+    t = result["analysis"]["tempo"]
+    out = [{"bpm": float(t["value"]),
+            "why": "your choice" if t.get("detail", {}).get("source") == "chosen" else "estimated"}]
+    for x in t.get("detail", {}).get("alternatives", []):
+        if x.get("strength") is None or x["strength"] >= min_strength:
+            if all(abs(x["bpm"] - o["bpm"]) > 0.01 * o["bpm"] for o in out):
+                out.append({"bpm": float(x["bpm"]), "why": x["why"]})
+    return out
+
+
 def info_rows(result: dict) -> List[Dict[str, Any]]:
-    """Read-only rows (not device parameters)."""
+    """Read-only rows (not device parameters): tempo and its alternatives, meter, the song's
+    parts, detected notes."""
     a = result["analysis"]
+    alts = tempo_choices(result)[1:4]
     rows = [{"label": "Tempo", "display": f"{a['tempo']['value']:.1f} bpm",
              "confidence": a["tempo"]["confidence"],
-             "note": "Set this as Bitwig's project tempo (not a GENESIS setting)"},
+             "note": "Set this as Bitwig's project tempo (not a GENESIS setting)"
+                     + (" - you chose it" if a["tempo"].get("detail", {}).get("source") == "chosen" else "")}]
+    if alts:
+        rows.append({"label": "Tempo, also plausible", "display": ", ".join(f"{x['bpm']:.1f}" for x in alts),
+                     "confidence": a["tempo"]["confidence"],
+                     "note": "; ".join(x["why"] for x in alts) + ". Rerun with one of these if the "
+                             "beat feels wrong"})
+    rows += [
             {"label": "Meter", "display": f"{a['meter']['value']}/4", "confidence": a["meter"]["confidence"],
              "note": "GENESIS plays 4/4 only" if a["meter"]["value"] != 4 else "4/4 is supported"}]
+    sec = a.get("sections") or {}
+    an = sec.get("analyzed") or {}
+    for x in sec.get("list", []):
+        inside = an and x["start"] <= an.get("start", -1) + 1 and x["end"] >= an.get("end", 1e9) - 1
+        beat = f"{x['bpm']:.1f} bpm" if x.get("beat") and x.get("bpm") else "no beat"
+        rows.append({"label": f"Part {_mmss(x['start'])}-{_mmss(x['end'])}",
+                     "display": f"{beat}, {x['keyLabel']}",
+                     "confidence": x.get("keyConfidence", 0.0),
+                     "note": f"{x['label']}, {x['relLoudnessDb']:+.0f} dB"
+                             + (" - analyzed for the settings" if inside else "")})
     n = a.get("notes") or {}
     if "noteCount" in n:
         k = n.get("keyFromNotes", {})
@@ -189,6 +230,12 @@ def summary_text(result: dict) -> str:
     for row in result["plan"]:
         lines.append(f"  {'[x]' if row['apply'] else '[ ]'} {row['label']}: {row['display']} "
                      f"(confidence {row['confidence']:.2f})")
+    for x in (a.get("sections") or {}).get("list", []):
+        beat = f"{x['bpm']:.1f} bpm" if x.get("beat") and x.get("bpm") else "no beat"
+        lines.append(f"  part {_mmss(x['start'])}-{_mmss(x['end'])}: {x['label']}, {beat}, {x['keyLabel']}")
+    alts = tempo_choices(result)[1:4]
+    if alts:
+        lines.append("  tempo also plausible: " + ", ".join(f"{x['bpm']:.1f} ({x['why']})" for x in alts))
     for w in a.get("warnings", []):
         lines.append(f"  ! {w}")
     return "\n".join(lines)
