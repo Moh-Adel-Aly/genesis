@@ -1,0 +1,3 @@
+POST 202 {'jobId': '3be7c26f-a5ef-490a-876c-5178bd71414e', 'status': 'queued', 'error': None}
+0.0 job running | delivery {'state': None, 'status': 'rejected', 'error': {'code': 'unknown_delivery', 'message': 'no delivery for this job'}, 'snapshotHash': None, 'attempts': None}
+{"schemaVersion": 1, "requestId": null, "activeRevision": null, "controlRevision": null, "configRevision": null, "status": "rejected", "error": {"code": "unknown_delivery", "message": "no delivery for this job"}}

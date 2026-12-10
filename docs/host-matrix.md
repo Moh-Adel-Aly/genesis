@@ -258,3 +258,21 @@ Note: the project's GENESIS Spike had been replaced by GENESIS Bank Spike at som
 **Grid "no gate retrigger from a held pitch change" (spec §7 Grid adapter): BLOCKED.** The test belongs to the custom Grid adapter (shared pitch/gate signals), which is not built. Through standard notes a pitch change is always off-before-on (spec render rules), so a held pitch change cannot occur with the current devices.
 
 Remaining open overall: Grid adapter (and its retrigger test); activated licence (host still on trial); RemoteSocket `::` exposure (firewall rule, §6.5); a template project that sets monitor mode ON and track input "No input" where not needed.
+
+### 6.10 Production device, bridge v2 and service delivery (2026-12-10)
+
+Host: Bitwig 6.1.7 (trial) via Patchbay, project "GENESIS Spike Test", production GENESIS device (`834dbe83-…`) on track "Instrument Layer", GENESIS Bridge v2 controller (input: loopMIDI "GENESIS Bridge In", device-UUID preference set to the production UUID), slot 1 track = "Instrument Layer", track input = "Bridge - GENESIS 1".
+
+| Check | Result | Evidence |
+|---|---|---|
+| Device standalone, no service: four lanes play | **PASS** — Melody 58 / Bass 53 / Pad 19 notes in ~8 bars, Counter 0 (as the seed-1 bank defines), no stuck notes, no non-note messages | `2026-12-10_device_standalone.*` |
+| Note-for-note parity with `render(starter_snapshot(1))` | **PASS** — 130 notes, 0 pitch/velocity mismatches on all lanes | same `.txt` |
+| Bridge note inputs "GENESIS 1–4" listed under "Bridge" in the track input menu | **PASS** | screenshot (session) |
+| Per-project "Slot k track" settings visible and editable (controller panel) | **PASS** | — |
+| Token hello (service ↔ bridge) | **PASS** — `bridge_connected`; note: a service run inside a sandbox with a private `%LOCALAPPDATA%` fails with `bridge_refused:service_token_unavailable` (the bridge reads the real one) | `2026-12-10_e2e_service.jsonl` |
+| Composition job → bank over the bridge → device swap | **PASS** — waiting → sent 1.8 s → committed (`estimated_bar_swap`, no monitor port). Output changed: Counter 0 → 2 notes, Pad range 60–72 → 51–67 | `2026-12-10_e2e_service.jsonl`, `2026-12-10_e2e_after.*` |
+| Rhythm job (parameter writes `P`) | **PASS (partial)** — committed, no refusal; step strip pattern changed. Exact written values not read back (bridge debug log off) | `2026-12-10_e2e_service.jsonl` |
+| Device button press → service job | **MISSING** — the device acknowledges a press on ch16, but no component turns it into a job (the bridge only watches Revert). Requests come only from a client calling `/v1/jobs` | — |
+| Panel labels readable | **PASS after fix** — panel widened 136 → 174 units; all captions and setup names fit | `2026-12-10_panel_labels.jpg` |
+| Panel step strip after project reload | **FAIL (pre-existing)** — a device loaded from a saved project shows no strip; Bitwig logs `skia error: failed to compile skia shader: missing 'main' function`. A freshly inserted device draws it. Sound is unaffected. Same with the earlier build (`01eeb064…`) | Bitwig log |
+| Revert, save/reopen status, stop/seek, duplicate device, Grid module, GENESIS.exe GUI, Anthropic models | **NOT RUN** this pass | — |

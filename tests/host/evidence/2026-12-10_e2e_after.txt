@@ -1,0 +1,6 @@
+summary: {'summary': True, 'stuck_notes': {'GENESIS Bass 3|ch1|48': 1}}
+GENESIS Bass 3 | ch [1] | on 59 off 59 | distinct pitches 8 range (36, 55) | vel (100, 115)
+GENESIS Counter 4 | ch [1] | on 2 off 2 | distinct pitches 1 range (87, 87) | vel (90, 90)
+GENESIS Melody 1 | ch [1] | on 75 off 75 | distinct pitches 10 range (60, 82) | vel (100, 112)
+GENESIS Pad 2 | ch [1] | on 18 off 18 | distinct pitches 5 range (51, 67) | vel (80, 90)
+non-note msgs: Counter()

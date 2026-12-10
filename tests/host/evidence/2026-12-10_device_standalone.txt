@@ -1,0 +1,11 @@
+summary: {'summary': True, 'stuck_notes': {}}
+GENESIS Bass 3 | ch [1] | on 53 off 53 | distinct pitches 10 range (36, 56) | vel (100, 115)
+GENESIS Melody 1 | ch [1] | on 58 off 58 | distinct pitches 12 range (60, 82) | vel (100, 112)
+GENESIS Pad 2 | ch [1] | on 19 off 19 | distinct pitches 6 range (60, 72) | vel (80, 90)
+non-note msgs: Counter()
+
+parity vs reference render(starter_snapshot(1)), phrase repeated:
+GENESIS Melody 1 ref 28/phrase, got 58, pitch+velocity mismatches 0
+GENESIS Pad 2 ref 9/phrase, got 19, pitch+velocity mismatches 0
+GENESIS Bass 3 ref 26/phrase, got 53, pitch+velocity mismatches 0
+GENESIS Counter 4 ref 0 notes/phrase, got 0

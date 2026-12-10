@@ -48,7 +48,7 @@ DESCRIPTION = ("GENESIS: four-lane generative Note FX (melody ch1, pad ch2, bass
                "at phrase boundaries.")
 KEYWORDS = "genesis generative euclid melody pad bass counter"
 REVISION = 1
-WIDTH, HEIGHT = 136, 53
+WIDTH, HEIGHT = 174, 53
 COMPONENT = "genesis"
 
 STATE_PAGES = 19
@@ -287,40 +287,40 @@ def build_document(payload: bytes, profile: dict) -> dict:
         ("counter_activity", "Counter", "Counter trigger activity; applies at the next master step"),
         ("variation", "Variation", "Distance from the current material for the next request"),
     )):
-        knob(port, (2 + 15 * column, 22, 14, 14), 2, title, tooltip)
+        knob(port, (2 + 19 * column, 22, 14, 14), 2, title, tooltip)
 
     # Generation buttons (click) and their mappable 0..1 levels (rising edge at >= 50 %).
     for column, ((port, _, title, caption), level) in enumerate(zip(TRIGGERS, (
             "act_rhythm", "act_melody", "act_composition", "act_revert"))):
-        x = 2 + 22 * column
-        button = trigger_item((x, 38, 14, 6), caption, f"{title} (click)")
+        x = 2 + 29 * column
+        button = trigger_item((x, 38, 22, 6), caption, f"{title} (click)")
         bind(button, "data_model#6220", triggers[port])
         items.append(button)
-        knob(level, (x + 14, 37, 7, 8), 1, "",
+        knob(level, (x + 22, 37, 7, 8), 1, "",
              f"{title} level (map/automate): rising edge at >= 50 % fires once; re-arms below 50 %")
-    label("REQUESTS REVEAL AT PHRASE BOUNDARIES; REVERT AT NEXT BAR", (2, 46, 88, 3))
+    label("REQUESTS REVEAL AT PHRASE BOUNDARIES; REVERT AT NEXT BAR", (2, 46, 116, 3))
 
     # Setup column: native caption + value-only control per row.
     for row, (port, kind, spec) in enumerate(VALUES):
         y = 7 + 4 * row
         title = spec.name if kind == "choice" else spec[1]
-        label(title.upper(), (92, y, 20, 4))
+        label(title.upper(), (120, y, 30, 4))
         if kind == "choice":
             item = copy.deepcopy(popup_template)
-            panel.layout(item, 112, y, 22, 4)
+            panel.layout(item, 150, y, 22, 4)
             panel.field(item, "attribute_id#11012", 457, "Int16")
             panel.field(item, "title#6241", "", "String")
             panel.field(item, "label_style#6262", 0, "Byte")
             panel.field(item, "tooltip_text#6867", title)
         else:
-            item = current.number_item(0, panel.grid_layout(112, y, 22, 4))
+            item = current.number_item(0, panel.grid_layout(150, y, 22, 4))
             panel.field(item, "is_enabled#6310", True)
             panel.field(item, "tooltip_text#6867", title)
             panel.field(item, "is_integer#10294", True, "Bool")
         bind(item, "data_model#6220", values[port])
         items.append(item)
     label(NAME, (2, 1, 40, 5), small=False)
-    label("CH1 MELODY  CH2 PAD  CH3 BASS  CH4 COUNTER  CH16 STATUS", (44, 2, 90, 3))
+    label("CH1 MELODY  CH2 PAD  CH3 BASS  CH4 COUNTER  CH16 STATUS", (44, 2, 128, 3))
 
     panel.field(old[1681], "items#6221", [{"Object": item} for item in (*items, surface, *labels)])
     panel.field(old[1680], "width#6232", WIDTH)
