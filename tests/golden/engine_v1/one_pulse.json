@@ -1,0 +1,108 @@
+{
+ "activity": 1.0,
+ "bankPattern": [
+  60,
+  62,
+  63,
+  65,
+  67,
+  68,
+  70
+ ],
+ "chance": 1.0,
+ "divisionTicks": 240,
+ "expected": [
+  [
+   0,
+   "melody",
+   60,
+   168,
+   112,
+   1,
+   0
+  ],
+  [
+   0,
+   "bass",
+   36,
+   312,
+   115,
+   3,
+   0
+  ],
+  [
+   3840,
+   "melody",
+   70,
+   168,
+   112,
+   1,
+   0
+  ],
+  [
+   3840,
+   "bass",
+   46,
+   312,
+   115,
+   3,
+   0
+  ],
+  [
+   7680,
+   "melody",
+   68,
+   168,
+   112,
+   1,
+   0
+  ],
+  [
+   7680,
+   "bass",
+   44,
+   312,
+   115,
+   3,
+   0
+  ],
+  [
+   11520,
+   "melody",
+   67,
+   168,
+   112,
+   1,
+   0
+  ],
+  [
+   11520,
+   "bass",
+   43,
+   312,
+   115,
+   3,
+   0
+  ]
+ ],
+ "gates": {
+  "bass": {
+   "accentVelocity": 115,
+   "durationTicks": 312,
+   "template": "M&Q8",
+   "velocity": 100
+  },
+  "melody": {
+   "accentVelocity": 112,
+   "durationTicks": 0,
+   "template": "M",
+   "velocity": 100
+  }
+ },
+ "id": "one-pulse",
+ "phraseBars": 4,
+ "pulses": 1,
+ "rotation": 0,
+ "seed": 12345,
+ "steps": 16
+}

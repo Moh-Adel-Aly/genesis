@@ -1,0 +1,35 @@
+{
+ "activity": 1.0,
+ "bankPattern": [
+  60,
+  62,
+  63,
+  65,
+  67,
+  68,
+  70
+ ],
+ "chance": 1.0,
+ "divisionTicks": 240,
+ "expected": [],
+ "gates": {
+  "bass": {
+   "accentVelocity": 115,
+   "durationTicks": 312,
+   "template": "M&Q8",
+   "velocity": 100
+  },
+  "melody": {
+   "accentVelocity": 112,
+   "durationTicks": 0,
+   "template": "M",
+   "velocity": 100
+  }
+ },
+ "id": "all-rest",
+ "phraseBars": 4,
+ "pulses": 0,
+ "rotation": 0,
+ "seed": 12345,
+ "steps": 16
+}
