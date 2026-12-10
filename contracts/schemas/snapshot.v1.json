@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/contracts/schemas/snapshot.v1.json",
+  "title": "GENESIS SnapshotV1",
+  "description": "Immutable active/candidate snapshot (spec §6.2, §8). Wire names are camelCase of core/genesis_core/types.py. Cross-field rules that JSON Schema cannot express (scale membership of bank cells, degreeWeights length = scale length, pulses <= steps, ...) are enforced by genesis_core.validate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "algorithmVersion", "generationId", "parentRevision", "requestId",
+               "settings", "pitch", "rhythm", "constraints"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "algorithmVersion": {"type": "string", "pattern": "^genesis-core/[0-9]+$"},
+    "generationId": {"$ref": "#/$defs/uuid"},
+    "parentRevision": {"$ref": "#/$defs/revision"},
+    "requestId": {"anyOf": [{"const": ""}, {"$ref": "#/$defs/uuid"}]},
+    "settings": {"$ref": "#/$defs/settings"},
+    "pitch": {"$ref": "#/$defs/pitchDomain"},
+    "rhythm": {"$ref": "#/$defs/rhythmDomain"},
+    "constraints": {"$ref": "#/$defs/constraints"},
+    "eventSchedule": {
+      "description": "Derived cache, not authority. Excluded from all hashes except checksum.",
+      "type": "array", "maxItems": 4096,
+      "items": {"$ref": "note_event.v1.json"}
+    },
+    "hashes": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pitchSha256", "rhythmSha256", "fullSha256"],
+      "properties": {
+        "pitchSha256": {"$ref": "#/$defs/sha256"},
+        "rhythmSha256": {"$ref": "#/$defs/sha256"},
+        "fullSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "review": {
+      "description": "Private review metadata; excluded from domain and full hashes.",
+      "type": "object", "additionalProperties": false,
+      "required": ["metrics", "reviewerProvider", "algorithmVersion", "accepted"],
+      "properties": {
+        "metrics": {"type": "object", "maxProperties": 64,
+                    "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_.]{0,63}$"},
+                    "additionalProperties": {"type": "number"}},
+        "reviewerProvider": {"type": "string", "minLength": 1, "maxLength": 128},
+        "algorithmVersion": {"type": "string", "pattern": "^genesis-core/[0-9]+$"},
+        "accepted": {"type": "boolean"}
+      }
+    },
+    "checksum": {
+      "description": "sha256 of canonical JSON of this document without the checksum member.",
+      "$ref": "#/$defs/sha256"
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"settings": {"properties": {"phraseBars": {"const": 2}}}}},
+     "then": {"properties": {"pitch": {"properties": {"bank": {"minItems": 768, "maxItems": 768}}}}}},
+    {"if": {"properties": {"settings": {"properties": {"phraseBars": {"const": 4}}}}},
+     "then": {"properties": {"pitch": {"properties": {"bank": {"minItems": 1536, "maxItems": 1536}}}}}},
+    {"if": {"properties": {"settings": {"properties": {"phraseBars": {"const": 8}}}}},
+     "then": {"properties": {"pitch": {"properties": {"bank": {"minItems": 3072, "maxItems": 3072}}}}}},
+    {"if": {"properties": {"settings": {"properties": {"phraseBars": {"const": 16}}}}},
+     "then": {"properties": {"pitch": {"properties": {"bank": {"minItems": 6144, "maxItems": 6144}}}}}}
+  ],
+  "$defs": {
+    "uuid": {"type": "string",
+             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
+    "revision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "uint64String": {"description": "uint64 as decimal string (no sign, no leading zeros); <= 18446744073709551615 checked semantically.",
+                     "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+    "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "midi": {"type": "integer", "minimum": 0, "maximum": 127},
+    "unit": {"type": "number", "minimum": 0, "maximum": 1},
+    "barMask": {"type": "array", "items": {"type": "boolean"}, "maxItems": 16},
+    "genre": {"enum": ["Melodic Techno", "Hypnotic Techno", "Minimal Techno", "Progressive House",
+                       "Deep House", "Organic House", "Afro House", "Trance", "Psytrance",
+                       "Breakbeat", "Drum & Bass", "Ambient", "Experimental", "Custom"]},
+    "scale": {"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true,
+              "prefixItems": [{"const": 0}],
+              "items": {"type": "integer", "minimum": 0, "maximum": 11}},
+    "phraseBars": {"enum": [2, 4, 8, 16]},
+    "settings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["genre", "customGenre", "root", "scale", "phraseBars"],
+      "properties": {
+        "genre": {"$ref": "#/$defs/genre"},
+        "customGenre": {"type": "string", "maxLength": 1000},
+        "root": {"type": "integer", "minimum": 0, "maximum": 11},
+        "scale": {"$ref": "#/$defs/scale"},
+        "phraseBars": {"$ref": "#/$defs/phraseBars"}
+      }
+    },
+    "lanePitchRule": {
+      "type": "object", "additionalProperties": false,
+      "required": ["low", "high", "offsetTicks", "transformProbs", "padVoices",
+                   "preferRootFifth", "harmonicAnchor"],
+      "properties": {
+        "low": {"$ref": "#/$defs/midi"},
+        "high": {"$ref": "#/$defs/midi"},
+        "offsetTicks": {"type": "integer", "minimum": 0, "maximum": 61439},
+        "transformProbs": {
+          "type": "array", "maxItems": 8,
+          "items": {"type": "object", "additionalProperties": false,
+                    "required": ["transform", "probability"],
+                    "properties": {
+                      "transform": {"type": "string", "pattern": "^(third|[0-9]|1[0-9]|2[0-4])$"},
+                      "probability": {"$ref": "#/$defs/unit"}}}
+        },
+        "padVoices": {"type": "integer", "minimum": 1, "maximum": 3},
+        "preferRootFifth": {"$ref": "#/$defs/unit"},
+        "harmonicAnchor": {"type": "array", "maxItems": 64,
+                           "items": {"type": "integer", "minimum": 0, "maximum": 11}}
+      }
+    },
+    "pitchDomain": {
+      "type": "object", "additionalProperties": false,
+      "required": ["bankResolutionTicks", "bank", "degreeWeights", "octaveUpProbability",
+                   "anchor", "laneRules", "pitchSeed"],
+      "properties": {
+        "bankResolutionTicks": {"const": 10},
+        "bank": {"type": "array", "minItems": 768, "maxItems": 6144, "items": {"$ref": "#/$defs/midi"}},
+        "degreeWeights": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/unit"}},
+        "transitionFactors": {"type": "array", "minItems": 1, "maxItems": 12,
+                              "items": {"type": "array", "minItems": 1, "maxItems": 12,
+                                        "items": {"type": "number", "minimum": 0, "maximum": 2}}},
+        "octaveUpProbability": {"$ref": "#/$defs/unit"},
+        "anchor": {"$ref": "#/$defs/midi"},
+        "laneRules": {
+          "type": "object", "additionalProperties": false,
+          "required": ["melody", "pad", "bass", "counter"],
+          "properties": {
+            "melody": {"$ref": "#/$defs/lanePitchRule"},
+            "pad": {"$ref": "#/$defs/lanePitchRule"},
+            "bass": {"$ref": "#/$defs/lanePitchRule"},
+            "counter": {"$ref": "#/$defs/lanePitchRule"}
+          }
+        },
+        "pitchSeed": {"$ref": "#/$defs/uint64String"}
+      }
+    },
+    "laneGateRule": {
+      "type": "object", "additionalProperties": false,
+      "required": ["template", "windowTicks", "delayTicks", "chance", "chanceQ16", "durationTicks",
+                   "velocity", "accentVelocity", "suggestedBarMask", "activity"],
+      "properties": {
+        "template": {"enum": ["M", "M&Q8", "(M&Q8)|(Q16&W)", "Q8&W", "M&Q4", "(Q4|Q8)&W", "Q4&W",
+                              "(Q8|(Q16&!Q8))&W&!M", "M>>1", "(M|Q8)&W"]},
+        "windowTicks": {"type": "integer", "minimum": 0, "maximum": 960},
+        "delayTicks": {"type": "integer", "minimum": 0, "maximum": 1920},
+        "chance": {"$ref": "#/$defs/unit"},
+        "chanceQ16": {"$ref": "#/$defs/unit"},
+        "durationTicks": {"description": "0 = lane default (auto), else 10..3840", "anyOf": [{"const": 0}, {"type": "integer", "minimum": 10, "maximum": 3840}]},
+        "velocity": {"type": "integer", "minimum": 1, "maximum": 127},
+        "accentVelocity": {"type": "integer", "minimum": 1, "maximum": 127},
+        "suggestedBarMask": {"$ref": "#/$defs/barMask"},
+        "activity": {"$ref": "#/$defs/unit"}
+      }
+    },
+    "rhythmDomain": {
+      "type": "object", "additionalProperties": false,
+      "required": ["steps", "pulses", "rotation", "divisionTicks", "laneGates", "rhythmSeed",
+                   "forceSteps"],
+      "properties": {
+        "steps": {"type": "integer", "minimum": 4, "maximum": 32},
+        "pulses": {"type": "integer", "minimum": 0, "maximum": 32},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 31},
+        "divisionTicks": {"enum": [120, 160, 240, 320, 480, 960, 1920]},
+        "laneGates": {
+          "type": "object", "additionalProperties": false,
+          "required": ["melody", "pad", "bass", "counter"],
+          "properties": {
+            "melody": {"allOf": [{"$ref": "#/$defs/laneGateRule"},
+                                 {"properties": {"template": {"enum": ["M"]}}}]},
+            "bass": {"allOf": [{"$ref": "#/$defs/laneGateRule"},
+                               {"properties": {"template": {"enum": ["M&Q8", "(M&Q8)|(Q16&W)", "Q8&W"]}}}]},
+            "pad": {"allOf": [{"$ref": "#/$defs/laneGateRule"},
+                              {"properties": {"template": {"enum": ["M&Q4", "(Q4|Q8)&W", "Q4&W"]}}}]},
+            "counter": {"allOf": [{"$ref": "#/$defs/laneGateRule"},
+                                  {"properties": {"template": {"enum": ["(Q8|(Q16&!Q8))&W&!M", "M>>1", "(M|Q8)&W"]}}}]}
+          }
+        },
+        "rhythmSeed": {"$ref": "#/$defs/uint64String"},
+        "forceSteps": {"type": "array", "maxItems": 32, "items": {"enum": [-1, 0, 1]}}
+      }
+    },
+    "laneRange": {"type": "array", "prefixItems": [{"$ref": "#/$defs/midi"}, {"$ref": "#/$defs/midi"}],
+                  "minItems": 2, "maxItems": 2, "items": false},
+    "channel": {"type": "integer", "minimum": 1, "maximum": 16},
+    "latencyMs": {"type": "integer", "minimum": -100, "maximum": 100},
+    "lock": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,127}$"},
+    "constraints": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pitchMask", "restMasks", "stepMask", "channels", "latencyOffsetMs", "ranges", "padVoiceLimit",
+                   "chromaticTension", "locks"],
+      "properties": {
+        "pitchMask": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "boolean"}},
+        "restMasks": {
+          "description": "User permission masks per bar (true = may play). A missing lane means all bars allowed.",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "melody": {"$ref": "#/$defs/barMask"}, "pad": {"$ref": "#/$defs/barMask"},
+            "bass": {"$ref": "#/$defs/barMask"}, "counter": {"$ref": "#/$defs/barMask"}
+          }
+        },
+        "stepMask": {"type": "array", "maxItems": 32, "items": {"type": "boolean"}},
+        "channels": {
+          "type": "object", "additionalProperties": false,
+          "required": ["melody", "pad", "bass", "counter"],
+          "properties": {
+            "melody": {"$ref": "#/$defs/channel"}, "pad": {"$ref": "#/$defs/channel"},
+            "bass": {"$ref": "#/$defs/channel"}, "counter": {"$ref": "#/$defs/channel"}
+          }
+        },
+        "latencyOffsetMs": {
+          "description": "F14 per-lane output latency offset in ms (-100..+100). Output-stage only: excluded from pitchSha256, rhythmSha256 and fullSha256 (included in checksum).",
+          "type": "object", "additionalProperties": false,
+          "required": ["melody", "pad", "bass", "counter"],
+          "properties": {
+            "melody": {"$ref": "#/$defs/latencyMs"}, "pad": {"$ref": "#/$defs/latencyMs"},
+            "bass": {"$ref": "#/$defs/latencyMs"}, "counter": {"$ref": "#/$defs/latencyMs"}
+          }
+        },
+        "ranges": {
+          "type": "object", "additionalProperties": false,
+          "required": ["melody", "pad", "bass", "counter"],
+          "properties": {
+            "melody": {"$ref": "#/$defs/laneRange"}, "pad": {"$ref": "#/$defs/laneRange"},
+            "bass": {"$ref": "#/$defs/laneRange"}, "counter": {"$ref": "#/$defs/laneRange"}
+          }
+        },
+        "padVoiceLimit": {"type": "integer", "minimum": 1, "maximum": 3},
+        "chromaticTension": {"type": "boolean"},
+        "locks": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/lock"}}
+      }
+    }
+  }
+}

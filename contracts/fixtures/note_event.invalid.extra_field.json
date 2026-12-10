@@ -1,0 +1,10 @@
+{
+ "tick": 0,
+ "duration": 168,
+ "pitch": 60,
+ "velocity": 112,
+ "lane": "melody",
+ "channel": 1,
+ "voiceIndex": 0,
+ "cc": 7
+}

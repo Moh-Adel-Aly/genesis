@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/contracts/schemas/recipe.v1.json",
+  "title": "GENESIS planner Recipe v1",
+  "description": "Bounded, genre-conditioned search region returned by a Planner (spec §5.1 step 2, §6.4; core/genesis_core/providers.py Recipe). Field ids come from providers.MUTABLE_FIELDS with {lane} expanded; rhythm requests may only name rhythm.* fields, melody requests only pitch.* fields. Values of individual fields are range-checked by the search module.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "fields", "provider", "isAi"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "kind": {"enum": ["rhythm", "melody", "composition"]},
+    "fields": {
+      "type": "object", "maxProperties": 64,
+      "propertyNames": {"anyOf": [{"$ref": "#/$defs/rhythmFieldId"}, {"$ref": "#/$defs/pitchFieldId"}]},
+      "additionalProperties": {"$ref": "#/$defs/fieldValue"}
+    },
+    "provider": {"type": "string", "minLength": 1, "maxLength": 128,
+                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"},
+    "isAi": {"type": "boolean"},
+    "rationale": {"type": "string", "maxLength": 4000}
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "rhythm"}}},
+     "then": {"properties": {"fields": {"propertyNames": {"$ref": "#/$defs/rhythmFieldId"}}}}},
+    {"if": {"properties": {"kind": {"const": "melody"}}},
+     "then": {"properties": {"fields": {"propertyNames": {"$ref": "#/$defs/pitchFieldId"}}}}}
+  ],
+  "$defs": {
+    "rhythmFieldId": {"type": "string",
+      "pattern": "^rhythm\\.((steps|pulses|rotation|divisionTicks)|lane\\.(melody|pad|bass|counter)\\.(template|windowTicks|chance|chanceQ16|durationTicks|velocity|suggestedBarMask))$"},
+    "pitchFieldId": {"type": "string",
+      "pattern": "^pitch\\.((degreeWeights|octaveUpProbability|transitionBias|harmonicAnchor|regenerateBars)|lane\\.(melody|pad|bass|counter)\\.(transformProbs|preferRootFifth|padVoices))$"},
+    "scalar": {"anyOf": [{"type": "number"}, {"type": "boolean"},
+                         {"type": "string", "maxLength": 64}]},
+    "fieldValue": {
+      "anyOf": [
+        {"$ref": "#/$defs/scalar"},
+        {"type": "array", "maxItems": 64,
+         "items": {"anyOf": [{"$ref": "#/$defs/scalar"},
+                             {"type": "array", "maxItems": 12, "items": {"type": "number"}}]}},
+        {"type": "object", "additionalProperties": false, "required": ["min", "max"],
+         "properties": {"min": {"type": "number"}, "max": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["choices"],
+         "properties": {"choices": {"type": "array", "minItems": 1, "maxItems": 32,
+                                    "items": {"anyOf": [{"$ref": "#/$defs/scalar"},
+                                                        {"type": "array", "maxItems": 64}]}}}}
+      ]
+    }
+  }
+}

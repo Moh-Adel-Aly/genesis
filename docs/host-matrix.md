@@ -15,21 +15,28 @@ Upstream clones used for this research live outside the repo (scratchpad,
 
 ## 1. Environments
 
-### 1.1 Research machine (this run)
+### 1.1 Research machine
+
+Initial research run (10 Dec 2026, morning) found no Bitwig, Patchbay, JDK, Rust or MIDI tools. The toolchain was then installed on the user's instruction the same day:
 
 | Item | Value | How checked |
 |---|---|---|
 | OS | Windows 11 Pro 10.0.26300, x64 | session environment |
-| Bitwig Studio | **Not installed.** Absent: `C:\Program Files\Bitwig Studio`, `C:\Program Files (x86)\Bitwig Studio`, `%LOCALAPPDATA%\Programs\Bitwig Studio`, `%USERPROFILE%\.BitwigStudio`, `%APPDATA%\Bitwig Studio`, `%LOCALAPPDATA%\Bitwig Studio`, `Documents\Bitwig Studio`, `D:\Program Files\Bitwig Studio`; no `HKCU/HKLM\SOFTWARE\Bitwig`; no Bitwig entry in the three Uninstall registry hives | read-only `Test-Path` / `Get-ItemProperty` |
-| Patchbay (BML) | Not installed (`%LOCALAPPDATA%\BML` absent) | `Test-Path` |
-| Java | Java 8 Update 491 JRE only (`java -version` → `1.8.0_491`); **no `javac`** | `java -version`, `which javac` |
-| Python | 3.11.9 x64 (also 3.11.6); `uv` present | `python --version` |
-| Rust / Cargo | Not on PATH | `which cargo rustc` |
+| Bitwig Studio | **6.1.7** at `C:\Program Files\Bitwig Studio` (winget `bitwig.bitwig` 6.1.7, installer hash verified by winget). **Licence not yet activated** (user signs in). | `Test-Path` |
+| `bitwig.jar` SHA-256 | `a5b303466cf66a80e0fd7df00e49fb14eb41c23e59d30b300c0554b6769b3367` — **matches** expected 6.1.7 profile | `Get-FileHash` |
+| `libs.jar` SHA-256 | `f7b857c77ac67607daa8b02b502f51229c186a0a1c870e1f857bb331ceb23885` — **matches** | `Get-FileHash` |
+| Bitwig bundled Java | `C:\Program Files\Bitwig Studio\jre\bin\java.exe` | `Test-Path` |
+| Patchbay (BML) | `0.36.0-dev.17` unpacked to `C:\BML\BML-0.36.0-dev.17-windows`; zip SHA-256 `801a300a349fc80c99abc5b093b80dc1b605202ace15ed8954cb3b71b18b11e2` = GitHub release digest. Not yet launched / Bitwig path not yet confirmed in its Settings | `gh release`, `sha256sum` |
+| JDK | Eclipse Temurin 25 (`javac 25.0.5.1`; upstream docs name 25.0.4.1 — same major, `--release 21` unaffected) | `javac -version` |
+| Legacy Java | Java 8 Update 491 JRE still on PATH: always call the Temurin or Bitwig Java explicitly | `java -version` |
+| Python | 3.12.10 x64 (`py -3.12`) for upstream device tooling; 3.11.9 venv for GENESIS core/service | `py -3.12 --version` |
+| Rust / Cargo | rustup, stable `rustc 1.100.1`, target `x86_64-pc-windows-msvc` (needs ≥1.85) | `rustc --version` |
+| MSVC | Visual Studio Build Tools 2022 17.14 at `D:\BuildTools`, C++ x64 tools component present | `vswhere -requires ...VC.Tools.x86.x64` |
+| Virtual MIDI | loopMIDI 1.0.16.27 installed; **no ports created yet** (created in its GUI) | winget |
+| MIDI monitor | `tests/host/midi_monitor.py` (mido 1.3.3 + python-rtmidi 1.5.8 in `.venv`), JSONL evidence + stuck-note summary | `mido.get_input_names()` |
 | Git | 2.46.1.windows.1 | `git --version` |
-| Virtual MIDI / monitor | None found in Uninstall keys (no loopMIDI, no MIDI-OX) | registry read |
 
-Consequence: spikes A/B/C and host tests T13, T16, T20, T22, T26 cannot run here.
-Core (M1) and service work can proceed; host milestones stay BLOCKED.
+Consequence: the toolchain for spikes A/B/C is present. Spikes remain **BLOCKED** until: Bitwig licence activated, loopMIDI ports created, Patchbay pointed at Bitwig and its Maps page confirms 6.1.7 support. Nothing in this table is a host test result.
 
 ### 1.2 Target host baseline (to be filled on the real machine)
 
@@ -84,7 +91,7 @@ Full list including extra repos: [third-party.md](third-party.md).
 | Run Patchbay | Bitwig's bundled Java, else Java 21+ | — | `Patchbay/tools/release/INSTALL-windows.md` line 15; `loader/src/loader/find-java.cmd` (`MAJOR LSS 21`) |
 | Build a Patchbay Java mod | JDK **25.0.4.1**, `javac --release 21`; Patchbay mod kit (`bml-api.jar`, `bml-modkit.jar`); compile jar from local `bitwig.jar`; PowerShell 7 recommended | `Patchbay/docs/sdk/README.md`; `docs/sdk/building.md` lines 14, 72 |
 | Build/preflight a Nitro device | Python **3.12 x64** (venv/uv); Rust **1.85+** with Cargo (edition 2024) + Windows linker (MSVC Build Tools); a JDK with `javac` **17+**; Bitwig's bundled `jre\bin\java.exe` to run the compiler bridge; pip pins `skia-python==144.0.post2`, `llvmlite==0.50.0`, `jsonschema==4.26.0`, `scipy==1.18.1`; the exact local `bitwig.jar`/`libs.jar` | `bitwig-devices-blueprint/docs/BUILD.md`; `bitwig-devices/docs/development.md`; `bitwig-devices/scripts/requirements-preflight.txt` |
-| Installed on this machine | Python 3.11.9, uv, git, Java 8 JRE | §1.1 — **missing:** JDK 25.0.4.1, JDK 17+ `javac` (JDK 25 covers both), Python 3.12, Rust/Cargo, MSVC Build Tools, Bitwig 6.1.7, Patchbay 0.36.0-dev.17, a virtual MIDI loopback + monitor |
+| Installed on this machine | see §1.1 (all required tools present as of 10 Dec 2026) | §1.1 |
 
 No install was performed (task rule). Installing these is a user decision.
 

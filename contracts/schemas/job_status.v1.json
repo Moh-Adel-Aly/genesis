@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/contracts/schemas/job_status.v1.json",
+  "title": "GENESIS job status v1",
+  "description": "Response of POST /v1/jobs (202), GET and DELETE /v1/jobs/{id} (spec §6.3). Every response carries schemaVersion, requestId, revision ids and explicit status. A result snapshot is only present when status = ready and is private to the adapter; failed jobs carry an error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "jobId", "requestId", "instanceId", "kind", "status",
+               "activeRevision", "controlRevision", "configRevision"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "jobId": {"$ref": "snapshot.v1.json#/$defs/uuid"},
+    "requestId": {"$ref": "snapshot.v1.json#/$defs/uuid"},
+    "instanceId": {"$ref": "snapshot.v1.json#/$defs/uuid"},
+    "kind": {"enum": ["rhythm", "melody", "composition"]},
+    "status": {"enum": ["queued", "running", "ready", "failed", "canceled"]},
+    "activeRevision": {"$ref": "snapshot.v1.json#/$defs/revision"},
+    "controlRevision": {"$ref": "snapshot.v1.json#/$defs/revision"},
+    "configRevision": {"$ref": "snapshot.v1.json#/$defs/revision"},
+    "targetRevealTick": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "provider": {"type": "string", "minLength": 1, "maxLength": 128},
+    "isAi": {"type": "boolean"},
+    "result": {"$ref": "snapshot.v1.json"},
+    "error": {
+      "type": "object", "additionalProperties": false, "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["invalid_request", "stale_revision", "unknown_instance", "unauthorized",
+                          "payload_too_large", "unsupported_version", "no_match", "timeout",
+                          "provider_error", "canceled", "internal"]},
+        "message": {"type": "string", "maxLength": 500}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "failed"}}},
+     "then": {"required": ["error"], "not": {"required": ["result"]}}},
+    {"if": {"properties": {"status": {"enum": ["queued", "running", "canceled"]}}},
+     "then": {"not": {"required": ["result"]}}},
+    {"if": {"properties": {"status": {"enum": ["queued", "running", "ready"]}}},
+     "then": {"not": {"required": ["error"]}}}
+  ]
+}

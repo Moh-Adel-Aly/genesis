@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/contracts/schemas/review.v1.json",
+  "title": "GENESIS reviewer Review v1",
+  "description": "Structured reviewer output (spec §5.1 step 5, §6.4; providers.Review). Candidate ids must refer to provided candidates and patch fieldIds must be in the mutable whitelist for the request kind: both checked by the caller with the request context.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "rankedCandidateIds", "issues", "patches", "rationale", "provider", "isAi"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "rankedCandidateIds": {"type": "array", "maxItems": 64, "uniqueItems": true,
+                           "items": {"$ref": "#/$defs/candidateId"}},
+    "issues": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["candidateId", "lane", "tick", "reason"],
+        "properties": {
+          "candidateId": {"$ref": "#/$defs/candidateId"},
+          "lane": {"enum": ["melody", "pad", "bass", "counter", null]},
+          "tick": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0, "maximum": 61439}]},
+          "reason": {"type": "string", "minLength": 1, "maxLength": 500}
+        }
+      }
+    },
+    "patches": {
+      "type": "array", "maxItems": 32,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["candidateId", "fieldId", "value"],
+        "properties": {
+          "candidateId": {"$ref": "#/$defs/candidateId"},
+          "fieldId": {"anyOf": [{"$ref": "recipe.v1.json#/$defs/rhythmFieldId"},
+                                {"$ref": "recipe.v1.json#/$defs/pitchFieldId"}]},
+          "value": {"$ref": "recipe.v1.json#/$defs/fieldValue"}
+        }
+      }
+    },
+    "rationale": {"type": "string", "maxLength": 4000},
+    "provider": {"type": "string", "minLength": 1, "maxLength": 128,
+                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"},
+    "isAi": {"type": "boolean"}
+  },
+  "$defs": {
+    "candidateId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"}
+  }
+}

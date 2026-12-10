@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genesis.invalid/contracts/schemas/device_state.v1.json",
+  "title": "GENESIS persisted device state v1",
+  "description": "What the host stores in the project/preset (spec §8, v1.1): the active snapshot, the previous committed snapshot (required for Revert after reopen; null on a fresh device), the last valid manual knob overlay and pending (next-generation) settings. Never contains pending candidates or provider tokens. Each embedded snapshot must itself be <= 256 KiB canonical; the whole state <= 640 KiB. checksum = sha256 of the canonical document without checksum.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "instanceId", "activeRevision", "controlRevision", "configRevision",
+               "activeSnapshot", "previousSnapshot", "manualOverlay", "pendingSettings"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "instanceId": {"$ref": "snapshot.v1.json#/$defs/uuid"},
+    "activeRevision": {"$ref": "snapshot.v1.json#/$defs/revision"},
+    "controlRevision": {"$ref": "snapshot.v1.json#/$defs/revision"},
+    "configRevision": {"$ref": "snapshot.v1.json#/$defs/revision"},
+    "activeSnapshot": {"$ref": "snapshot.v1.json"},
+    "previousSnapshot": {"anyOf": [{"type": "null"}, {"$ref": "snapshot.v1.json"}]},
+    "manualOverlay": {
+      "description": "Latched knob overrides (spec §2.4); a missing member = not overridden. variation is always present.",
+      "type": "object", "additionalProperties": false, "required": ["variation"],
+      "properties": {
+        "density": {"$ref": "snapshot.v1.json#/$defs/unit"},
+        "steps": {"type": "integer", "minimum": 4, "maximum": 32},
+        "rotation": {"type": "integer", "minimum": 0, "maximum": 31},
+        "division": {"enum": ["1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4", "1/2"]},
+        "bassActivity": {"$ref": "snapshot.v1.json#/$defs/unit"},
+        "padActivity": {"$ref": "snapshot.v1.json#/$defs/unit"},
+        "counterActivity": {"$ref": "snapshot.v1.json#/$defs/unit"},
+        "variation": {"$ref": "snapshot.v1.json#/$defs/unit"}
+      }
+    },
+    "pendingSettings": {
+      "description": "Setup values for the next generation when they differ from the active snapshot (spec §2.3); null = same as active.",
+      "anyOf": [{"type": "null"}, {"$ref": "snapshot.v1.json#/$defs/settings"}]
+    },
+    "checksum": {"$ref": "snapshot.v1.json#/$defs/sha256"}
+  }
+}

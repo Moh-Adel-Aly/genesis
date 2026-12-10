@@ -85,10 +85,13 @@ Triggers (momentary; rising edge at ≥0.5, re-arm below 0.5; repeated highs ign
 | 1 | `action.ai_rhythm` | AI Rhythm |
 | 2 | `action.new_melody` | New Melody |
 | 3 | `action.new_composition` | New Composition |
+| 4 | `action.revert` | Revert (next-bar swap to previous snapshot, F13) |
+
+Per-lane output latency offset (F14): setup parameter per lane, −100..+100 ms, default 0, stored with routing; not on the Remote Controls page.
 
 Mapping notes:
 
-- Bitwig Remote Controls pages hold eight controls; the three triggers are mapped
+- Bitwig Remote Controls pages hold eight controls; the four triggers (three generation actions + `action.revert`, spec v1.1) are mapped
   directly as device parameters (controller buttons via MIDI learn or a controller
   extension), not as a second remote page, unless Spike A shows a page is the only
   persistent route. [unk]

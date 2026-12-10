@@ -1,0 +1,527 @@
+{
+ "schemaVersion": 1,
+ "fixtures": [
+  {
+   "file": "snapshot.valid.starter.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": "starter_snapshot(1) core content"
+  },
+  {
+   "file": "snapshot.valid.document.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": "with eventSchedule (full render at generation time), review, hashes, checksum; semantic parity not asserted"
+  },
+  {
+   "file": "snapshot.valid.two_bars.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.bank_length.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": "1535 cells for 4 bars"
+  },
+  {
+   "file": "snapshot.invalid.bank_cell_range.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.melody_template.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.extra_field.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.seed_number.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.division.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.steps_range.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.missing_constraints.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.uppercase_uuid.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.latency_range.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.invalid.channel_17.json",
+   "schema": "snapshot",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.bank_off_scale.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "BANK_CELL_SCALE"
+   ],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.pulses_gt_steps.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "RANGE"
+   ],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.duplicate_channels.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "ROUTING"
+   ],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.degree_weights_length.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "LENGTH"
+   ],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.seed_overflow.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "RANGE"
+   ],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.rest_mask_length.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "MASK_LENGTH"
+   ],
+   "note": ""
+  },
+  {
+   "file": "snapshot.semantic.bad_checksum.json",
+   "schema": "snapshot",
+   "schemaValid": true,
+   "semanticCodes": [
+    "CHECKSUM"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.valid.composition_ref.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": "spec \u00a76.1 example"
+  },
+  {
+   "file": "request.valid.rhythm_with_snapshot.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.invalid.kind.json",
+   "schema": "request",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.invalid.seed_number.json",
+   "schema": "request",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.invalid.no_snapshot.json",
+   "schema": "request",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.invalid.custom_genre_too_long.json",
+   "schema": "request",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.invalid.extra_field.json",
+   "schema": "request",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.invalid.division.json",
+   "schema": "request",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.pitch_mask_length.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "MASK_LENGTH"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.rest_mask_length.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "MASK_LENGTH"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.reveal_too_early.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "REVEAL_TICK"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.seed_overflow.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "RANGE"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.pitch_mask_empty.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "GENERATION_DISABLED"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.structural_change.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "STRUCTURAL_CHANGE"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.duplicate_routing.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "ROUTING"
+   ],
+   "note": ""
+  },
+  {
+   "file": "request.semantic.ref_mismatch.json",
+   "schema": "request",
+   "schemaValid": true,
+   "semanticCodes": [
+    "SNAPSHOT_REF_MISMATCH"
+   ],
+   "note": ""
+  },
+  {
+   "file": "note_event.valid.basic.json",
+   "schema": "note_event",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.velocity_zero.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.channel_17.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.lane_drums.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.duration_short.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.voice_3.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.tick_float.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "note_event.invalid.extra_field.json",
+   "schema": "note_event",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "recipe.valid.rhythm.json",
+   "schema": "recipe",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "recipe.valid.composition.json",
+   "schema": "recipe",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "recipe.invalid.rhythm_with_pitch_field.json",
+   "schema": "recipe",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "recipe.invalid.unknown_field.json",
+   "schema": "recipe",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "recipe.invalid.range_extra_key.json",
+   "schema": "recipe",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "recipe.invalid.code_field.json",
+   "schema": "recipe",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "review.valid.basic.json",
+   "schema": "review",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "review.valid.empty.json",
+   "schema": "review",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "review.invalid.lane.json",
+   "schema": "review",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "review.invalid.missing_patches.json",
+   "schema": "review",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "review.invalid.patch_field.json",
+   "schema": "review",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "review.invalid.duplicate_rank.json",
+   "schema": "review",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.valid.queued.json",
+   "schema": "job_status",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.valid.ready.json",
+   "schema": "job_status",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.valid.failed.json",
+   "schema": "job_status",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.invalid.failed_without_error.json",
+   "schema": "job_status",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.invalid.ready_with_error.json",
+   "schema": "job_status",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.invalid.queued_with_result.json",
+   "schema": "job_status",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "job_status.invalid.status.json",
+   "schema": "job_status",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "device_state.valid.with_previous.json",
+   "schema": "device_state",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "device_state.valid.fresh.json",
+   "schema": "device_state",
+   "schemaValid": true,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "device_state.invalid.missing_previous.json",
+   "schema": "device_state",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "device_state.invalid.overlay_division.json",
+   "schema": "device_state",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "device_state.invalid.pending_candidate.json",
+   "schema": "device_state",
+   "schemaValid": false,
+   "semanticCodes": [],
+   "note": ""
+  },
+  {
+   "file": "device_state.semantic.bad_checksum.json",
+   "schema": "device_state",
+   "schemaValid": true,
+   "semanticCodes": [
+    "CHECKSUM"
+   ],
+   "note": ""
+  }
+ ]
+}

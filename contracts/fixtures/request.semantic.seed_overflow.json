@@ -1,0 +1,74 @@
+{
+ "schemaVersion": 1,
+ "requestId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+ "instanceId": "9b2d5f3a-1c4e-4a6b-8d7f-112233445566",
+ "kind": "composition",
+ "activeRevision": 12,
+ "controlRevision": 4,
+ "configRevision": 2,
+ "armTick": 26880,
+ "earliestRevealTick": 42240,
+ "settings": {
+  "genre": "Melodic Techno",
+  "customGenre": "",
+  "root": 0,
+  "scale": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   8,
+   10
+  ],
+  "phraseBars": 4,
+  "variation": 0.5,
+  "pitchMask": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "restMasks": {
+   "melody": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "pad": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "bass": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "counter": [
+    false,
+    true,
+    false,
+    false
+   ]
+  }
+ },
+ "activeSnapshotRef": "sha256:5d228dc4f9692b36b69324a220aff92f2974e090221fea2c1550eb02bc82d934",
+ "effectiveControls": {
+  "density": 0.4375,
+  "steps": 16,
+  "rotation": 0,
+  "division": "1/16",
+  "bassActivity": 0.65,
+  "padActivity": 0.35,
+  "counterActivity": 0.25
+ },
+ "locks": [],
+ "seed": "18446744073709551616"
+}

@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 1,
+ "kind": "rhythm",
+ "provider": "local",
+ "isAi": false,
+ "rationale": "grounded 1/16",
+ "fields": {
+  "rhythm.steps": 16,
+  "rhythm.pulses": {
+   "min": 5,
+   "max": 10
+  },
+  "rhythm.divisionTicks": {
+   "choices": [
+    240,
+    480
+   ]
+  },
+  "rhythm.lane.bass.template": "(M&Q8)|(Q16&W)",
+  "rhythm.lane.counter.suggestedBarMask": [
+   false,
+   true,
+   false,
+   false
+  ],
+  "pitch.octaveUpProbability": 0.3
+ }
+}

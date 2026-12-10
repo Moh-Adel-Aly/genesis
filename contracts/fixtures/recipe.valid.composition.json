@@ -1,0 +1,48 @@
+{
+ "schemaVersion": 1,
+ "kind": "composition",
+ "provider": "anthropic:claude-opus-5-5",
+ "isAi": true,
+ "rationale": "grounded 1/16",
+ "fields": {
+  "rhythm.steps": 16,
+  "rhythm.pulses": {
+   "min": 5,
+   "max": 10
+  },
+  "rhythm.divisionTicks": {
+   "choices": [
+    240,
+    480
+   ]
+  },
+  "rhythm.lane.bass.template": "(M&Q8)|(Q16&W)",
+  "rhythm.lane.counter.suggestedBarMask": [
+   false,
+   true,
+   false,
+   false
+  ],
+  "pitch.degreeWeights": [
+   0.85,
+   0.25,
+   0.6,
+   0.35,
+   0.75,
+   0.3,
+   0.4
+  ],
+  "pitch.lane.counter.transformProbs": {
+   "choices": [
+    [
+     0.25,
+     0.25
+    ],
+    [
+     0.1,
+     0.3
+    ]
+   ]
+  }
+ }
+}

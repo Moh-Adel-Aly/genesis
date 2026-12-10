@@ -1,0 +1,31 @@
+{
+ "schemaVersion": 1,
+ "rankedCandidateIds": [
+  "c03",
+  "c03"
+ ],
+ "issues": [
+  {
+   "candidateId": "c11",
+   "lane": "bass",
+   "tick": 7680,
+   "reason": "minor second against pad"
+  },
+  {
+   "candidateId": "c07",
+   "lane": null,
+   "tick": null,
+   "reason": "weak phrase ending"
+  }
+ ],
+ "patches": [
+  {
+   "candidateId": "c11",
+   "fieldId": "rhythm.lane.bass.windowTicks",
+   "value": 240
+  }
+ ],
+ "rationale": "c03 balances density",
+ "provider": "local",
+ "isAi": false
+}

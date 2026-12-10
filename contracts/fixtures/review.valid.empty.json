@@ -1,0 +1,9 @@
+{
+ "schemaVersion": 1,
+ "rankedCandidateIds": [],
+ "issues": [],
+ "patches": [],
+ "rationale": "c03 balances density",
+ "provider": "local",
+ "isAi": false
+}

@@ -11,6 +11,7 @@ dependencies = []
 [project.optional-dependencies]
 service = ["pydantic>=2.6", "fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27", "anthropic==2.19.0"]
 dev = ["pytest>=8", "hypothesis>=6.100", "jsonschema>=4.21"]
+host = ["mido==1.3.3", "python-rtmidi==1.5.8"]
 
 [tool.setuptools.package-dir]
 genesis_core = "core/genesis_core"
