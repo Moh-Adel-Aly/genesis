@@ -49,14 +49,14 @@ the host boundary.
 | `action.new_composition.press` | trigger / button | click | – | `press_composition` |
 | `action.revert.press` | trigger / button | click | – | `press_revert` |
 | `setup.genre` | indexed / popup | 14 genres (§2.3 order) | Melodic Techno | `setup_genre` |
-| `setup.key` | integer / number field | 0..11 | 0 | `setup_key` |
+| `setup.key` | choice / list (C, C#, … B) | 12 entries | C | `setup_key` (position 0..11) |
 | `setup.scale` | indexed / popup | Natural Minor, Major, Dorian, Phrygian, Lydian, Mixolydian, Locrian, Harmonic Minor, Melodic Minor, Minor Pentatonic, Major Pentatonic, Active scale | Natural Minor | `setup_scale` |
 | `setup.phrase_bars` | indexed / popup | 2, 4, 8, 16 | 4 (norm. 1/3) | `setup_phrase` |
-| `setup.pad_voices` | integer / number field | 1..3 | 1 | `setup_pad_voices` |
-| `lane.melody.latency_ms` | integer / number field | −100..100 ms | 0 | `latency_melody` |
-| `lane.pad.latency_ms` | integer / number field | −100..100 ms | 0 | `latency_pad` |
-| `lane.bass.latency_ms` | integer / number field | −100..100 ms | 0 | `latency_bass` |
-| `lane.counter.latency_ms` | integer / number field | −100..100 ms | 0 | `latency_counter` |
+| `setup.pad_voices` | choice / list (1, 2, 3) | 3 entries | 1 | `setup_pad_voices` (position 0..2) |
+| `lane.melody.latency_ms` | choice / list, 5 ms steps | −100..+100 ms (41 entries) | 0 ms | `latency_melody` (position i = 5·i − 100 ms) |
+| `lane.pad.latency_ms` | choice / list, 5 ms steps | −100..+100 ms (41 entries) | 0 ms | `latency_pad` (position i = 5·i − 100 ms) |
+| `lane.bass.latency_ms` | choice / list, 5 ms steps | −100..+100 ms (41 entries) | 0 ms | `latency_bass` (position i = 5·i − 100 ms) |
+| `lane.counter.latency_ms` | choice / list, 5 ms steps | −100..+100 ms (41 entries) | 0 ms | `latency_counter` (position i = 5·i − 100 ms) |
 
 - Discrete parameters are native integer or indexed atoms, so they snap.
 - Trigger atoms cannot be mapped to controllers or written by the extension. Each action
@@ -119,7 +119,7 @@ Status notes go out on MIDI channel 16, which is why channel 16 is never a lane 
   - Note-offs are scoped and sent before note-ons on the same tick.
   - There are no orphan offs.
 - **Stop, seek and loop wrap** release every held note (T15).
-- **Per-lane latency offsets** (T30):
+- **Per-lane latency offsets** (T30): chosen from a list in 5 ms steps (−100..+100 ms; changed 2026-12-10 from 1 ms number fields so the value is picked from a list instead of dragged).
   - Samples = `(2·ms·sr + 1000) // 2000`.
   - The output stage looks ahead by the largest negative offset (≤ 100 ms).
   - A per-wire `cp_last` guard means an early-sent event never crosses a commit or stop.

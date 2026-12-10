@@ -67,7 +67,15 @@ MAILBOX_PARAMS = ("mb_seq", "mb_ck_a", "mb_ck_b", *(f"mb_d{i}" for i in range(MB
 INT_PARAMS = ("steps", "division", "setup_genre", "setup_key", "setup_scale", "setup_phrase",
               "setup_pad_voices", "latency_melody", "latency_pad", "latency_bass", "latency_counter",
               *MAILBOX_PARAMS)
-INT_DEFAULTS = (16, 2, 0, 0, 0, 1, 1, 0, 0, 0, 0, *(0 for _ in MAILBOX_PARAMS))
+INT_DEFAULTS = (16, 2, 0, 0, 0, 1, 0, 20, 20, 20, 20, *(0 for _ in MAILBOX_PARAMS))
+LATENCY_PORTS = ("latency_melody", "latency_pad", "latency_bass", "latency_counter")
+
+
+def latency_index(ms: int) -> int:
+    """Latency list position for ``ms`` (build.py LATENCIES: -100..+100 in 5 ms steps)."""
+    if ms % 5 or not -100 <= ms <= 100:
+        raise ValueError(f"latency {ms} ms is not in the list")
+    return (ms + 100) // 5
 # How Device.send() delivers bank symbols: "mailbox" (production: the bridge writes the mb_*
 # parameters) or "notes" (note input, the M1 path). GENESIS_DSP_TRANSPORT overrides.
 TRANSPORT_MODE = os.environ.get("GENESIS_DSP_TRANSPORT", "mailbox")
@@ -219,8 +227,14 @@ class Device:
             self.audio[AUDIO_PARAMS.index(name)] = value
         else:
             index = INT_PARAMS.index(name)
-            self.ints[index] = int(value)
+            self.ints[index] = latency_index(int(value)) if name in LATENCY_PORTS else int(value)
             self._dirty_ints.add(index)
+
+    def set_raw(self, name: str, value: int) -> None:
+        """Write an i32 port value as the host would deliver it (no ms -> list conversion)."""
+        index = INT_PARAMS.index(name)
+        self.ints[index] = int(value)
+        self._dirty_ints.add(index)
 
     def press(self, kind: str) -> None:
         self._press_next.add(PRESSES.index(kind))
@@ -1172,7 +1186,7 @@ class Fuzz(unittest.TestCase):
                     dev.set(name, rng.choice(specials) if rng.random() < 0.3 else rng.random())
             for name in INT_PARAMS:
                 if rng.random() < 0.15:
-                    dev.set(name, rng.randint(-1000, 1000))
+                    dev.set_raw(name, rng.randint(-1000, 1000))   # any i32, list positions too
             if rng.random() < 0.3:
                 dev.send([(rng.randrange(128), rng.randint(1, 127)) for _ in range(rng.randint(1, 300))])
             if rng.random() < 0.2:

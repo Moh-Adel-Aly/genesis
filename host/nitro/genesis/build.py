@@ -76,20 +76,28 @@ GENRES = ("Melodic Techno", "Hypnotic Techno", "Minimal Techno", "Progressive Ho
           "Experimental", "Custom")
 SCALES = ("Natural Minor", "Major", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
           "Harmonic Minor", "Melodic Minor", "Minor Pentatonic", "Major Pentatonic", "Active scale")
+# Key, Pad Voices and the latencies are lists (click, then pick) like Genre and Scale. The
+# device receives the list position: Key 0..11 (C..B), Pad Voices 0..2 (1..3 voices), latency
+# position i = 5 * i - 100 ms (genesis.nitro latency_ms). Normalized values are unchanged for
+# Key and Pad Voices (position / (n - 1)), so the service reads them as before.
+KEYS = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+LATENCY_STEP_MS = 5
+LATENCIES = tuple(f"{ms:+d} ms" if ms else "0 ms" for ms in range(-100, 101, LATENCY_STEP_MS))
+LATENCY_ZERO = 100 // LATENCY_STEP_MS
 # Value parameters (i32 ports), in core port order: (port, kind, spec).
 VALUES = (
     ("steps", "int", ("rhythm.steps", "Steps", 4, 32, 16, "")),
     ("division", "choice", ChoiceSpec("Division", "rhythm.division",
                                       ("1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4", "1/2"), 2)),
     ("setup_genre", "choice", ChoiceSpec("Genre", "setup.genre", GENRES, 0)),
-    ("setup_key", "int", ("setup.key", "Key", 0, 11, 0, "")),
+    ("setup_key", "choice", ChoiceSpec("Key", "setup.key", KEYS, 0)),
     ("setup_scale", "choice", ChoiceSpec("Scale", "setup.scale", SCALES, 0)),
     ("setup_phrase", "choice", ChoiceSpec("Phrase Bars", "setup.phrase_bars", ("2", "4", "8", "16"), 1)),
-    ("setup_pad_voices", "int", ("setup.pad_voices", "Pad Voices", 1, 3, 1, "")),
-    ("latency_melody", "int", ("lane.melody.latency_ms", "Melody Latency", -100, 100, 0, " ms")),
-    ("latency_pad", "int", ("lane.pad.latency_ms", "Pad Latency", -100, 100, 0, " ms")),
-    ("latency_bass", "int", ("lane.bass.latency_ms", "Bass Latency", -100, 100, 0, " ms")),
-    ("latency_counter", "int", ("lane.counter.latency_ms", "Counter Latency", -100, 100, 0, " ms")),
+    ("setup_pad_voices", "choice", ChoiceSpec("Pad Voices", "setup.pad_voices", ("1", "2", "3"), 0)),
+    ("latency_melody", "choice", ChoiceSpec("Melody Latency", "lane.melody.latency_ms", LATENCIES, LATENCY_ZERO)),
+    ("latency_pad", "choice", ChoiceSpec("Pad Latency", "lane.pad.latency_ms", LATENCIES, LATENCY_ZERO)),
+    ("latency_bass", "choice", ChoiceSpec("Bass Latency", "lane.bass.latency_ms", LATENCIES, LATENCY_ZERO)),
+    ("latency_counter", "choice", ChoiceSpec("Counter Latency", "lane.counter.latency_ms", LATENCIES, LATENCY_ZERO)),
 )
 # Parameter mailbox (genesis.nitro mb_*; docs/bridge.md): hidden integer parameters the GENESIS
 # Bridge writes bank symbols into. Not on the panel; automation and modulation are off so a
