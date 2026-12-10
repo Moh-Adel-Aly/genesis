@@ -9,3 +9,6 @@ dist/
 *.class
 *.jar
 .env
+
+# local test songs for docs/analysis.md (never committed)
+analysis_samples/

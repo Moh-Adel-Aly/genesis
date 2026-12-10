@@ -1,0 +1,482 @@
+{
+ "schema": "genesis-analysis-result/1",
+ "analysis": {
+  "version": "genesis-analysis/1",
+  "source": {
+   "fileName": "test song.mp3",
+   "durationS": 610.45,
+   "analyzedS": 150.0
+  },
+  "tempo": {
+   "value": 121.05,
+   "confidence": 0.398,
+   "detail": {
+    "rawBpm": 123.05,
+    "alternatives": {
+     "61.52": 0.6118,
+     "123.05": 0.7569,
+     "82.03": 0.1006,
+     "184.57": 0.7324
+    }
+   }
+  },
+  "meter": {
+   "value": 4,
+   "confidence": 0.759,
+   "detail": {
+    "ac3": 0.292,
+    "ac4": 0.551,
+    "supported": true
+   }
+  },
+  "key": {
+   "value": 10,
+   "confidence": 0.471,
+   "detail": {
+    "rootName": "A#",
+    "quality": "minor",
+    "label": "A# Natural Minor",
+    "candidates": [
+     [
+      "A# minor",
+      0.421
+     ],
+     [
+      "A# major",
+      0.372
+     ],
+     [
+      "G minor",
+      0.334
+     ],
+     [
+      "D# major",
+      0.231
+     ]
+    ]
+   }
+  },
+  "scale": {
+   "value": "Natural Minor",
+   "confidence": 0.512,
+   "detail": {
+    "index": 0,
+    "intervals": [
+     0,
+     2,
+     3,
+     5,
+     7,
+     8,
+     10
+    ],
+    "source": "chroma + notes",
+    "audioOnly": "Melodic Minor",
+    "scores": [
+     [
+      "Natural Minor",
+      0.736
+     ],
+     [
+      "Phrygian",
+      0.73
+     ],
+     [
+      "Harmonic Minor",
+      0.709
+     ],
+     [
+      "Locrian",
+      0.708
+     ]
+    ]
+   }
+  },
+  "genre": {
+   "value": "Progressive House",
+   "confidence": 0.369,
+   "detail": {
+    "method": "heuristic",
+    "scores": [
+     [
+      "Progressive House",
+      0.369
+     ],
+     [
+      "Melodic Techno",
+      0.336
+     ],
+     [
+      "Organic House",
+      0.218
+     ],
+     [
+      "Deep House",
+      0.042
+     ],
+     [
+      "Afro House",
+      0.019
+     ]
+    ],
+    "features": {
+     "bpm": 121.047,
+     "four_on_floor": 0.99,
+     "offbeat_hats": 0.226,
+     "syncopation": 0.541,
+     "harmonic_ratio": 0.884,
+     "brightness": 0.207,
+     "pad": 1.0,
+     "bass16": 0.541,
+     "percussive": 0.255,
+     "density": 0.443,
+     "repetition": 0.718,
+     "minor": 1.0
+    }
+   }
+  },
+  "phrase": {
+   "value": 8,
+   "confidence": 0.168,
+   "detail": {
+    "contrast": {
+     "2": -0.025,
+     "4": 0.013,
+     "8": 0.042,
+     "16": 0.01
+    }
+   }
+  },
+  "density": {
+   "value": 0.443,
+   "confidence": 0.865,
+   "detail": {
+    "pulsesOf16": 7,
+    "syncopation": 0.541
+   }
+  },
+  "division": {
+   "value": "1/16T",
+   "confidence": 0.85,
+   "detail": {
+    "align16": 0.056,
+    "align16T": 0.52,
+    "hatsAlign16": 0.049,
+    "hatsAlign16T": 0.585,
+    "offsetMs": 61.6
+   }
+  },
+  "lanes": {
+   "melody": {
+    "value": 0.443,
+    "confidence": 0.865,
+    "detail": {
+     "source": "melodic onsets > 300 Hz"
+    }
+   },
+   "bass": {
+    "value": 0.828,
+    "confidence": 0.449,
+    "detail": {
+     "lowBandShare": 0.619,
+     "onsetsPer8th": 0.642
+    }
+   },
+   "pad": {
+    "value": 1.0,
+    "confidence": 0.36,
+    "detail": {
+     "sustainedShare": 0.988
+    }
+   },
+   "counter": {
+    "value": 0.027,
+    "confidence": 0.315,
+    "detail": {
+     "highBandShare": 0.002
+    }
+   }
+  },
+  "notes": {
+   "method": "basic-pitch (ONNX)",
+   "noteCount": 551,
+   "melody": {
+    "noteCount": 89,
+    "notesPerBar": 1.18,
+    "lowest": 58,
+    "highest": 75,
+    "meanPitch": 65.0,
+    "inScaleShare": 1.0,
+    "degreeWeights": [
+     1.0,
+     0.0,
+     0.262,
+     0.014,
+     0.274,
+     0.464,
+     0.118
+    ],
+    "pitchClassProfile": [
+     0.0,
+     0.123,
+     0.0,
+     0.0067,
+     0.0,
+     0.1285,
+     0.2176,
+     0.0,
+     0.0552,
+     0.0,
+     0.469,
+     0.0
+    ]
+   },
+   "bass": {
+    "noteCount": 458,
+    "notesPerBar": 6.1,
+    "lowest": 32,
+    "highest": 49,
+    "meanPitch": 40.8,
+    "inScaleShare": 0.987,
+    "degreeWeights": [
+     1.0,
+     0.0,
+     0.192,
+     0.001,
+     0.0,
+     0.0,
+     0.026
+    ],
+    "pitchClassProfile": [
+     0.0,
+     0.1554,
+     0.0,
+     0.0008,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0213,
+     0.0067,
+     0.8095,
+     0.0062
+    ]
+   },
+   "keyFromNotes": {
+    "root": 10,
+    "label": "A# Natural Minor",
+    "confidence": 0.786
+   },
+   "agreesWithAudioKey": true
+  },
+  "warnings": [
+   "analyzed 150 s of 610 s, from 122 s (choose 'Whole song' for everything)"
+  ],
+  "libraries": {
+   "librosa": "0.11.0",
+   "numpy": "2.4.6",
+   "scipy": "1.17.1",
+   "soundfile": "0.14.0",
+   "basic_pitch": "installed",
+   "onnxruntime": "1.32.0"
+  },
+  "timingsS": {
+   "load": 3.8,
+   "separate": 7.73,
+   "tempo": 2.49,
+   "key": 1.51,
+   "structure": 0.4,
+   "rhythm": 0.02,
+   "lanes": 0.0,
+   "genre": 0.26,
+   "notes": 2.38,
+   "total": 18.59
+  }
+ },
+ "plan": [
+  {
+   "group": "key",
+   "paramId": "setup.key",
+   "label": "Key",
+   "display": "A#",
+   "normalized": 0.909091,
+   "confidence": 0.471,
+   "apply": true,
+   "reason": "ok"
+  },
+  {
+   "group": "scale",
+   "paramId": "setup.scale",
+   "label": "Scale",
+   "display": "Natural Minor",
+   "normalized": 0.0,
+   "confidence": 0.512,
+   "apply": true,
+   "reason": "ok"
+  },
+  {
+   "group": "genre",
+   "paramId": "setup.genre",
+   "label": "Genre",
+   "display": "Progressive House",
+   "normalized": 0.230769,
+   "confidence": 0.369,
+   "apply": false,
+   "reason": "group not selected"
+  },
+  {
+   "group": "phrase",
+   "paramId": "setup.phrase_bars",
+   "label": "Phrase bars",
+   "display": "8",
+   "normalized": 0.666667,
+   "confidence": 0.168,
+   "apply": false,
+   "reason": "confidence 0.17 below 0.35"
+  },
+  {
+   "group": "rhythm",
+   "paramId": "rhythm.density",
+   "label": "Density",
+   "display": "44 %",
+   "normalized": 0.443,
+   "confidence": 0.865,
+   "apply": true,
+   "reason": "ok"
+  },
+  {
+   "group": "rhythm",
+   "paramId": "rhythm.division",
+   "label": "Division",
+   "display": "1/16T",
+   "normalized": 0.166667,
+   "confidence": 0.85,
+   "apply": true,
+   "reason": "ok"
+  },
+  {
+   "group": "lanes",
+   "paramId": "lane.bass.activity",
+   "label": "Bass activity",
+   "display": "83 %",
+   "normalized": 0.828,
+   "confidence": 0.449,
+   "apply": true,
+   "reason": "ok"
+  },
+  {
+   "group": "lanes",
+   "paramId": "lane.pad.activity",
+   "label": "Pad activity",
+   "display": "100 %",
+   "normalized": 1.0,
+   "confidence": 0.36,
+   "apply": true,
+   "reason": "ok"
+  },
+  {
+   "group": "lanes",
+   "paramId": "lane.counter.activity",
+   "label": "Counter activity",
+   "display": "3 %",
+   "normalized": 0.027,
+   "confidence": 0.315,
+   "apply": true,
+   "reason": "ok"
+  }
+ ],
+ "preset": {
+  "settings": {
+   "genre": "Progressive House",
+   "customGenre": "",
+   "root": 10,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "phraseBars": 8,
+   "variation": 0.5,
+   "pitchMask": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "restMasks": {
+    "melody": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "pad": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "bass": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "counter": [
+     false,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false
+    ]
+   }
+  },
+  "effectiveControls": {
+   "density": 0.4375,
+   "steps": 16,
+   "rotation": 0,
+   "division": "1/16T",
+   "bassActivity": 0.828,
+   "padActivity": 1.0,
+   "counterActivity": 0.027
+  },
+  "bitwig": {
+   "tempoBpm": 121.05,
+   "meter": "4/4"
+  }
+ },
+ "deviceSettings": {
+  "genre": "Progressive House",
+  "root": 10,
+  "scale": "Natural Minor",
+  "phraseBars": 8
+ },
+ "deviceSettingsConfidence": {
+  "genre": 0.369,
+  "root": 0.471,
+  "scale": 0.512,
+  "phraseBars": 0.168
+ }
+}

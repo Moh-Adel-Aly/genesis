@@ -14,14 +14,21 @@ dev = ["pytest>=8", "hypothesis>=6.100", "jsonschema>=4.21"]
 host = ["mido==1.3.3", "python-rtmidi==1.5.8", "numpy==2.4.6"]
 soak = ["psutil==7.2.2"]            # optional: tests/host/soak.py memory/CPU sampling
 packaging = ["pyinstaller==6.22.3"]  # packaging/build_exe.ps1 (GENESIS.exe)
+# Song analysis (docs/analysis.md). Note transcription also needs
+#   pip install --no-deps basic-pitch==0.4.0
+# (--no-deps: on Python 3.11/Windows basic-pitch would pull TensorFlow 2.15 and numpy<2;
+#  it runs on the onnxruntime pinned here instead).
+analysis = ["librosa==0.11.0", "soundfile==0.14.0", "onnxruntime==1.32.0", "resampy==0.4.2",
+            "pretty-midi==0.2.11.post0", "mir-eval==0.8.2"]
 
 [tool.setuptools.package-dir]
 genesis_core = "core/genesis_core"
 genesis_service = "service/genesis_service"
 "genesis_service.providers" = "service/genesis_service/providers"
+"genesis_service.analysis" = "service/genesis_service/analysis"
 
 [tool.setuptools]
-packages = ["genesis_core", "genesis_service", "genesis_service.providers"]
+packages = ["genesis_core", "genesis_service", "genesis_service.providers", "genesis_service.analysis"]
 
 [tool.setuptools.package-data]
 genesis_service = ["prompts/*.md"]
