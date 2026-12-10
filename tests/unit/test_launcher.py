@@ -97,12 +97,33 @@ def test_status_checks_report_problems(fake):
     (fake.st / "mods" / "custom-device-registrar" / "config.json").write_text(json.dumps({"folders": ["D:\\other"]}))
     c = checks(fake, midi_names=lambda: (["GENESIS Pad 1", "Some Synth"], "MIDI"), key_source=core.KEY_MISSING,
                processes=["BitwigStudioApp.exe", "explorer.exe"], firewall=lambda name: False)
-    assert c["bitwig"].status == "FAIL" and "not exactly 6.1.7" in c["bitwig"].detail
+    assert c["bitwig"].status == "FAIL" and "not exactly 6.1.7 or 6.1.10" in c["bitwig"].detail
+    assert "patchbay_map" not in c
     assert c["framework"].status == "FAIL" and c["device_folder"].status == "WARN"
     assert c["loopmidi"].status == "WARN" and "GENESIS Melody" in c["loopmidi"].detail
     assert "GENESIS Pad" not in c["loopmidi"].detail
     assert c["api_key"].status == "INFO" and c["bitwig_running"].detail == "BitwigStudioApp.exe"
     assert c["firewall"].status == "WARN"
+
+
+def test_bitwig_6110_needs_the_patchbay_map(fake):
+    h = fake.bundle.manifest["host"]["bitwig"]
+    later = h["alsoSupported"][0]
+    later["files"], h["files"] = h["files"], [{"path": "bin\\bitwig.jar", "sha256": "0" * 64}]
+    c = checks(fake)
+    assert c["bitwig"].status == "OK" and c["bitwig"].label == "Bitwig Studio 6.1.10"
+    assert c["patchbay_map"].status == "FAIL" and "Import Map" in c["patchbay_map"].detail
+    pack = fake.pb / "maps" / "windows-6.1.10-map1"
+    pack.mkdir(parents=True)
+    (pack / "map.json").write_text(json.dumps({"target_build_key": "windows-6.1.10"}))
+    assert checks(fake)["patchbay_map"].status == "OK"
+
+
+def test_manifest_supports_bitwig_6110_with_same_libs(fake):
+    m = json.loads((REPO / "packaging" / "manifest.json").read_text(encoding="utf-8-sig"))
+    versions = [v["version"] for v in core.bitwig_versions(m["host"])]
+    assert versions == ["6.1.7", "6.1.10"]
+    assert m["host"]["bitwig"]["alsoSupported"][0]["patchbayMap"] == "windows-6.1.10"
 
 
 def test_manifest_lists_all_six_loopmidi_ports(fake):

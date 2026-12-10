@@ -15,6 +15,17 @@
         { "path": "bin\\bitwig.jar", "sha256": "a5b303466cf66a80e0fd7df00e49fb14eb41c23e59d30b300c0554b6769b3367" },
         { "path": "bin\\libs.jar", "sha256": "f7b857c77ac67607daa8b02b502f51229c186a0a1c870e1f857bb331ceb23885" }
       ],
+      "alsoSupported": [
+        {
+          "version": "6.1.10",
+          "files": [
+            { "path": "bin\\bitwig.jar", "sha256": "7095e738b5b6e7dcf15c160f271d1ad6a729c0f189318329ad7df27c60fa4cb3" },
+            { "path": "bin\\libs.jar", "sha256": "f7b857c77ac67607daa8b02b502f51229c186a0a1c870e1f857bb331ceb23885" }
+          ],
+          "patchbayMap": "windows-6.1.10",
+          "evidence": "docs/host-matrix.md 6.1.10 (offline: same compiler output, 6.1.10 reader accepts GENESIS payloads)"
+        }
+      ],
       "evidence": "docs/host-matrix.md 1.1/1.2 (Windows x64 6.1.7 compiler profile)"
     },
     "patchbay": {

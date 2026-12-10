@@ -20,7 +20,7 @@ Real-host facts behind these tips: [host-matrix.md §6](host-matrix.md).
 ## GENESIS does not appear in Bitwig's browser
 
 1. Bitwig must be started **through Patchbay (Load)**. A normal Bitwig start does not load GENESIS.
-2. Bitwig must be **exactly 6.1.7** (checklist: Bitwig Studio 6.1.7). Patchbay's Maps page must list 6.1.7 as supported.
+2. Bitwig must be **exactly 6.1.10 or 6.1.7** (checklist: Bitwig Studio ...). Patchbay's Maps page must list that version as supported; for 6.1.10, import the 6.1.10 map pack (setup step 4).
 3. Patchbay **Mods** page: **Framework: Nitro Devices** ticked.
 4. Patchbay **Tools > Device Folders** contains `C:\BML-devices` (or `C:\BML-devices\genesis`).
 5. New or changed device files are picked up only when Bitwig starts: quit Bitwig, Load again.

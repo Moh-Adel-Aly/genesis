@@ -276,3 +276,26 @@ Host: Bitwig 6.1.7 (trial) via Patchbay, project "GENESIS Spike Test", productio
 | Panel labels readable | **PASS after fix** — panel widened 136 → 174 units; all captions and setup names fit | `2026-12-10_panel_labels.jpg` |
 | Panel step strip after project reload | **FAIL (pre-existing)** — a device loaded from a saved project shows no strip; Bitwig logs `skia error: failed to compile skia shader: missing 'main' function`. A freshly inserted device draws it. Sound is unaffected. Same with the earlier build (`01eeb064…`) | Bitwig log |
 | Revert, save/reopen status, stop/seek, duplicate device, Grid module, GENESIS.exe GUI, Anthropic models | **NOT RUN** this pass | — |
+
+## 7. Bitwig 6.1.10 support (offline evidence, 2026-12-10)
+
+Bitwig 6.1.10 is the newest stable release (6.2 is a public beta). Patchbay supports it through the
+*Patchbay Maps: Bitwig 6.0 to 6.1.10* release (map packs 2.0.0-dev.15, tested by its author in 6.1.10
+on Windows 11). The polarity builder at `9a0748c` has no 6.1.10 profile. Checks run against the signed
+`Bitwig Studio 6.1.10-x64.msi` (SHA-256 `4b0288bb...89e7e2`, Authenticode valid, Bitwig GmbH),
+unpacked with `msiexec /a` (not installed):
+
+| Check | Result |
+|---|---|
+| `bitwig.jar` 6.1.10 SHA-256 | `7095e738b5b6e7dcf15c160f271d1ad6a729c0f189318329ad7df27c60fa4cb3` |
+| `libs.jar` | identical to 6.1.7 (`f7b857c7...3885`) |
+| Compile `genesis.nitro` and `genesis_grid.nitro` with each version's `NitroFile` (NitroBridge text-to-binary) | **byte-identical** output (`e7c1bd20...`, `a793b86d...`) |
+| 6.1.10 `NitroFile` reader (NitroReadProbe) on the payloads embedded in the shipped `GENESIS.bwdevice` and `GENESIS Grid.bwmodule` | **accepted** (exit 0) |
+| Document container of Bitwig's own modules | same header (`BtWg0003 0004`) in both versions |
+| `Library/nitro-std`, `sksl-library` | same entries, same sizes (contents encrypted per release); `nitro-image`: 3 stock devices changed (eg_ahd, analogADSR, GateSyncOut), none used by GENESIS |
+| Semantic/LLVM probe | **not run**: 6.1.10 re-obfuscated the internal classes the probe uses |
+
+Conclusion: the same GENESIS device, Grid module and bridge are shipped for both versions; the
+launcher accepts either exact jar set and, on 6.1.10, requires the `windows-6.1.10` map pack.
+**Not host-tested in Bitwig 6.1.10** (insertion, audio, panel, recall remain live checks).
+

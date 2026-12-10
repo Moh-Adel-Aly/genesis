@@ -185,6 +185,47 @@ def list_processes() -> list[str]:
     return [row[0] for row in csv.reader(io.StringIO(out)) if row]
 
 
+
+def bitwig_versions(host: dict) -> list:
+    """Supported Bitwig builds, oldest first: the main entry plus host.bitwig.alsoSupported."""
+    b = host["bitwig"]
+    return [{"version": b["version"], "files": b["files"], "patchbayMap": b.get("patchbayMap")}] + \
+        [dict(v) for v in b.get("alsoSupported", [])]
+
+
+def installed_bitwig(bitwig_dir: Path, supported: list):
+    """The supported entry whose files all match the installation, or None."""
+    cache: dict = {}
+    for v in supported:
+        ok = True
+        for f in v["files"]:
+            p = bitwig_dir / f["path"]
+            if not p.exists():
+                ok = False
+                break
+            if p not in cache:
+                cache[p] = sha256_file(p)
+            if cache[p] != f["sha256"]:
+                ok = False
+                break
+        if ok:
+            return v
+    return None
+
+
+def patchbay_has_map(patchbay_dir: Path, build_key: str) -> bool:
+    """True if <Patchbay>/maps holds a pack whose map.json targets build_key (e.g. windows-6.1.10)."""
+    maps = patchbay_dir / "maps"
+    if not maps.is_dir():
+        return False
+    for mj in maps.glob("*/map.json"):
+        try:
+            if json.loads(mj.read_text(encoding="utf-8")).get("target_build_key") == build_key:
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
 def bitwig_running(pattern: str, processes: Optional[list[str]] = None) -> list[str]:
     names = list_processes() if processes is None else processes
     rx = re.compile(pattern, re.I)
@@ -295,23 +336,20 @@ def run_checks(bundle: Bundle, paths: Paths, *, processes: Optional[list[str]] =
     h = m["host"]
     out: list[Check] = []
 
-    # Bitwig 6.1.7 exact (jar hashes)
+    # Bitwig: one of the supported exact versions (jar hashes)
     bw = paths.bitwig_dir
+    supported = bitwig_versions(h)
+    names = " or ".join(v["version"] for v in supported)
+    bitwig_match = None
     if not bw.exists():
-        out.append(Check("bitwig", "Bitwig Studio 6.1.7", "FAIL", f"not found at {bw}"))
+        out.append(Check("bitwig", f"Bitwig Studio {names}", "FAIL", f"not found at {bw}"))
     else:
-        bad = []
-        for f in h["bitwig"]["files"]:
-            p = bw / f["path"]
-            if not p.exists():
-                bad.append(f"{f['path']} missing")
-            elif sha256_file(p) != f["sha256"]:
-                bad.append(f"{f['path']} differs")
-        if bad:
-            out.append(Check("bitwig", "Bitwig Studio 6.1.7", "FAIL",
-                             f"installed Bitwig is not exactly {h['bitwig']['version']}: {'; '.join(bad)}"))
+        bitwig_match = installed_bitwig(bw, supported)
+        if bitwig_match is None:
+            out.append(Check("bitwig", f"Bitwig Studio {names}", "FAIL",
+                             f"installed Bitwig is not exactly {names}: update Bitwig to {supported[-1]['version']}"))
         else:
-            out.append(Check("bitwig", "Bitwig Studio 6.1.7", "OK", str(bw)))
+            out.append(Check("bitwig", f"Bitwig Studio {bitwig_match['version']}", "OK", str(bw)))
     running = bitwig_running(h["bitwig"]["processPattern"], processes)
     out.append(Check("bitwig_running", "Bitwig running", "INFO", ", ".join(running) if running else "no"))
 
@@ -328,6 +366,14 @@ def run_checks(bundle: Bundle, paths: Paths, *, processes: Optional[list[str]] =
             ver = mm.group(1) if mm else None
         st = "OK" if ver == h["patchbay"]["version"] else "WARN"
         out.append(Check("patchbay", "Patchbay", st, f"{pb} (version {ver or '?'}; tested {h['patchbay']['version']})"))
+        need = (bitwig_match or {}).get("patchbayMap")
+        if need:
+            if patchbay_has_map(pb, need):
+                out.append(Check("patchbay_map", f"Patchbay map for Bitwig {bitwig_match['version']}", "OK", need))
+            else:
+                out.append(Check("patchbay_map", f"Patchbay map for Bitwig {bitwig_match['version']}", "FAIL",
+                                 f"missing: download patchbay-map-{need}-....zip from Patchbay's Maps release, "
+                                 "then Patchbay > Maps > Import Map..."))
         exe = str(bw / "Bitwig Studio.exe")
         props = _props(paths.patchbay_state_dir / "bml.properties")
         set_to = props.get("bitwig.executable", "")

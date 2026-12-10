@@ -27,11 +27,14 @@ The GENESIS window has three tabs:
 
 Work down the checklist with the steps below. Click **Refresh** after each step.
 
-## 2. Bitwig Studio 6.1.7 (exactly this version)
+## 2. Bitwig Studio 6.1.10 (latest) or 6.1.7
 
-Install **Bitwig Studio 6.1.7** to the default folder `C:\Program Files\Bitwig Studio`.
-GENESIS is built for this exact version. If Bitwig updates itself, go back to 6.1.7.
-The checklist line *Bitwig Studio 6.1.7* turns green when the version is right.
+Install **Bitwig Studio 6.1.10** (the newest stable release, from bitwig.com) to the default
+folder `C:\Program Files\Bitwig Studio`. 6.1.7 also works. GENESIS checks for these two
+exact versions; the checklist line *Bitwig Studio 6.1.10* (or *6.1.7*) turns green when the
+version is right. Bitwig 6.2 is a beta and is not supported yet (Patchbay does not support it).
+
+6.1.10 needs one extra Patchbay step: import its map pack (step 4).
 
 ## 3. loopMIDI ports
 
@@ -69,7 +72,12 @@ GENESIS is a native Bitwig device. Bitwig only loads it through **Patchbay**.
    `C:\BML\BML-0.36.0-dev.17-windows\`.
 2. In GENESIS.exe click **Open Patchbay** (or run `bml-ui.cmd` in that folder).
 3. In Patchbay **Settings**, set the Bitwig path to
-   `C:\Program Files\Bitwig Studio\Bitwig Studio.exe`. Check that the **Maps** page lists 6.1.7 as supported.
+   `C:\Program Files\Bitwig Studio\Bitwig Studio.exe`.
+   **Bitwig 6.1.10 only:** on Patchbay's GitHub releases page, open the release
+   *Patchbay Maps: Bitwig 6.0 to 6.1.10* and download `patchbay-map-windows-6.1.10-....zip`
+   (don't unzip it). On Patchbay's **Maps** page click **Import Map...** and choose the ZIP.
+   The checklist line *Patchbay map for Bitwig 6.1.10* turns green.
+   Check that the **Maps** page lists your Bitwig version as supported.
 4. On the **Mods** page, tick **Framework: Nitro Devices**.
 5. **Tools > Device Folders**: add `C:\BML-devices`.
 
