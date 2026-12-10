@@ -206,10 +206,8 @@ the buttons do nothing, and the device keeps playing its built-in bank.
 
 Limits (the button path has passed simulated tests but has not been tested in Bitwig yet):
 
-* **Arranger loop:** a new bank lands a full phrase after the next bar, in song time. A
-  loop shorter than that (for example a 4-bar loop with a 4-bar phrase) wraps first, and
-  the press is dropped (`transport_discontinuity` in the log). Turn the arranger loop off,
-  or use a loop at least two phrases long, while performing with the buttons.
+* **Arranger loop:** works with any loop length. The new bank lands about one phrase of
+  played time after the next bar, counted across loop wraps, always on a bar line.
 * Ignored presses (key, scale or phrase changed: press NEW COMP) show only in the log.
 * One saved bank per slot is shared across projects. Your first press in another project
   builds on the last bank of that slot.

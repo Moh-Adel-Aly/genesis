@@ -156,8 +156,11 @@ bytes are lost; `bridge_protocol.CONNECT_WAIT_S`).
 * **Timing** `reveal_bar` (default, needs bridge status): send within the bar
   before `earliestRevealTick/960`, at least `reveal_margin_beats` (0.5) before
   it; late → +phrase length (T08); started from stopped → next bar + one phrase;
-  stop / seek / loop-wrap backwards while waiting → `aborted`
-  (spec §3 discontinuity rule); non-4/4 → `failed unsupported_meter`.
+  stop while waiting → `aborted transport_stopped`. A loop wrap or seek backwards
+  does not abort: the wait counts played time across it (`delivery_transport_wrap`
+  in the log), and a wrap after sending counts as the swap, because the device
+  loads a pending direct load at the next bar, wrap included (spec §3, changed
+  2026-12-10); non-4/4 → `failed unsupported_meter`.
   `immediate` sends at once (M1 always behaves like this).
 * **Retries.** Connection errors and device rejects (with monitor) resend the
   whole frame (BEGIN restarts it), at most `delivery_attempts` (3), with

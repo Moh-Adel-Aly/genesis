@@ -241,16 +241,19 @@ def test_reveal_window_and_late_next_phrase(bridge):
     bridge2.close()
 
 
-def test_transport_discontinuity_aborts(bridge):
+def test_loop_wrap_keeps_counting_played_time(bridge):
+    """Arranger loop shorter than the wait: a wrap no longer aborts (device keeps direct loads)."""
     bridge.beat, bridge.beat_step = 0.0, 0.5
     co, hd = make(bridge, timing="reveal_bar")
-    job, _ = submit(co, hd, request(IID_A, reveal=960 * 64), states={"waiting"})
-    time.sleep(0.05)
-    with bridge.lock:
-        bridge.beat = 0.0                                             # loop wrap / seek back
-    assert hd.wait(job.job_id) == ABORTED
-    assert hd.get(job.job_id, IID_A)["reason"] == "transport_discontinuity"
-    assert bridge.symbols[1] == []
+    job, _ = submit(co, hd, request(IID_A, reveal=960 * 24), states={"waiting"})
+    for _ in range(4):                                                # a 4-beat loop, wrapping
+        end = time.monotonic() + 2
+        while bridge.beat < 3.5 and time.monotonic() < end:
+            time.sleep(0.001)
+        with bridge.lock:
+            bridge.beat = 0.0
+    assert hd.wait(job.job_id) == COMMITTED
+    assert bridge.symbols[1]                                          # the bank was sent
     hd.shutdown(); co.shutdown()
 
 

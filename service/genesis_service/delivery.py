@@ -626,7 +626,8 @@ class HostDelivery:
         end = self._clock() + self._cfg.delivery_max_wait_s
         timing = self._cfg.delivery_timing if getattr(self._tx, "has_status", False) else "immediate"
         target = plan.reveal_tick / PPQ if plan.reveal_tick is not None else None
-        prev_beat: Optional[float] = None
+        prev_raw: Optional[float] = None
+        offset = 0.0             # beats added by loop wraps / seeks: time is counted as PLAYED time
         seen_playing = False
         seen_stopped = False
         transient = 0
@@ -660,7 +661,14 @@ class HostDelivery:
             bar = float(st.get("barBeats") or 0)
             if bar != 4.0:
                 raise DeliveryError(FAILED, "unsupported_meter")       # spec §3: 4/4 only in MVP
-            playing, beat = bool(st.get("playing")), float(st.get("beat") or 0.0)
+            playing, raw = bool(st.get("playing")), float(st.get("beat") or 0.0)
+            if playing and seen_playing and prev_raw is not None and raw < prev_raw - 1e-6:
+                # Arranger loop wrap or seek back. The device keeps a pending direct load across
+                # it (docs/device.md), so keep counting played time instead of aborting.
+                offset += prev_raw - raw
+                log_event("delivery_transport_wrap", jobId=rec.job_id, slot=rec.slot)
+            prev_raw = raw if playing else None
+            beat = raw + offset
             phrase_beats = plan.phrase_bars * bar
             if seen_playing and not playing:
                 raise DeliveryError(ABORTED, "transport_stopped")
@@ -672,9 +680,6 @@ class HostDelivery:
                     if seen_stopped and beat > target - self._cfg.reveal_margin_beats:
                         # pressed while stopped / target already passed: next bar + one phrase
                         target = math.floor(beat / bar + 1) * bar + phrase_beats
-                elif prev_beat is not None and beat < prev_beat - 1e-6:
-                    raise DeliveryError(ABORTED, "transport_discontinuity")
-                prev_beat = beat
                 while beat > target - self._cfg.reveal_margin_beats:
                     target += phrase_beats                              # late: next phrase (T08)
                 rec.target_beat = target
@@ -758,6 +763,7 @@ class HostDelivery:
         """Until the device swaps, a revoke (cancel, supersede, Revert press) retracts."""
         end = self._clock() + self._cfg.delivery_max_wait_s
         swap_beat: Optional[float] = None
+        last_beat: Optional[float] = None
         while True:
             revoked = not self._live(rec)
             if not revoked and getattr(self._tx, "has_status", False):
@@ -769,9 +775,12 @@ class HostDelivery:
                         rec.revoke_reason, revoked = "device_revert", True
                     elif st.get("playing"):
                         beat, bar = float(st.get("beat") or 0.0), float(st.get("barBeats") or 4.0)
+                        wrapped = last_beat is not None and beat < last_beat - 1e-6
+                        last_beat = beat
                         if swap_beat is None:
                             swap_beat = math.floor(beat / bar + 1) * bar
-                        elif self._mon is None and beat >= swap_beat:
+                        elif self._mon is None and (beat >= swap_beat or wrapped):
+                            # a loop wrap loads the pending bank at the wrap point (device.md)
                             self._set(rec, COMMITTED, "estimated_bar_swap")
                             return
                 except TransportError:
