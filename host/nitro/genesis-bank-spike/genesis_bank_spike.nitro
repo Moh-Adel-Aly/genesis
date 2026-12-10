@@ -20,11 +20,40 @@
 //     and not being written.
 //   * Status notes on channel 15 (MIDI 16): key = status code, velocity = 1 + gen % 126.
 //     1 accept, 2 bad checksum, 3 bad length, 4 bad sequence, 5 bad frame,
-//     10 swap, 11 revert, 12 revert refused.
+//     10 swap, 11 revert, 12 revert refused, 13 restored from saved state.
+//   * Persistence (revision 2). Same recall-safe pattern as GENESIS Spike
+//     (data_array_component fed by an event output and read back through a value
+//     input), paged like upstream gesture-loop because one bank is too large for
+//     one small packet:
+//       - Cells are 7-bit keys. Three cells are packed exactly into one f32:
+//         c0 + 128 * c1 + 16384 * c2 (< 2^21, exact in a 24-bit mantissa).
+//         One slot (1,536 cells) = 512 floats; both slots = 1,024 floats.
+//       - Five pages of 256 floats (restore0..4 / saved0..4, one data array each).
+//         Floats 0..247 of page p hold packed floats p * 248 .. p * 248 + 247
+//         (slot A = packed 0..511, slot B = 512..1023; the tail of page 4 is 0).
+//         Floats 248..255 repeat the header on every page:
+//         [format 1, serial, page index, active, len_a, len_b,
+//          gen_a + 128 * gen_b, ok_a + 2 * ok_b].
+//       - The state is sent after every successful commit and every bar swap
+//         (READY swap or revert), from the live state: a slot that is being
+//         written at that moment is saved as invalid. A write in progress is
+//         never sent, so a project saved mid-write keeps the last sent state
+//         (its inactive slot holds the previous committed bank, or is invalid).
+//         READY is not persisted: after reopen the device plays the bank that
+//         was active, and a committed-but-not-yet-swapped bank is the REV target.
+//       - Recall: when page 0's header changes, the restore is pending until all
+//         five headers agree (pages may arrive separately); then the state is
+//         validated completely (format, ranges, integer cells, active slot valid)
+//         and adopted, or ignored if anything is off. The echo of the device's
+//         own last packet (same serial) is never re-adopted, because a write may
+//         already be filling the inactive slot. Nothing is sent at startup, so a
+//         recall is never overwritten by defaults.
 //
 // Port contract (order is checked by build.py):
-//   inputs : density, transport_playing, beat_time, beats_per_frame, revert, note_thru
-//   outputs: ui_state, ui_debug (f32<4> drawing lanes), note_out (NoteEvent)
+//   inputs : density, transport_playing, beat_time, beats_per_frame,
+//            restore0..restore4 (value f32[256], data arrays), revert, note_thru
+//   outputs: ui_state, ui_debug (f32<4> drawing lanes), saved0..saved4 (f32[256]
+//            events to the data arrays), note_out (NoteEvent)
 
 component genesis_bank_spike
 {
@@ -32,6 +61,11 @@ component genesis_bank_spike
    const i32 BANK_SIZE = 3072;
    const i32 STATUS_CAPACITY = 8;
    const i32 INIT_MAGIC = 4670798;
+   const i32 PAGE_SIZE = 256;
+   const i32 PAGE_DATA = 248;
+   const i32 PAGES = 5;
+   const i32 SLOT_FLOATS = 512;
+   const i32 STATE_FLOATS = 1024;
 
    audio_inport f32 density = 1.0;
    value_inport bool transport_playing;
@@ -40,7 +74,18 @@ component genesis_bank_spike
 
    audio_outport f32<4> ui_state;
    audio_outport f32<4> ui_debug;
+   event_outport f32[256] saved0;
+   event_outport f32[256] saved1;
+   event_outport f32[256] saved2;
+   event_outport f32[256] saved3;
+   event_outport f32[256] saved4;
    event_outport NoteEvent note_out;
+
+   value_inport f32[256] restore0;
+   value_inport f32[256] restore1;
+   value_inport f32[256] restore2;
+   value_inport f32[256] restore3;
+   value_inport f32[256] restore4;
 
    i32 state_magic = 0;
 
@@ -93,6 +138,20 @@ component genesis_bank_spike
    i32 held_key = 0;
    f64 gate_end_beat = 0.0;
 
+   // Persistence.
+   bool save_due = false;
+   i32 serial = 0;
+   i32 sent_serial = -1;
+   bool restore_pending = false;
+   i32 restores = 0;
+   f32 seen_format = 0.0;
+   f32 seen_serial = 0.0;
+   f32 seen_active = 0.0;
+   f32 seen_len_a = 0.0;
+   f32 seen_len_b = 0.0;
+   f32 seen_gens = 0.0;
+   f32 seen_flags = 0.0;
+
    i32 ui_frames = 0;
    f32<4> display_state;
    f32<4> display_debug;
@@ -101,6 +160,11 @@ component genesis_bank_spike
    i32[STATUS_CAPACITY] status_keys;
    i32[STATUS_CAPACITY] status_vels;
    i32[BANK_SIZE] banks;
+   f32[256] packet0;
+   f32[256] packet1;
+   f32[256] packet2;
+   f32[256] packet3;
+   f32[256] packet4;
 
    // Explicit initialisation of every state array (recall-safety contract).
    void init_state()
@@ -115,6 +179,14 @@ component genesis_bank_spike
          {
             status_keys[s] = 0;
             status_vels[s] = 0;
+         }
+         for (i32 d = 0; d < PAGE_SIZE; ++d)
+         {
+            packet0[d] = 0.0;
+            packet1[d] = 0.0;
+            packet2[d] = 0.0;
+            packet3[d] = 0.0;
+            packet4[d] = 0.0;
          }
          active = 0;
          len_a = MAX_CELLS;
@@ -172,6 +244,7 @@ component genesis_bank_spike
          else { ok_b = true; len_b = w_len; gen_b = w_gen; }
          ready = true;
          commits_ok = commits_ok + 1;
+         save_due = true;
       }
       else
       {
@@ -275,6 +348,122 @@ component genesis_bank_spike
       return gen_b;
    }
 
+   f32 restore_at(i32 page, i32 index)
+   {
+      if (page == 0) { return restore0[index]; }
+      if (page == 1) { return restore1[index]; }
+      if (page == 2) { return restore2[index]; }
+      if (page == 3) { return restore3[index]; }
+      return restore4[index];
+   }
+
+   void packet_put(i32 page, i32 index, f32 value)
+   {
+      if (page == 0) { packet0[index] = value; }
+      else if (page == 1) { packet1[index] = value; }
+      else if (page == 2) { packet2[index] = value; }
+      else if (page == 3) { packet3[index] = value; }
+      else { packet4[index] = value; }
+   }
+
+   bool whole_in_range(f32 value, f32 low, f32 high)
+   {
+      return value >= low && value <= high && floor(value) == value;
+   }
+
+   // All five pages carry the same header (format 1, own page index).
+   bool restore_consistent()
+   {
+      for (i32 page = 0; page < PAGES; ++page)
+      {
+         if (restore_at(page, PAGE_DATA) != 1.0) { return false; }
+         if (restore_at(page, PAGE_DATA + 2) != cast(page, f32)) { return false; }
+         for (i32 h = 1; h < 8; ++h)
+         {
+            if (h != 2 && restore_at(page, PAGE_DATA + h) != restore0[PAGE_DATA + h]) { return false; }
+         }
+      }
+      return true;
+   }
+
+   void adopt_restore()
+   {
+      f32 r_serial = restore0[PAGE_DATA + 1];
+      f32 r_active = restore0[PAGE_DATA + 3];
+      f32 r_len_a = restore0[PAGE_DATA + 4];
+      f32 r_len_b = restore0[PAGE_DATA + 5];
+      f32 r_gens = restore0[PAGE_DATA + 6];
+      f32 r_flags = restore0[PAGE_DATA + 7];
+      if (!whole_in_range(r_serial, 0.0, 8388607.0)) { return; }
+      if (!whole_in_range(r_active, 0.0, 1.0)) { return; }
+      if (!whole_in_range(r_len_a, 0.0, 1536.0) || !whole_in_range(r_len_b, 0.0, 1536.0)) { return; }
+      if (!whole_in_range(r_gens, 0.0, 16383.0) || !whole_in_range(r_flags, 0.0, 3.0)) { return; }
+      i32 flags = cast(r_flags, i32);
+      bool r_ok_a = (flags & 1) != 0;
+      bool r_ok_b = (flags & 2) != 0;
+      i32 r_a = cast(r_active, i32);
+      if (r_ok_a && r_len_a < 1.0) { return; }
+      if (r_ok_b && r_len_b < 1.0) { return; }
+      if ((r_a == 0 && !r_ok_a) || (r_a == 1 && !r_ok_b)) { return; }
+      for (i32 g = 0; g < STATE_FLOATS; ++g)
+      {
+         i32 page = g / PAGE_DATA;
+         if (!whole_in_range(restore_at(page, g - page * PAGE_DATA), 0.0, 2097151.0)) { return; }
+      }
+      for (i32 g = 0; g < STATE_FLOATS; ++g)
+      {
+         i32 page = g / PAGE_DATA;
+         i32 packed = cast(restore_at(page, g - page * PAGE_DATA), i32);
+         i32 cell = (g / SLOT_FLOATS) * MAX_CELLS + (g % SLOT_FLOATS) * 3;
+         banks[cell] = packed % 128;
+         banks[cell + 1] = (packed / 128) % 128;
+         banks[cell + 2] = packed / 16384;
+      }
+      i32 gens = cast(r_gens, i32);
+      active = r_a;
+      len_a = cast(r_len_a, i32);
+      len_b = cast(r_len_b, i32);
+      gen_a = gens % 128;
+      gen_b = gens / 128;
+      ok_a = r_ok_a;
+      ok_b = r_ok_b;
+      ready = false;
+      revert_requested = false;
+      writing = false;
+      w_slot = 1 - active;
+      w_error = 0;
+      serial = cast(r_serial, i32);
+      restores = restores + 1;
+      queue_status(13, active_gen());
+   }
+
+   void pack_state()
+   {
+      serial = (serial + 1) % 8388608;
+      for (i32 g = 0; g < STATE_FLOATS; ++g)
+      {
+         i32 cell = (g / SLOT_FLOATS) * MAX_CELLS + (g % SLOT_FLOATS) * 3;
+         i32 packed = banks[cell] + 128 * banks[cell + 1] + 16384 * banks[cell + 2];
+         i32 page = g / PAGE_DATA;
+         packet_put(page, g - page * PAGE_DATA, cast(packed, f32));
+      }
+      f32 flags = 0.0;
+      if (ok_a && !(writing && w_slot == 0)) { flags = flags + 1.0; }
+      if (ok_b && !(writing && w_slot == 1)) { flags = flags + 2.0; }
+      for (i32 page = 0; page < PAGES; ++page)
+      {
+         packet_put(page, PAGE_DATA, 1.0);
+         packet_put(page, PAGE_DATA + 1, cast(serial, f32));
+         packet_put(page, PAGE_DATA + 2, cast(page, f32));
+         packet_put(page, PAGE_DATA + 3, cast(active, f32));
+         packet_put(page, PAGE_DATA + 4, cast(len_a, f32));
+         packet_put(page, PAGE_DATA + 5, cast(len_b, f32));
+         packet_put(page, PAGE_DATA + 6, cast(gen_a + 128 * gen_b, f32));
+         packet_put(page, PAGE_DATA + 7, flags);
+      }
+      sent_serial = serial;
+   }
+
    // Returns true when a new sixteenth boundary falls in this frame.
    bool transport_tick(bool playing, f64 host_beat, f64 increment)
    {
@@ -299,6 +488,31 @@ component genesis_bank_spike
    process
    {
       if (state_magic != INIT_MAGIC) { init_state(); state_magic = INIT_MAGIC; }
+
+      // Recalled state (project reopen, preset, undo) or the echo of our own packet.
+      if (restore0[PAGE_DATA] != seen_format || restore0[PAGE_DATA + 1] != seen_serial
+         || restore0[PAGE_DATA + 3] != seen_active || restore0[PAGE_DATA + 4] != seen_len_a
+         || restore0[PAGE_DATA + 5] != seen_len_b || restore0[PAGE_DATA + 6] != seen_gens
+         || restore0[PAGE_DATA + 7] != seen_flags)
+      {
+         seen_format = restore0[PAGE_DATA];
+         seen_serial = restore0[PAGE_DATA + 1];
+         seen_active = restore0[PAGE_DATA + 3];
+         seen_len_a = restore0[PAGE_DATA + 4];
+         seen_len_b = restore0[PAGE_DATA + 5];
+         seen_gens = restore0[PAGE_DATA + 6];
+         seen_flags = restore0[PAGE_DATA + 7];
+         restore_pending = seen_format == 1.0;
+      }
+      if (restore_pending && restore_consistent())
+      {
+         restore_pending = false;
+         if (sent_serial < 0 || seen_serial != cast(sent_serial, f32))
+         {
+            adopt_restore();
+         }
+      }
+
       f64 increment = cast(beats_per_frame, f64);
       bool playing = transport_playing && increment > 0.0;
       bool due = transport_tick(playing, beat_time, increment);
@@ -346,6 +560,7 @@ component genesis_bank_spike
             active = 1 - active;
             ready = false;
             revert_requested = false;
+            save_due = true;
             queue_status(10, active_gen());
          }
          else if (revert_requested)
@@ -354,6 +569,7 @@ component genesis_bank_spike
             if (other_slot_valid())
             {
                active = 1 - active;
+               save_due = true;
                queue_status(11, active_gen());
             }
             else
@@ -361,6 +577,17 @@ component genesis_bank_spike
                queue_status(12, active_gen());
             }
          }
+      }
+
+      if (save_due)
+      {
+         save_due = false;
+         pack_state();
+         send saved0 packet0;
+         send saved1 packet1;
+         send saved2 packet2;
+         send saved3 packet3;
+         send saved4 packet4;
       }
 
       // Status notes (rare): each one ends the previous status note.

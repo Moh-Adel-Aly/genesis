@@ -1,0 +1,862 @@
+{"t": 118537464710400, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537529573300, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537572921600, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537614894700, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537681922300, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537724768600, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537767918900, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537832659600, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537877389900, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537921798800, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118537990609400, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538035494700, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538081041800, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538126422800, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538191155600, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538237702200, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538281615400, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538347325200, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538391015200, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538435424500, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538479719000, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538544816300, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538590877300, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538636468300, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538681803700, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538748075400, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538792055500, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538836536300, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538902186600, "kind": "pos", "playing": false, "beat": 36.26333333319053}
+{"t": 118538946707800, "kind": "pos", "playing": true, "beat": 36.26333333319053}
+{"t": 118538951503600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118538951524800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118538991142400, "kind": "pos", "playing": true, "beat": 0.03662847215309739}
+{"t": 118539036164800, "kind": "pos", "playing": true, "beat": 0.10996180539950728}
+{"t": 118539073321300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539073345000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539088702500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539088722200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539101274400, "kind": "pos", "playing": true, "beat": 0.23829513881355524}
+{"t": 118539146458500, "kind": "pos", "playing": true, "beat": 0.31162847205996513}
+{"t": 118539188419900, "kind": "pos", "playing": true, "beat": 0.40329513885080814}
+{"t": 118539210552300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539210570600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539224462400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539224476100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539256842500, "kind": "pos", "playing": true, "beat": 0.513295138720423}
+{"t": 118539300636000, "kind": "pos", "playing": true, "beat": 0.604961805511266}
+{"t": 118539345721600, "kind": "pos", "playing": true, "beat": 0.6782951387576759}
+{"t": 118539347318100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539347336000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539360978700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539360996600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539411168500, "kind": "pos", "playing": true, "beat": 0.8066284721717238}
+{"t": 118539454520100, "kind": "pos", "playing": true, "beat": 0.8982951387297362}
+{"t": 118539484032300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539484051800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539497932500, "kind": "pos", "playing": true, "beat": 0.9532951386645436}
+{"t": 118539497970900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539497980400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539543120900, "kind": "pos", "playing": true, "beat": 1.0449618054553866}
+{"t": 118539608053800, "kind": "pos", "playing": true, "beat": 1.1732951388694346}
+{"t": 118539618806100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539618829500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539632591700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539632613100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539652625100, "kind": "pos", "playing": true, "beat": 1.2466284721158445}
+{"t": 118539698552100, "kind": "pos", "playing": true, "beat": 1.3199618053622544}
+{"t": 118539756043800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539756064000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539764341200, "kind": "pos", "playing": true, "beat": 1.4482951387763023}
+{"t": 118539768938500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539768958100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539808524800, "kind": "pos", "playing": true, "beat": 1.5399618053343147}
+{"t": 118539852246500, "kind": "pos", "playing": true, "beat": 1.6132951388135552}
+{"t": 118539893113700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539893133700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118539906552800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539906577400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118539917297800, "kind": "pos", "playing": true, "beat": 1.72329513868317}
+{"t": 118539963667200, "kind": "pos", "playing": true, "beat": 1.814961805474013}
+{"t": 118540007778500, "kind": "pos", "playing": true, "beat": 1.888295138720423}
+{"t": 118540028149500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540028197600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540042546400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540042576500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540050390800, "kind": "pos", "playing": true, "beat": 1.979961805511266}
+{"t": 118540115374800, "kind": "pos", "playing": true, "beat": 2.089961805380881}
+{"t": 118540160702500, "kind": "pos", "playing": true, "beat": 2.181628472171724}
+{"t": 118540165283200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540165315200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540178665500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540178687700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540205568800, "kind": "pos", "playing": true, "beat": 2.2549618054181337}
+{"t": 118540270441300, "kind": "pos", "playing": true, "beat": 2.3832951388321817}
+{"t": 118540300791300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540300811700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540313807900, "kind": "pos", "playing": true, "beat": 2.4566284720785916}
+{"t": 118540315453100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540315478200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540356755000, "kind": "pos", "playing": true, "beat": 2.5482951388694346}
+{"t": 118540424284800, "kind": "pos", "playing": true, "beat": 2.6582951387390494}
+{"t": 118540438019000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540438037400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540452367200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540452395900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540467943200, "kind": "pos", "playing": true, "beat": 2.7499618055298924}
+{"t": 118540511602400, "kind": "pos", "playing": true, "beat": 2.8232951387763023}
+{"t": 118540573965500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540573986500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540578286900, "kind": "pos", "playing": true, "beat": 2.933295138878748}
+{"t": 118540587513000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540587532800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540621484200, "kind": "pos", "playing": true, "beat": 3.02496180543676}
+{"t": 118540664348300, "kind": "pos", "playing": true, "beat": 3.1166284719947726}
+{"t": 118540710528300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540710546700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540723698000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540723715700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540729922100, "kind": "pos", "playing": true, "beat": 3.226628472097218}
+{"t": 118540773770200, "kind": "pos", "playing": true, "beat": 3.318295138888061}
+{"t": 118540817485200, "kind": "pos", "playing": true, "beat": 3.391628472134471}
+{"t": 118540847255800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540847280100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540861443400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540861461000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540884650400, "kind": "pos", "playing": true, "beat": 3.501628472004086}
+{"t": 118540928423200, "kind": "pos", "playing": true, "beat": 3.593295138794929}
+{"t": 118540972783200, "kind": "pos", "playing": true, "beat": 3.6666284720413387}
+{"t": 118540983706700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540983724100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118540997060800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118540997074200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541018471400, "kind": "pos", "playing": true, "beat": 3.7582951388321817}
+{"t": 118541085417800, "kind": "pos", "playing": true, "beat": 3.8682951387017965}
+{"t": 118541119620600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541119637400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541128543200, "kind": "pos", "playing": true, "beat": 3.9599618054926395}
+{"t": 118541133133500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541133151100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541173268000, "kind": "pos", "playing": true, "beat": 4.033295138739049}
+{"t": 118541236716100, "kind": "pos", "playing": true, "beat": 4.161628472153097}
+{"t": 118541256128300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541256145100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541269830800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541269882800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541280413000, "kind": "pos", "playing": true, "beat": 4.234961805399507}
+{"t": 118541324885300, "kind": "pos", "playing": true, "beat": 4.308295138878748}
+{"t": 118541370370500, "kind": "pos", "playing": true, "beat": 4.39996180543676}
+{"t": 118541392961400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541393124100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541405407100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541405429500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541436111100, "kind": "pos", "playing": true, "beat": 4.528295138850808}
+{"t": 118541480095200, "kind": "pos", "playing": true, "beat": 4.601628472097218}
+{"t": 118541526149300, "kind": "pos", "playing": true, "beat": 4.674961805343628}
+{"t": 118541529296900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541529426300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541542982800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541542998100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541593998800, "kind": "pos", "playing": true, "beat": 4.803295138757676}
+{"t": 118541637134700, "kind": "pos", "playing": true, "beat": 4.894961805548519}
+{"t": 118541665556600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541665575200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541678929600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541678975900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541682260800, "kind": "pos", "playing": true, "beat": 4.968295138794929}
+{"t": 118541725158600, "kind": "pos", "playing": true, "beat": 5.059961805352941}
+{"t": 118541791545300, "kind": "pos", "playing": true, "beat": 5.169961805455387}
+{"t": 118541801779800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541801799800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541814717500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541814737300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541834047000, "kind": "pos", "playing": true, "beat": 5.2432951387017965}
+{"t": 118541879980800, "kind": "pos", "playing": true, "beat": 5.3349618054926395}
+{"t": 118541938458100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541938479700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118541945343300, "kind": "pos", "playing": true, "beat": 5.444961805362254}
+{"t": 118541950596400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541950616200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118541988697400, "kind": "pos", "playing": true, "beat": 5.536628472153097}
+{"t": 118542032429300, "kind": "pos", "playing": true, "beat": 5.609961805399507}
+{"t": 118542074217100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542074237100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542088010400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542088027500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542100297700, "kind": "pos", "playing": true, "beat": 5.738295138813555}
+{"t": 118542145278600, "kind": "pos", "playing": true, "beat": 5.829961805371568}
+{"t": 118542189142200, "kind": "pos", "playing": true, "beat": 5.903295138850808}
+{"t": 118542210110000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542210128500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542223669900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542223689500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542234405100, "kind": "pos", "playing": true, "beat": 5.976628472097218}
+{"t": 118542298501800, "kind": "pos", "playing": true, "beat": 6.104961805511266}
+{"t": 118542343831600, "kind": "pos", "playing": true, "beat": 6.178295138757676}
+{"t": 118542346852900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542346871600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542360197700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542360215000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542388295600, "kind": "pos", "playing": true, "beat": 6.269961805548519}
+{"t": 118542454705000, "kind": "pos", "playing": true, "beat": 6.398295138729736}
+{"t": 118542484032300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542484048000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542496545800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542496600600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542498048200, "kind": "pos", "playing": true, "beat": 6.471628472208977}
+{"t": 118542544442900, "kind": "pos", "playing": true, "beat": 6.544961805455387}
+{"t": 118542591016100, "kind": "pos", "playing": true, "beat": 6.636628472013399}
+{"t": 118542619492200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542619548100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542634710300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542634727900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542656595400, "kind": "pos", "playing": true, "beat": 6.764961805427447}
+{"t": 118542699433300, "kind": "pos", "playing": true, "beat": 6.838295138673857}
+{"t": 118542743695500, "kind": "pos", "playing": true, "beat": 6.9299618054647}
+{"t": 118542755963100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542755981400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542769726100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542769746000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542810110800, "kind": "pos", "playing": true, "beat": 7.039961805334315}
+{"t": 118542854722400, "kind": "pos", "playing": true, "beat": 7.131628472125158}
+{"t": 118542892851100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542892875500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118542899034700, "kind": "pos", "playing": true, "beat": 7.204961805371568}
+{"t": 118542905166200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542905199500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118542962295900, "kind": "pos", "playing": true, "beat": 7.314961805474013}
+{"t": 118543006424600, "kind": "pos", "playing": true, "beat": 7.388295138720423}
+{"t": 118543028020200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543028056300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543042792300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543042815500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543048916700, "kind": "pos", "playing": true, "beat": 7.479961805511266}
+{"t": 118543115297800, "kind": "pos", "playing": true, "beat": 7.589961805380881}
+{"t": 118543158894800, "kind": "pos", "playing": true, "beat": 7.681628472171724}
+{"t": 118543164752600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543164770900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543178252500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543178271700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543203123900, "kind": "pos", "playing": true, "beat": 7.754961805418134}
+{"t": 118543249277100, "kind": "pos", "playing": true, "beat": 7.828295138664544}
+{"t": 118543301466200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543301485200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543314549400, "kind": "pos", "playing": true, "beat": 7.956628472078592}
+{"t": 118543314594400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543314604900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543359697400, "kind": "pos", "playing": true, "beat": 8.048295138869435}
+{"t": 118543404835600, "kind": "pos", "playing": true, "beat": 8.121628472115844}
+{"t": 118543438306700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543438327000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543451807700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543451828600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543469516000, "kind": "pos", "playing": true, "beat": 8.249961805529892}
+{"t": 118543515388400, "kind": "pos", "playing": true, "beat": 8.323295138776302}
+{"t": 118543560229100, "kind": "pos", "playing": true, "beat": 8.414961805334315}
+{"t": 118543575224300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543575243200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543587100100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543587119500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543604203500, "kind": "pos", "playing": true, "beat": 8.488295138813555}
+{"t": 118543669296100, "kind": "pos", "playing": true, "beat": 8.616628471994773}
+{"t": 118543710740300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543710760400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543716035200, "kind": "pos", "playing": true, "beat": 8.689961805474013}
+{"t": 118543723881500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543723901100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543760466000, "kind": "pos", "playing": true, "beat": 8.781628472032025}
+{"t": 118543826018500, "kind": "pos", "playing": true, "beat": 8.909961805446073}
+{"t": 118543846360400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543846383500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543860997800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543861020500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543869915900, "kind": "pos", "playing": true, "beat": 8.983295138692483}
+{"t": 118543913153700, "kind": "pos", "playing": true, "beat": 9.056628472171724}
+{"t": 118543979605200, "kind": "pos", "playing": true, "beat": 9.184961805352941}
+{"t": 118543982706900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543982720200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118543998293800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118543998342200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544023933900, "kind": "pos", "playing": true, "beat": 9.258295138832182}
+{"t": 118544068100800, "kind": "pos", "playing": true, "beat": 9.349961805390194}
+{"t": 118544111103800, "kind": "pos", "playing": true, "beat": 9.423295138869435}
+{"t": 118544119351200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544119371600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544133165400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544133183800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544175690200, "kind": "pos", "playing": true, "beat": 9.53329513873905}
+{"t": 118544219766800, "kind": "pos", "playing": true, "beat": 9.624961805529892}
+{"t": 118544256034600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544256053900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544264987400, "kind": "pos", "playing": true, "beat": 9.698295138776302}
+{"t": 118544269660200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544269677600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544329548800, "kind": "pos", "playing": true, "beat": 9.82662847219035}
+{"t": 118544373142200, "kind": "pos", "playing": true, "beat": 9.89996180543676}
+{"t": 118544392358700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544392377500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544405894200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544405913100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544419454100, "kind": "pos", "playing": true, "beat": 9.97329513868317}
+{"t": 118544486197300, "kind": "pos", "playing": true, "beat": 10.11996180540882}
+{"t": 118544528613900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544528632000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544530111600, "kind": "pos", "playing": true, "beat": 10.193295138888061}
+{"t": 118544542219400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544542241400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544573876800, "kind": "pos", "playing": true, "beat": 10.266628472134471}
+{"t": 118544639215700, "kind": "pos", "playing": true, "beat": 10.394961805548519}
+{"t": 118544664242900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544664274000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544678763500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544678784900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544681948700, "kind": "pos", "playing": true, "beat": 10.468295138794929}
+{"t": 118544733368800, "kind": "pos", "playing": true, "beat": 10.559961805352941}
+{"t": 118544791698800, "kind": "pos", "playing": true, "beat": 10.669961805455387}
+{"t": 118544791736400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 1, "velocity": 81}
+{"t": 118544791747300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 16, "pitch": 1, "velocity": 81}
+{"t": 118544800848900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544800876200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544814706300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544814736700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544833271400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 1, "velocity": 0}
+{"t": 118544833292400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 16, "pitch": 1, "velocity": 0}
+{"t": 118544834828700, "kind": "pos", "playing": true, "beat": 10.743295138701797}
+{"t": 118544880033000, "kind": "pos", "playing": true, "beat": 10.83496180549264}
+{"t": 118544925092400, "kind": "pos", "playing": true, "beat": 10.90829513873905}
+{"t": 118544939175100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544939193700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118544951128500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544951146000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118544992060000, "kind": "pos", "playing": true, "beat": 11.036628472153097}
+{"t": 118545035827200, "kind": "pos", "playing": true, "beat": 11.109961805399507}
+{"t": 118545073461500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545073481500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545079497600, "kind": "pos", "playing": true, "beat": 11.20162847219035}
+{"t": 118545087449600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118545087470700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118545146475700, "kind": "pos", "playing": true, "beat": 11.311628472059965}
+{"t": 118545190126000, "kind": "pos", "playing": true, "beat": 11.403295138850808}
+{"t": 118545210056400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545210079600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545224570300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118545224588100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118545233804200, "kind": "pos", "playing": true, "beat": 11.476628472097218}
+{"t": 118545280081800, "kind": "pos", "playing": true, "beat": 11.568295138888061}
+{"t": 118545344799700, "kind": "pos", "playing": true, "beat": 11.678295138757676}
+{"t": 118545346338700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545346362700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545359961100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118545359992200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118545388025500, "kind": "pos", "playing": true, "beat": 11.769961805548519}
+{"t": 118545433287700, "kind": "pos", "playing": true, "beat": 11.843295138794929}
+{"t": 118545482585500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545482621100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118545496838000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545496863600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 10, "velocity": 81}
+{"t": 118545496879900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545496890400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 16, "pitch": 10, "velocity": 81}
+{"t": 118545498353100, "kind": "pos", "playing": true, "beat": 11.953295138664544}
+{"t": 118545538633900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 10, "velocity": 0}
+{"t": 118545538656700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 16, "pitch": 10, "velocity": 0}
+{"t": 118545541748500, "kind": "pos", "playing": true, "beat": 12.044961805455387}
+{"t": 118545584427900, "kind": "pos", "playing": true, "beat": 12.136628472013399}
+{"t": 118545619832000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118545619856100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118545632969800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545632988000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545651275700, "kind": "pos", "playing": true, "beat": 12.228295138804242}
+{"t": 118545696598800, "kind": "pos", "playing": true, "beat": 12.319961805362254}
+{"t": 118545740621200, "kind": "pos", "playing": true, "beat": 12.411628472153097}
+{"t": 118545754894000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118545754948400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118545769931800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545769956000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545806209400, "kind": "pos", "playing": true, "beat": 12.521628472022712}
+{"t": 118545850332200, "kind": "pos", "playing": true, "beat": 12.613295138813555}
+{"t": 118545892579900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118545892642900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118545894061900, "kind": "pos", "playing": true, "beat": 12.686628472059965}
+{"t": 118545905911100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545905937300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118545940011700, "kind": "pos", "playing": true, "beat": 12.778295138850808}
+{"t": 118546006734300, "kind": "pos", "playing": true, "beat": 12.888295138720423}
+{"t": 118546029410600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546029430200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546041853400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546041874900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546051918200, "kind": "pos", "playing": true, "beat": 12.979961805511266}
+{"t": 118546096649900, "kind": "pos", "playing": true, "beat": 13.053295138757676}
+{"t": 118546161016100, "kind": "pos", "playing": true, "beat": 13.181628472171724}
+{"t": 118546164082900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546164106600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546177785200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546177808400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546205622400, "kind": "pos", "playing": true, "beat": 13.254961805418134}
+{"t": 118546248283100, "kind": "pos", "playing": true, "beat": 13.346628472208977}
+{"t": 118546300441900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546300465100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546314467200, "kind": "pos", "playing": true, "beat": 13.456628472078592}
+{"t": 118546314547900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546314573600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546357111000, "kind": "pos", "playing": true, "beat": 13.548295138869435}
+{"t": 118546401592400, "kind": "pos", "playing": true, "beat": 13.621628472115844}
+{"t": 118546438182300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546438202400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546450792600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546450812400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546466224800, "kind": "pos", "playing": true, "beat": 13.749961805529892}
+{"t": 118546509796500, "kind": "pos", "playing": true, "beat": 13.823295138776302}
+{"t": 118546554412000, "kind": "pos", "playing": true, "beat": 13.896628472022712}
+{"t": 118546573103700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546573125700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546587994000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546588016100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546619917700, "kind": "pos", "playing": true, "beat": 14.02496180543676}
+{"t": 118546663678500, "kind": "pos", "playing": true, "beat": 14.09829513868317}
+{"t": 118546707117600, "kind": "pos", "playing": true, "beat": 14.189961805474013}
+{"t": 118546710203300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546710226500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546725235300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546725253100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546752634000, "kind": "pos", "playing": true, "beat": 14.263295138720423}
+{"t": 118546820372700, "kind": "pos", "playing": true, "beat": 14.391628472134471}
+{"t": 118546847218200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546847237900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546860159000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546860176400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546864491700, "kind": "pos", "playing": true, "beat": 14.483295138692483}
+{"t": 118546909947200, "kind": "pos", "playing": true, "beat": 14.556628472171724}
+{"t": 118546953669000, "kind": "pos", "playing": true, "beat": 14.629961805418134}
+{"t": 118546983206300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546983224500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118546997196300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118546997213300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547021365700, "kind": "pos", "playing": true, "beat": 14.758295138832182}
+{"t": 118547064992200, "kind": "pos", "playing": true, "beat": 14.849961805390194}
+{"t": 118547111973600, "kind": "pos", "playing": true, "beat": 14.923295138869435}
+{"t": 118547119615600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547119633600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547133560800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547133579400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547178621600, "kind": "pos", "playing": true, "beat": 15.051628472050652}
+{"t": 118547222684900, "kind": "pos", "playing": true, "beat": 15.124961805529892}
+{"t": 118547256381900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547256400100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547266993400, "kind": "pos", "playing": true, "beat": 15.216628472087905}
+{"t": 118547268542200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547268559600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547312067400, "kind": "pos", "playing": true, "beat": 15.289961805334315}
+{"t": 118547378053200, "kind": "pos", "playing": true, "beat": 15.418295138748363}
+{"t": 118547392277900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547392455800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547405258600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547405309600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547422578500, "kind": "pos", "playing": true, "beat": 15.491628471994773}
+{"t": 118547467423200, "kind": "pos", "playing": true, "beat": 15.583295138785616}
+{"t": 118547527742300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547527761100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547532167600, "kind": "pos", "playing": true, "beat": 15.693295138888061}
+{"t": 118547541450100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547541469600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547577388500, "kind": "pos", "playing": true, "beat": 15.784961805446073}
+{"t": 118547624544400, "kind": "pos", "playing": true, "beat": 15.858295138692483}
+{"t": 118547664675500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547664697700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547667909900, "kind": "pos", "playing": true, "beat": 15.949961805483326}
+{"t": 118547679418500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547679439400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547734559100, "kind": "pos", "playing": true, "beat": 16.05996180535294}
+{"t": 118547780229400, "kind": "pos", "playing": true, "beat": 16.151628472143784}
+{"t": 118547800996100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547801016100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547814945200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547814965600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547825113900, "kind": "pos", "playing": true, "beat": 16.224961805390194}
+{"t": 118547890262300, "kind": "pos", "playing": true, "beat": 16.353295138804242}
+{"t": 118547934314200, "kind": "pos", "playing": true, "beat": 16.426628472050652}
+{"t": 118547937440400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547937462700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118547950989900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547951013100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118547978862600, "kind": "pos", "playing": true, "beat": 16.518295138841495}
+{"t": 118548022481800, "kind": "pos", "playing": true, "beat": 16.591628472087905}
+{"t": 118548073378000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548073399600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548086456600, "kind": "pos", "playing": true, "beat": 16.70162847219035}
+{"t": 118548087797200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548087825700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548131340300, "kind": "pos", "playing": true, "beat": 16.793295138748363}
+{"t": 118548195642400, "kind": "pos", "playing": true, "beat": 16.903295138850808}
+{"t": 118548209627900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548209651900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548224666600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548224685900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548239997200, "kind": "pos", "playing": true, "beat": 16.99496180540882}
+{"t": 118548284398700, "kind": "pos", "playing": true, "beat": 17.06829513888806}
+{"t": 118548327758600, "kind": "pos", "playing": true, "beat": 17.159961805446073}
+{"t": 118548346128300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548346150600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548359641500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548359662000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548392577000, "kind": "pos", "playing": true, "beat": 17.26996180554852}
+{"t": 118548439644300, "kind": "pos", "playing": true, "beat": 17.36162847210653}
+{"t": 118548482947500, "kind": "pos", "playing": true, "beat": 17.43496180535294}
+{"t": 118548482982700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548483018200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548496484100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548496506200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548547810800, "kind": "pos", "playing": true, "beat": 17.544961805455387}
+{"t": 118548591431000, "kind": "pos", "playing": true, "beat": 17.6366284720134}
+{"t": 118548619390000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548619408300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548632995200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548633014700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548635782200, "kind": "pos", "playing": true, "beat": 17.70996180549264}
+{"t": 118548701361000, "kind": "pos", "playing": true, "beat": 17.838295138673857}
+{"t": 118548745661400, "kind": "pos", "playing": true, "beat": 17.9299618054647}
+{"t": 118548756438800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548756453600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548769918200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548769948800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548789597200, "kind": "pos", "playing": true, "beat": 18.00329513871111}
+{"t": 118548834212000, "kind": "pos", "playing": true, "beat": 18.07662847219035}
+{"t": 118548891374700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548891399700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118548899817000, "kind": "pos", "playing": true, "beat": 18.204961805371568}
+{"t": 118548905989000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548906018100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118548944029700, "kind": "pos", "playing": true, "beat": 18.278295138850808}
+{"t": 118548988170500, "kind": "pos", "playing": true, "beat": 18.36996180540882}
+{"t": 118549029010100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549029028400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549042494700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549042521300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549053208400, "kind": "pos", "playing": true, "beat": 18.479961805511266}
+{"t": 118549097149800, "kind": "pos", "playing": true, "beat": 18.57162847206928}
+{"t": 118549140178600, "kind": "pos", "playing": true, "beat": 18.64496180554852}
+{"t": 118549164961900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549164981700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549178166600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549178184500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549206169400, "kind": "pos", "playing": true, "beat": 18.773295138729736}
+{"t": 118549249006000, "kind": "pos", "playing": true, "beat": 18.846628472208977}
+{"t": 118549293890600, "kind": "pos", "playing": true, "beat": 18.919961805455387}
+{"t": 118549301316800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549301337400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549314873400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549314894400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549360423500, "kind": "pos", "playing": true, "beat": 19.048295138869435}
+{"t": 118549405113200, "kind": "pos", "playing": true, "beat": 19.121628472115844}
+{"t": 118549437572100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549437590800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549449114100, "kind": "pos", "playing": true, "beat": 19.213295138673857}
+{"t": 118549452016600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549452032000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549495594800, "kind": "pos", "playing": true, "beat": 19.286628472153097}
+{"t": 118549560504000, "kind": "pos", "playing": true, "beat": 19.414961805334315}
+{"t": 118549573780900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549573800600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549587934200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549587953100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549604441600, "kind": "pos", "playing": true, "beat": 19.488295138813555}
+{"t": 118549650030000, "kind": "pos", "playing": true, "beat": 19.579961805371568}
+{"t": 118549695525700, "kind": "pos", "playing": true, "beat": 19.653295138850808}
+{"t": 118549710775200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549710820300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549724373200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549724388000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549759631000, "kind": "pos", "playing": true, "beat": 19.781628472032025}
+{"t": 118549802925300, "kind": "pos", "playing": true, "beat": 19.854961805511266}
+{"t": 118549846978300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549847000700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549860442500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549860462600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549869132000, "kind": "pos", "playing": true, "beat": 19.983295138692483}
+{"t": 118549913630500, "kind": "pos", "playing": true, "beat": 20.056628472171724}
+{"t": 118549958898500, "kind": "pos", "playing": true, "beat": 20.148295138729736}
+{"t": 118549982924300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549982972200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118549996554000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118549996575900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550001163100, "kind": "pos", "playing": true, "beat": 20.221628472208977}
+{"t": 118550069201700, "kind": "pos", "playing": true, "beat": 20.349961805390194}
+{"t": 118550113275300, "kind": "pos", "playing": true, "beat": 20.423295138869435}
+{"t": 118550119465600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550119481200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550133723000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550133746400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550157403200, "kind": "pos", "playing": true, "beat": 20.496628472115844}
+{"t": 118550222521800, "kind": "pos", "playing": true, "beat": 20.624961805529892}
+{"t": 118550255090800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550255112500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550266926600, "kind": "pos", "playing": true, "beat": 20.698295138776302}
+{"t": 118550268442400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550268461300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550310872400, "kind": "pos", "playing": true, "beat": 20.789961805334315}
+{"t": 118550377487400, "kind": "pos", "playing": true, "beat": 20.918295138748363}
+{"t": 118550392800000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550392845300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550406616200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550406632800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550420580200, "kind": "pos", "playing": true, "beat": 20.991628471994773}
+{"t": 118550465527800, "kind": "pos", "playing": true, "beat": 21.064961805474013}
+{"t": 118550510403400, "kind": "pos", "playing": true, "beat": 21.156628472032025}
+{"t": 118550528006300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550528054300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550542235500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550542258500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550577205600, "kind": "pos", "playing": true, "beat": 21.284961805446073}
+{"t": 118550621015100, "kind": "pos", "playing": true, "beat": 21.358295138692483}
+{"t": 118550664438000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550664457300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550665987300, "kind": "pos", "playing": true, "beat": 21.431628472171724}
+{"t": 118550678531500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550678545500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550733094600, "kind": "pos", "playing": true, "beat": 21.55996180535294}
+{"t": 118550778126700, "kind": "pos", "playing": true, "beat": 21.651628472143784}
+{"t": 118550800470400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550800492400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550814356900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550814376400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550821296200, "kind": "pos", "playing": true, "beat": 21.724961805390194}
+{"t": 118550866493100, "kind": "pos", "playing": true, "beat": 21.798295138869435}
+{"t": 118550933704800, "kind": "pos", "playing": true, "beat": 21.926628472050652}
+{"t": 118550936843900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550936864900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118550951545400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550951560400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118550977113400, "kind": "pos", "playing": true, "beat": 22.018295138841495}
+{"t": 118551020756900, "kind": "pos", "playing": true, "beat": 22.091628472087905}
+{"t": 118551074144500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551074164200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551087398500, "kind": "pos", "playing": true, "beat": 22.20162847219035}
+{"t": 118551087443500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551087453700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551132310200, "kind": "pos", "playing": true, "beat": 22.293295138748363}
+{"t": 118551176616500, "kind": "pos", "playing": true, "beat": 22.366628471994773}
+{"t": 118551210019900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551210040600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551221032900, "kind": "pos", "playing": true, "beat": 22.458295138785616}
+{"t": 118551224111600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551224129200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551286963600, "kind": "pos", "playing": true, "beat": 22.586628472199664}
+{"t": 118551330552600, "kind": "pos", "playing": true, "beat": 22.659961805446073}
+{"t": 118551346070900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551346091500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551359838600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551359863300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551372403500, "kind": "pos", "playing": true, "beat": 22.733295138692483}
+{"t": 118551439060200, "kind": "pos", "playing": true, "beat": 22.86162847210653}
+{"t": 118551482888700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551482913800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551484465100, "kind": "pos", "playing": true, "beat": 22.93496180535294}
+{"t": 118551497037700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551497054500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551528990600, "kind": "pos", "playing": true, "beat": 23.026628472143784}
+{"t": 118551592686200, "kind": "pos", "playing": true, "beat": 23.1366284720134}
+{"t": 118551618946400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551618964800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551633488700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551633507800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551638907800, "kind": "pos", "playing": true, "beat": 23.20996180549264}
+{"t": 118551682455800, "kind": "pos", "playing": true, "beat": 23.301628472050652}
+{"t": 118551727260400, "kind": "pos", "playing": true, "beat": 23.393295138841495}
+{"t": 118551755667100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551755684900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551770271500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551770289700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551794685800, "kind": "pos", "playing": true, "beat": 23.521628472022712}
+{"t": 118551838473600, "kind": "pos", "playing": true, "beat": 23.594961805501953}
+{"t": 118551881686600, "kind": "pos", "playing": true, "beat": 23.668295138748363}
+{"t": 118551892393100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551892410300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118551906038200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551906055900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118551949400100, "kind": "pos", "playing": true, "beat": 23.778295138850808}
+{"t": 118552000075000, "kind": "pos", "playing": true, "beat": 23.888295138720423}
+{"t": 118552028400600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552028427600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552042666100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552042702600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552049042700, "kind": "pos", "playing": true, "beat": 23.961628472199664}
+{"t": 118552097134000, "kind": "pos", "playing": true, "beat": 24.053295138757676}
+{"t": 118552145717800, "kind": "pos", "playing": true, "beat": 24.14496180554852}
+{"t": 118552165993000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552166020400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552178621200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552178650800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552194406000, "kind": "pos", "playing": true, "beat": 24.23662847210653}
+{"t": 118552241041900, "kind": "pos", "playing": true, "beat": 24.328295138664544}
+{"t": 118552290389800, "kind": "pos", "playing": true, "beat": 24.401628472143784}
+{"t": 118552301670900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552301709300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552316161800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552316189200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552361262900, "kind": "pos", "playing": true, "beat": 24.548295138869435}
+{"t": 118552410173000, "kind": "pos", "playing": true, "beat": 24.621628472115844}
+{"t": 118552438572300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552438610200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552451177900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552451202700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552459074700, "kind": "pos", "playing": true, "beat": 24.713295138673857}
+{"t": 118552509958400, "kind": "pos", "playing": true, "beat": 24.823295138776302}
+{"t": 118552560085400, "kind": "pos", "playing": true, "beat": 24.914961805334315}
+{"t": 118552574363900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552574419400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552587194800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552587215300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552609296300, "kind": "pos", "playing": true, "beat": 24.988295138813555}
+{"t": 118552660109900, "kind": "pos", "playing": true, "beat": 25.079961805371568}
+{"t": 118552709323900, "kind": "pos", "playing": true, "beat": 25.189961805474013}
+{"t": 118552709368500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552709379800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552725521600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552725541800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552755228800, "kind": "pos", "playing": true, "beat": 25.281628472032025}
+{"t": 118552802747300, "kind": "pos", "playing": true, "beat": 25.354961805511266}
+{"t": 118552847278800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552847322800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552852042900, "kind": "pos", "playing": true, "beat": 25.44662847206928}
+{"t": 118552859981800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552860002600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552900473200, "kind": "pos", "playing": true, "beat": 25.51996180554852}
+{"t": 118552953799200, "kind": "pos", "playing": true, "beat": 25.629961805418134}
+{"t": 118552984116700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552984137700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118552996871200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118552996894700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553004615700, "kind": "pos", "playing": true, "beat": 25.721628472208977}
+{"t": 118553052193600, "kind": "pos", "playing": true, "beat": 25.81329513876699}
+{"t": 118553120208800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553120231000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553124908300, "kind": "pos", "playing": true, "beat": 25.941628472181037}
+{"t": 118553134549300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553134568900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553175653800, "kind": "pos", "playing": true, "beat": 26.03329513873905}
+{"t": 118553226519300, "kind": "pos", "playing": true, "beat": 26.124961805529892}
+{"t": 118553256614500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553256638100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553269193400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553269215000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553275576700, "kind": "pos", "playing": true, "beat": 26.216628472087905}
+{"t": 118553325648400, "kind": "pos", "playing": true, "beat": 26.308295138878748}
+{"t": 118553373240500, "kind": "pos", "playing": true, "beat": 26.39996180543676}
+{"t": 118553392022900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553392047000, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553406220700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553406273100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553421064000, "kind": "pos", "playing": true, "beat": 26.491628471994773}
+{"t": 118553467809400, "kind": "pos", "playing": true, "beat": 26.583295138785616}
+{"t": 118553513817200, "kind": "pos", "playing": true, "beat": 26.656628472032025}
+{"t": 118553529073200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553529094200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553542595000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553542615100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553562395100, "kind": "pos", "playing": true, "beat": 26.74829513882287}
+{"t": 118553609411200, "kind": "pos", "playing": true, "beat": 26.83996180538088}
+{"t": 118553664139500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553664198400, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553679818100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553679857900, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553681792200, "kind": "pos", "playing": true, "beat": 26.96829513879493}
+{"t": 118553729339000, "kind": "pos", "playing": true, "beat": 27.05996180535294}
+{"t": 118553775814300, "kind": "pos", "playing": true, "beat": 27.151628472143784}
+{"t": 118553801677000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553801728200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553815874100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553815897700, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553823591600, "kind": "pos", "playing": true, "beat": 27.224961805390194}
+{"t": 118553871950800, "kind": "pos", "playing": true, "beat": 27.316628472181037}
+{"t": 118553919040900, "kind": "pos", "playing": true, "beat": 27.389961805427447}
+{"t": 118553938634100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553938653600, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118553951416600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553951449500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118553970301600, "kind": "pos", "playing": true, "beat": 27.48162847221829}
+{"t": 118554016888400, "kind": "pos", "playing": true, "beat": 27.591628472087905}
+{"t": 118554075185600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554075207800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554088681400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554088706800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554092057300, "kind": "pos", "playing": true, "beat": 27.70162847219035}
+{"t": 118554141688300, "kind": "pos", "playing": true, "beat": 27.811628472059965}
+{"t": 118554190182500, "kind": "pos", "playing": true, "beat": 27.903295138850808}
+{"t": 118554210501800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554210522300, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554225031300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554225053500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554239188200, "kind": "pos", "playing": true, "beat": 27.99496180540882}
+{"t": 118554284891400, "kind": "pos", "playing": true, "beat": 28.06829513888806}
+{"t": 118554332503300, "kind": "pos", "playing": true, "beat": 28.159961805446073}
+{"t": 118554347165500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554347188500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554361159500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554361183200, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554377630300, "kind": "pos", "playing": true, "beat": 28.251628472004086}
+{"t": 118554427039400, "kind": "pos", "playing": true, "beat": 28.324961805483326}
+{"t": 118554473577900, "kind": "pos", "playing": true, "beat": 28.41662847204134}
+{"t": 118554483452800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554483507800, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554498038400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554498060100, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_on", "channel": 1, "pitch": 76, "velocity": 100}
+{"t": 118554520933300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554520958500, "kind": "midi", "port": "GENESIS Bass 3", "type": "note_off", "channel": 1, "pitch": 76, "velocity": 0}
+{"t": 118554522477300, "kind": "pos", "playing": false, "beat": 28.50829513883218}
+{"t": 118554593827300, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554639584100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554684977300, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554732802100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554780022400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554829690400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554899470600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554944145800, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118554989918100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555038389300, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555085707500, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555135173000, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555185245900, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555235272200, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555285360600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555336151500, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555386140300, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555436235800, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555507359700, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555554416600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555598947100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555644773800, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555691486700, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555738378300, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555809001000, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555854688400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555904560800, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118555952774900, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556000340900, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556048864100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556096519300, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556170056500, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556215456700, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556265240800, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556314390600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556359857400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556406139000, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556455182400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556505829400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556556375600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556606421700, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556655576900, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556706391600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556779440200, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556830343400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556879076000, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556928699000, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118556976440000, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557026387100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557074150100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557120690400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557167685900, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557213257600, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557286351100, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557336505800, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557383599400, "kind": "pos", "playing": false, "beat": 28.544999999925494}
+{"t": 118557429739900, "kind": "pos", "playing": false, "beat": 28.544999999925494}

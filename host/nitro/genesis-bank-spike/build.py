@@ -37,23 +37,33 @@ PROJECT = json.loads((HERE / "bitwig-project.json").read_text(encoding="utf-8"))
 NAME = PROJECT["name"]
 UUID = PROJECT["identity"]["uuid"]
 CREATOR = PROJECT["identity"]["creator"]
-DESCRIPTION = "GENESIS Spike B: two bank slots, slot B written through the note input, swapped at the next bar."
+DESCRIPTION = ("GENESIS Spike B: two bank slots, the inactive slot written through the note input, swapped at the "
+               "next bar; both slots and the active slot persist in five data arrays.")
 KEYWORDS = "genesis spike bank test"
-REVISION = 1
+REVISION = 2
 WIDTH, HEIGHT = 64, 53
 COMPONENT = "genesis_bank_spike"
 
 DENSITY_ID = "rhythm.density"
 REVERT_ID = "action.revert"
 DENSITY_DEFAULT = 1.0
+# Persistent bank state: five native data_array_components of 256 floats (page
+# size of upstream modulators/gesture-loop), layout in genesis_bank_spike.nitro.
+STATE_PAGES = 5
+STATE_SIZE = 256
+STATE_EVENT_TYPE = f"[ {STATE_SIZE} x float ]"
+STATE_ID = "GENESIS_BANK_SPIKE_STATE_V1_P{page}"
 
 TRANSPORT = (("transport_playing", 0), ("beat_time", 1), ("beats_per_frame", 2))
 NOTE_ABI = "{i32, i32, i32, float, i32, i32, i32, [ 16 x i8 ]}"
 EXPECTED_INPUTS = (
-    ("density", 1, 1), ("transport_playing", 3, 1), ("beat_time", 1, 1),
-    ("beats_per_frame", 1, 1), ("revert", 2, 1), ("note_thru", 2, 0),
+    ("density", 1, 1), ("transport_playing", 3, 1), ("beat_time", 1, 1), ("beats_per_frame", 1, 1),
+    *((f"restore{page}", 3, 1) for page in range(STATE_PAGES)),
+    ("revert", 2, 1), ("note_thru", 2, 0),
 )
-EXPECTED_OUTPUTS = (("ui_state", 1, 4), ("ui_debug", 1, 4), ("note_out", 2, 0))
+EXPECTED_OUTPUTS = (("ui_state", 1, 4), ("ui_debug", 1, 4),
+                    *((f"saved{page}", 2, 0) for page in range(STATE_PAGES)), ("note_out", 2, 0))
+NOTE_OUT_INDEX = 2 + STATE_PAGES
 
 v, obj = panel.value, panel.obj
 
@@ -63,6 +73,12 @@ def configure_core(atom: dict, payload: bytes, profile: dict) -> None:
     name, ports = compiled_ports(compiler_profiles.unpack_ast(payload, profile), native_note_abi=True)
     if name != COMPONENT:
         raise ValueError(f"expected Nitro component {COMPONENT}, found {name}")
+    # The f32[256] state event outputs use the array-event descriptor of upstream
+    # gesture-loop's saved pages (channels 0, byte size, "[ N x float ]").
+    for port in ports[False]:
+        if port["name#8557"].startswith("saved"):
+            port.update({"channel_count#8559": 0, "event_size#8565": STATE_SIZE * 4,
+                         "event_type#8566": STATE_EVENT_TYPE})
     for is_input, key, expected in ((True, "nitro_inputs#15756", EXPECTED_INPUTS),
                                     (False, "nitro_outputs#15757", EXPECTED_OUTPUTS)):
         actual = tuple((p["name#8557"], p["kind#8561"], p["channel_count#8559"]) for p in ports[is_input])
@@ -73,6 +89,12 @@ def configure_core(atom: dict, payload: bytes, profile: dict) -> None:
                                              output=not is_input), p)
             for p in ports[is_input]
         ])
+    # A 1,024-byte event size does not fit the template's Byte field; upstream
+    # gesture-loop stores sizes above 255 as Int32 (configure_port).
+    for entry in atom["fields"]["nitro_outputs#15757"]["value"]:
+        fields = entry["Object"]["fields"]
+        if fields["name#8557"]["value"].startswith("saved"):
+            fields["event_size#8565"] = v("Int32", STATE_SIZE * 4)
     for port in (ports[True][-1], ports[False][-1]):
         if port["event_type#8566"] != NOTE_ABI:
             raise ValueError(f"{port['name#8557']} is not the native NoteEvent ABI")
@@ -100,6 +122,16 @@ def trigger_item(bounds: tuple[int, int, int, int]) -> dict:
     })
 
 
+def state_array(page: int) -> dict:
+    """Native persistent float array (class 1870), as upstream gesture-loop builds it."""
+    return obj(1870, "data_array_component", {
+        "settings#6194": v("Object", current.component_settings()),
+        "preset_identifier#6614": v("String", STATE_ID.format(page=page)),
+        "data#6609": v("FloatArray", [0.0] * STATE_SIZE),
+        "data_size#6613": v("Int32", STATE_SIZE),
+    })
+
+
 def build_document(payload: bytes, profile: dict) -> dict:
     document = source_shell.note_effect()
     body = document["body"]
@@ -123,6 +155,7 @@ def build_document(payload: bytes, profile: dict) -> dict:
         "use_double_precision_beattime#10070": v("Bool", True),
     })
     trigger = trigger_atom()
+    states = [state_array(page) for page in range(STATE_PAGES)]
     density = configure_decimal(old[289], DecimalSpec("Density", DENSITY_ID, 0.0, 1.0, DENSITY_DEFAULT, 1))
     panel.field(density, "short_name#821", "Dens")
     panel.field(density["fields"]["value_type#702"]["value"], "unit#296", 1)  # percent display
@@ -132,8 +165,17 @@ def build_document(payload: bytes, profile: dict) -> dict:
     panel.field(note_wire["Object"], "source_component#248", note_input, "Object")
     proxy_slot.clear()
     proxy_slot["ObjectRef"] = 0
+    # As in upstream gesture-loop and GENESIS Spike, each data array is owned inline
+    # by the core's restore connection and registered in the root child list by reference.
+    state_wires = []
+    for state in states:
+        state_wire = panel.connection()
+        panel.field(state_wire["Object"], "source_component#248", state, "Object")
+        state_wires.append(state_wire)
     panel.connections(core, [wire(density), *(wire(transport, index) for _, index in TRANSPORT),
-                             wire(trigger), note_wire])
+                             *state_wires, wire(trigger), note_wire])
+    for page, state in enumerate(states):
+        panel.connections(state, [wire(core, 2 + page)])  # savedN -> data array N (feedback boundary)
 
     shader = (HERE / "panel.sksl").read_text(encoding="utf-8")
     shader_hash = hashlib.sha256(shader.encode("utf-8")).hexdigest()[:16].upper()
@@ -171,10 +213,12 @@ def build_document(payload: bytes, profile: dict) -> dict:
     panel.field(old[1680], "width#6232", WIDTH)
     panel.field(old[1680], "height#6233", HEIGHT)
     panel.field(old[1680], "expressions#6277", [], "ObjectList")
+    state_entries = [{"ObjectRef": 0} for _ in states]
     panel.field(body, "child_components#173",
-                [{"Object": item} for item in (transport, trigger, density, core, drawing)])
+                [*({"Object": item} for item in (transport, trigger, density, core)), *state_entries,
+                 {"Object": drawing}])
     output = body["fields"]["proxy_out_ports#178"]["value"][0]["Object"]
-    panel.connections(output, [wire(core, 2)])
+    panel.connections(output, [wire(core, NOTE_OUT_INDEX)])
 
     for key, data in {
         "device_UUID#385": UUID, "device_name#386": NAME, "creator#387": CREATOR,
@@ -201,6 +245,8 @@ def build_document(payload: bytes, profile: dict) -> dict:
     objects = list(graph.iter_owned_objects(body))
     ids = {id(item): index for index, item in enumerate(objects, 1)}
     proxy_slot["ObjectRef"] = ids[id(note_input)]
+    for entry, state in zip(state_entries, states):
+        entry["ObjectRef"] = ids[id(state)]
     for reference, target in bindings:
         reference["value"] = ids[id(target)]
     assert all(1 <= ref <= len(objects) for item in objects for ref in graph.direct_refs(item))

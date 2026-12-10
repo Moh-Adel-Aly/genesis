@@ -1,0 +1,10 @@
+transport play bar 9.066
+transport jump bar 9.066 bar 0.009
+transport stop bar 7.127
+GENESIS Pad 2  pitch 71                 at bar 9.066
+GENESIS Pad 2  status key 1 vel 81      at bar 2.668
+GENESIS Bass 3 status key 1 vel 81      at bar 2.668
+GENESIS Pad 2  pitch 76                 at bar 2.988
+GENESIS Pad 2  status key 10 vel 81     at bar 2.988
+GENESIS Bass 3 status key 10 vel 81     at bar 2.988
+stuck notes: none

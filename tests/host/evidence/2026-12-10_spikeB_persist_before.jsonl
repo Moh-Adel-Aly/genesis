@@ -1,0 +1,835 @@
+{"t": 118368628760300, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368677258900, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368726929700, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368776001200, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368824722600, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368872508900, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368922152600, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118368969577100, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369018851200, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369068028700, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369117616700, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369191181100, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369238848900, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369283383300, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369332616000, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369378866000, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369427628700, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369474322300, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369542100600, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369590129000, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369638001000, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369686894000, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369735580600, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369784333700, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369831728800, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369878966100, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369948338000, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118369995999100, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118370045301200, "kind": "pos", "playing": false, "beat": 0.0}
+{"t": 118370091791900, "kind": "pos", "playing": true, "beat": 0.0}
+{"t": 118370113794100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370113815900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 10, "velocity": 72}
+{"t": 118370138805400, "kind": "pos", "playing": true, "beat": 0.0}
+{"t": 118370157708000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 10, "velocity": 0}
+{"t": 118370186296700, "kind": "pos", "playing": true, "beat": 0.09162847208790481}
+{"t": 118370238754200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118370251749100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370258123200, "kind": "pos", "playing": true, "beat": 0.21996180550195277}
+{"t": 118370309531000, "kind": "pos", "playing": true, "beat": 0.31162847205996513}
+{"t": 118370353737900, "kind": "pos", "playing": true, "beat": 0.40329513885080814}
+{"t": 118370374100500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118370388545500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370402164100, "kind": "pos", "playing": true, "beat": 0.4949618054088205}
+{"t": 118370451211200, "kind": "pos", "playing": true, "beat": 0.5866284721996635}
+{"t": 118370498630000, "kind": "pos", "playing": true, "beat": 0.6599618054460734}
+{"t": 118370509506400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118370524042700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370547879000, "kind": "pos", "playing": true, "beat": 0.7516284720040858}
+{"t": 118370596116300, "kind": "pos", "playing": true, "beat": 0.8432951387949288}
+{"t": 118370647657200, "kind": "pos", "playing": true, "beat": 0.9349618053529412}
+{"t": 118370647700300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118370660357700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370693292300, "kind": "pos", "playing": true, "beat": 1.0266284721437842}
+{"t": 118370764766500, "kind": "pos", "playing": true, "beat": 1.1549618053250015}
+{"t": 118370783016000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118370797181500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370812911200, "kind": "pos", "playing": true, "beat": 1.228295138804242}
+{"t": 118370861787100, "kind": "pos", "playing": true, "beat": 1.3199618053622544}
+{"t": 118370909110500, "kind": "pos", "playing": true, "beat": 1.4116284721530974}
+{"t": 118370919320400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118370933578000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118370957957200, "kind": "pos", "playing": true, "beat": 1.5032951387111098}
+{"t": 118371005766500, "kind": "pos", "playing": true, "beat": 1.5949618055019528}
+{"t": 118371055606300, "kind": "pos", "playing": true, "beat": 1.6866284720599651}
+{"t": 118371057305600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371070554100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371103832000, "kind": "pos", "playing": true, "beat": 1.7599618055392057}
+{"t": 118371152204600, "kind": "pos", "playing": true, "beat": 1.851628472097218}
+{"t": 118371192053300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371203393100, "kind": "pos", "playing": true, "beat": 1.9616284721996635}
+{"t": 118371206792600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371274975300, "kind": "pos", "playing": true, "beat": 2.089961805380881}
+{"t": 118371321420900, "kind": "pos", "playing": true, "beat": 2.1632951388601214}
+{"t": 118371328187200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371343022000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371371960400, "kind": "pos", "playing": true, "beat": 2.2549618054181337}
+{"t": 118371418082700, "kind": "pos", "playing": true, "beat": 2.3466284722089767}
+{"t": 118371462789700, "kind": "pos", "playing": true, "beat": 2.438295138766989}
+{"t": 118371464693500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371478352000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371509208100, "kind": "pos", "playing": true, "beat": 2.511628472013399}
+{"t": 118371559576500, "kind": "pos", "playing": true, "beat": 2.603295138804242}
+{"t": 118371601280800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371607596400, "kind": "pos", "playing": true, "beat": 2.6949618053622544}
+{"t": 118371614768700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371681488900, "kind": "pos", "playing": true, "beat": 2.8232951387763023}
+{"t": 118371728664800, "kind": "pos", "playing": true, "beat": 2.9149618053343147}
+{"t": 118371738575300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371751529800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371777111800, "kind": "pos", "playing": true, "beat": 3.0066284721251577}
+{"t": 118371825669900, "kind": "pos", "playing": true, "beat": 3.09829513868317}
+{"t": 118371871989300, "kind": "pos", "playing": true, "beat": 3.189961805474013}
+{"t": 118371873635600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118371888310800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118371919699900, "kind": "pos", "playing": true, "beat": 3.263295138720423}
+{"t": 118371969239500, "kind": "pos", "playing": true, "beat": 3.354961805511266}
+{"t": 118372010582400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372019036900, "kind": "pos", "playing": true, "beat": 3.4466284720692784}
+{"t": 118372022946200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372087879300, "kind": "pos", "playing": true, "beat": 3.5749618054833263}
+{"t": 118372136095900, "kind": "pos", "playing": true, "beat": 3.6666284720413387}
+{"t": 118372146655700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372161186200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372182203500, "kind": "pos", "playing": true, "beat": 3.739961805520579}
+{"t": 118372232224600, "kind": "pos", "playing": true, "beat": 3.8316284720785916}
+{"t": 118372279373300, "kind": "pos", "playing": true, "beat": 3.9232951388694346}
+{"t": 118372282503700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372296820900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372329150200, "kind": "pos", "playing": true, "beat": 4.014961805427447}
+{"t": 118372378537300, "kind": "pos", "playing": true, "beat": 4.10662847221829}
+{"t": 118372419342000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372425608700, "kind": "pos", "playing": true, "beat": 4.198295138776302}
+{"t": 118372433609300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372478303600, "kind": "pos", "playing": true, "beat": 4.289961805334315}
+{"t": 118372526055400, "kind": "pos", "playing": true, "beat": 4.381628472125158}
+{"t": 118372556132500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372568735600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372574677400, "kind": "pos", "playing": true, "beat": 4.47329513868317}
+{"t": 118372648838900, "kind": "pos", "playing": true, "beat": 4.601628472097218}
+{"t": 118372692997500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372699590100, "kind": "pos", "playing": true, "beat": 4.693295138888061}
+{"t": 118372705931100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372746707800, "kind": "pos", "playing": true, "beat": 4.784961805446073}
+{"t": 118372798409500, "kind": "pos", "playing": true, "beat": 4.876628472004086}
+{"t": 118372828173200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372841135300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372843488700, "kind": "pos", "playing": true, "beat": 4.968295138794929}
+{"t": 118372890224500, "kind": "pos", "playing": true, "beat": 5.041628472041339}
+{"t": 118372935723000, "kind": "pos", "playing": true, "beat": 5.133295138832182}
+{"t": 118372964307200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118372977936600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118372984121500, "kind": "pos", "playing": true, "beat": 5.224961805390194}
+{"t": 118373029472300, "kind": "pos", "playing": true, "beat": 5.298295138869435}
+{"t": 118373102034800, "kind": "pos", "playing": true, "beat": 5.444961805362254}
+{"t": 118373102114900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373115088900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373150359700, "kind": "pos", "playing": true, "beat": 5.518295138841495}
+{"t": 118373196921200, "kind": "pos", "playing": true, "beat": 5.609961805399507}
+{"t": 118373237116200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373243245200, "kind": "pos", "playing": true, "beat": 5.70162847219035}
+{"t": 118373251291500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373290276600, "kind": "pos", "playing": true, "beat": 5.77496180543676}
+{"t": 118373339188000, "kind": "pos", "playing": true, "beat": 5.8666284719947726}
+{"t": 118373374389800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373386651700, "kind": "pos", "playing": true, "beat": 5.958295138785616}
+{"t": 118373386710200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373457494900, "kind": "pos", "playing": true, "beat": 6.0866284721996635}
+{"t": 118373505216400, "kind": "pos", "playing": true, "beat": 6.178295138757676}
+{"t": 118373508996600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373522614500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373549301500, "kind": "pos", "playing": true, "beat": 6.251628472004086}
+{"t": 118373598644300, "kind": "pos", "playing": true, "beat": 6.343295138794929}
+{"t": 118373646702000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373647841500, "kind": "pos", "playing": true, "beat": 6.434961805352941}
+{"t": 118373660701200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373714070800, "kind": "pos", "playing": true, "beat": 6.563295138766989}
+{"t": 118373760810600, "kind": "pos", "playing": true, "beat": 6.6549618053250015}
+{"t": 118373783371300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373797936700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373807636900, "kind": "pos", "playing": true, "beat": 6.728295138804242}
+{"t": 118373853312700, "kind": "pos", "playing": true, "beat": 6.819961805362254}
+{"t": 118373903077700, "kind": "pos", "playing": true, "beat": 6.911628472153097}
+{"t": 118373920006300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118373932296300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118373951596800, "kind": "pos", "playing": true, "beat": 7.00329513871111}
+{"t": 118374000247700, "kind": "pos", "playing": true, "beat": 7.07662847219035}
+{"t": 118374048199700, "kind": "pos", "playing": true, "beat": 7.168295138748363}
+{"t": 118374056377400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374068450400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374117533200, "kind": "pos", "playing": true, "beat": 7.296628472162411}
+{"t": 118374166183600, "kind": "pos", "playing": true, "beat": 7.388295138720423}
+{"t": 118374192984100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374205342400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374215060300, "kind": "pos", "playing": true, "beat": 7.479961805511266}
+{"t": 118374263091800, "kind": "pos", "playing": true, "beat": 7.571628472069278}
+{"t": 118374311601200, "kind": "pos", "playing": true, "beat": 7.644961805548519}
+{"t": 118374329511800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374341786300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374358204700, "kind": "pos", "playing": true, "beat": 7.736628472106531}
+{"t": 118374406491700, "kind": "pos", "playing": true, "beat": 7.828295138664544}
+{"t": 118374453357500, "kind": "pos", "playing": true, "beat": 7.919961805455387}
+{"t": 118374464735000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374479430600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374530945500, "kind": "pos", "playing": true, "beat": 8.048295138869435}
+{"t": 118374556052500, "kind": "pos", "playing": true, "beat": 8.103295138804242}
+{"t": 118374601100300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374615254600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374626463000, "kind": "pos", "playing": true, "beat": 8.23162847221829}
+{"t": 118374674956000, "kind": "pos", "playing": true, "beat": 8.323295138776302}
+{"t": 118374721815900, "kind": "pos", "playing": true, "beat": 8.414961805334315}
+{"t": 118374737163700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374752260600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374769691500, "kind": "pos", "playing": true, "beat": 8.488295138813555}
+{"t": 118374818083600, "kind": "pos", "playing": true, "beat": 8.579961805371568}
+{"t": 118374864808900, "kind": "pos", "playing": true, "beat": 8.67162847216241}
+{"t": 118374872506800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118374888507600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118374925096500, "kind": "pos", "playing": true, "beat": 8.781628472032025}
+{"t": 118374925165600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 1, "velocity": 73}
+{"t": 118374967971900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 1, "velocity": 0}
+{"t": 118374974424100, "kind": "pos", "playing": true, "beat": 8.854961805511266}
+{"t": 118375010909100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375023900300, "kind": "pos", "playing": true, "beat": 8.946628472069278}
+{"t": 118375023967100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375071438800, "kind": "pos", "playing": true, "beat": 9.038295138860121}
+{"t": 118375118001200, "kind": "pos", "playing": true, "beat": 9.129961805418134}
+{"t": 118375147905000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375158926000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375162837900, "kind": "pos", "playing": true, "beat": 9.221628472208977}
+{"t": 118375235877000, "kind": "pos", "playing": true, "beat": 9.349961805390194}
+{"t": 118375284785800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375286315700, "kind": "pos", "playing": true, "beat": 9.441628472181037}
+{"t": 118375297981000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375336122800, "kind": "pos", "playing": true, "beat": 9.53329513873905}
+{"t": 118375386285600, "kind": "pos", "playing": true, "beat": 9.624961805529892}
+{"t": 118375420087600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375433213100, "kind": "pos", "playing": true, "beat": 9.716628472087905}
+{"t": 118375433272700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375479359000, "kind": "pos", "playing": true, "beat": 9.789961805334315}
+{"t": 118375527090600, "kind": "pos", "playing": true, "beat": 9.881628472125158}
+{"t": 118375555564500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375570723600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375575363300, "kind": "pos", "playing": true, "beat": 9.97329513868317}
+{"t": 118375625729600, "kind": "pos", "playing": true, "beat": 10.04662847216241}
+{"t": 118375674239800, "kind": "pos", "playing": true, "beat": 10.156628472032025}
+{"t": 118375691682400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375706327300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375722222300, "kind": "pos", "playing": true, "beat": 10.248295138822868}
+{"t": 118375772958400, "kind": "pos", "playing": true, "beat": 10.33996180538088}
+{"t": 118375828366100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375842415800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375843876100, "kind": "pos", "playing": true, "beat": 10.468295138794929}
+{"t": 118375892141600, "kind": "pos", "playing": true, "beat": 10.559961805352941}
+{"t": 118375942379400, "kind": "pos", "playing": true, "beat": 10.651628472143784}
+{"t": 118375963536600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118375979435000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118375989475600, "kind": "pos", "playing": true, "beat": 10.724961805390194}
+{"t": 118376037274400, "kind": "pos", "playing": true, "beat": 10.816628472181037}
+{"t": 118376082197800, "kind": "pos", "playing": true, "beat": 10.90829513873905}
+{"t": 118376101545200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118376114104000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118376131373700, "kind": "pos", "playing": true, "beat": 10.98162847221829}
+{"t": 118376178467800, "kind": "pos", "playing": true, "beat": 11.073295138776302}
+{"t": 118376238040200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118376249243900, "kind": "pos", "playing": true, "beat": 11.20162847219035}
+{"t": 118376250915400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118376299103000, "kind": "pos", "playing": true, "beat": 11.293295138748363}
+{"t": 118376346182000, "kind": "pos", "playing": true, "beat": 11.384961805539206}
+{"t": 118376373095400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118376387414700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118376395278200, "kind": "pos", "playing": true, "beat": 11.476628472097218}
+{"t": 118376444855800, "kind": "pos", "playing": true, "beat": 11.549961805343628}
+{"t": 118376493068000, "kind": "pos", "playing": true, "beat": 11.659961805446073}
+{"t": 118376510246300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118376523193600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118376540512700, "kind": "pos", "playing": true, "beat": 11.751628472004086}
+{"t": 118376588578900, "kind": "pos", "playing": true, "beat": 11.824961805483326}
+{"t": 118376632883000, "kind": "pos", "playing": true, "beat": 11.916628472041339}
+{"t": 118376647194400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118376659438000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118376659464600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 10, "velocity": 73}
+{"t": 118376702273400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 10, "velocity": 0}
+{"t": 118376703770300, "kind": "pos", "playing": true, "beat": 12.026628472143784}
+{"t": 118376750756100, "kind": "pos", "playing": true, "beat": 12.136628472013399}
+{"t": 118376783667300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118376796223400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118376797760700, "kind": "pos", "playing": true, "beat": 12.20996180549264}
+{"t": 118376845228800, "kind": "pos", "playing": true, "beat": 12.301628472050652}
+{"t": 118376892252900, "kind": "pos", "playing": true, "beat": 12.393295138841495}
+{"t": 118376919578200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118376932158500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118376962031300, "kind": "pos", "playing": true, "beat": 12.521628472022712}
+{"t": 118377008916300, "kind": "pos", "playing": true, "beat": 12.594961805501953}
+{"t": 118377054843700, "kind": "pos", "playing": true, "beat": 12.686628472059965}
+{"t": 118377056428800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377069218300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377101017700, "kind": "pos", "playing": true, "beat": 12.778295138850808}
+{"t": 118377146075800, "kind": "pos", "playing": true, "beat": 12.851628472097218}
+{"t": 118377190639700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377194834800, "kind": "pos", "playing": true, "beat": 12.943295138888061}
+{"t": 118377206106300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377266444800, "kind": "pos", "playing": true, "beat": 13.071628472069278}
+{"t": 118377312802800, "kind": "pos", "playing": true, "beat": 13.163295138860121}
+{"t": 118377328978600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377341786500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377361794800, "kind": "pos", "playing": true, "beat": 13.254961805418134}
+{"t": 118377410830300, "kind": "pos", "playing": true, "beat": 13.328295138664544}
+{"t": 118377455130700, "kind": "pos", "playing": true, "beat": 13.419961805455387}
+{"t": 118377463991300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377478294100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377501890300, "kind": "pos", "playing": true, "beat": 13.493295138701797}
+{"t": 118377572682400, "kind": "pos", "playing": true, "beat": 13.639961805427447}
+{"t": 118377601087800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377614710900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377622427400, "kind": "pos", "playing": true, "beat": 13.73162847221829}
+{"t": 118377671156300, "kind": "pos", "playing": true, "beat": 13.8049618054647}
+{"t": 118377721536400, "kind": "pos", "playing": true, "beat": 13.896628472022712}
+{"t": 118377737503600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377751812200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377768827600, "kind": "pos", "playing": true, "beat": 13.988295138813555}
+{"t": 118377816881000, "kind": "pos", "playing": true, "beat": 14.079961805371568}
+{"t": 118377863446600, "kind": "pos", "playing": true, "beat": 14.17162847216241}
+{"t": 118377874740300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118377887738600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118377911670200, "kind": "pos", "playing": true, "beat": 14.263295138720423}
+{"t": 118377958918400, "kind": "pos", "playing": true, "beat": 14.336628472199664}
+{"t": 118378010367400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378023678600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378030209500, "kind": "pos", "playing": true, "beat": 14.46496180538088}
+{"t": 118378074910300, "kind": "pos", "playing": true, "beat": 14.556628472171724}
+{"t": 118378123311800, "kind": "pos", "playing": true, "beat": 14.629961805418134}
+{"t": 118378147280600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378158907300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378170610800, "kind": "pos", "playing": true, "beat": 14.73996180552058}
+{"t": 118378222297500, "kind": "pos", "playing": true, "beat": 14.831628472078592}
+{"t": 118378270070400, "kind": "pos", "playing": true, "beat": 14.904961805325001}
+{"t": 118378282598900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378295858400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378318387600, "kind": "pos", "playing": true, "beat": 14.996628472115844}
+{"t": 118378365461000, "kind": "pos", "playing": true, "beat": 15.088295138673857}
+{"t": 118378412078200, "kind": "pos", "playing": true, "beat": 15.161628472153097}
+{"t": 118378420086100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378433062400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378485725700, "kind": "pos", "playing": true, "beat": 15.308295138878748}
+{"t": 118378534073100, "kind": "pos", "playing": true, "beat": 15.39996180543676}
+{"t": 118378556373700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378569300000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378583026300, "kind": "pos", "playing": true, "beat": 15.47329513868317}
+{"t": 118378634009300, "kind": "pos", "playing": true, "beat": 15.583295138785616}
+{"t": 118378682343200, "kind": "pos", "playing": true, "beat": 15.674961805343628}
+{"t": 118378691673600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378706061900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378731846200, "kind": "pos", "playing": true, "beat": 15.766628472134471}
+{"t": 118378777465900, "kind": "pos", "playing": true, "beat": 15.83996180538088}
+{"t": 118378824369600, "kind": "pos", "playing": true, "beat": 15.931628472171724}
+{"t": 118378829163800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378841763200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378874934800, "kind": "pos", "playing": true, "beat": 16.023295138729736}
+{"t": 118378922204400, "kind": "pos", "playing": true, "beat": 16.096628472208977}
+{"t": 118378964712500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118378978906200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118378991421300, "kind": "pos", "playing": true, "beat": 16.243295138701797}
+{"t": 118379039526600, "kind": "pos", "playing": true, "beat": 16.316628472181037}
+{"t": 118379088355100, "kind": "pos", "playing": true, "beat": 16.40829513873905}
+{"t": 118379101072900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379115596100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379139720700, "kind": "pos", "playing": true, "beat": 16.499961805529892}
+{"t": 118379189421100, "kind": "pos", "playing": true, "beat": 16.591628472087905}
+{"t": 118379238026800, "kind": "pos", "playing": true, "beat": 16.683295138878748}
+{"t": 118379238069700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379251028000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379284265700, "kind": "pos", "playing": true, "beat": 16.77496180543676}
+{"t": 118379333109800, "kind": "pos", "playing": true, "beat": 16.866628471994773}
+{"t": 118379373381600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379382648600, "kind": "pos", "playing": true, "beat": 16.958295138785616}
+{"t": 118379387259000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379432097600, "kind": "pos", "playing": true, "beat": 17.049961805343628}
+{"t": 118379480752200, "kind": "pos", "playing": true, "beat": 17.12329513882287}
+{"t": 118379510668500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379523595200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379528610600, "kind": "pos", "playing": true, "beat": 17.21496180538088}
+{"t": 118379602121100, "kind": "pos", "playing": true, "beat": 17.34329513879493}
+{"t": 118379647106100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379651879200, "kind": "pos", "playing": true, "beat": 17.453295138664544}
+{"t": 118379660054700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379700502300, "kind": "pos", "playing": true, "beat": 17.544961805455387}
+{"t": 118379747931000, "kind": "pos", "playing": true, "beat": 17.618295138701797}
+{"t": 118379782852100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379794301700, "kind": "pos", "playing": true, "beat": 17.70996180549264}
+{"t": 118379795870400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379842911400, "kind": "pos", "playing": true, "beat": 17.801628472050652}
+{"t": 118379891339200, "kind": "pos", "playing": true, "beat": 17.893295138841495}
+{"t": 118379920818000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118379933650200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118379941990000, "kind": "pos", "playing": true, "beat": 17.966628472087905}
+{"t": 118379991103900, "kind": "pos", "playing": true, "beat": 18.058295138878748}
+{"t": 118380035303800, "kind": "pos", "playing": true, "beat": 18.14996180543676}
+{"t": 118380055994300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380068218400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380109241600, "kind": "pos", "playing": true, "beat": 18.278295138850808}
+{"t": 118380157743400, "kind": "pos", "playing": true, "beat": 18.36996180540882}
+{"t": 118380192714900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380204283500, "kind": "pos", "playing": true, "beat": 18.461628472199664}
+{"t": 118380204319800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380251501400, "kind": "pos", "playing": true, "beat": 18.553295138757676}
+{"t": 118380296716100, "kind": "pos", "playing": true, "beat": 18.626628472004086}
+{"t": 118380327464600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380340883800, "kind": "pos", "playing": true, "beat": 18.699961805483326}
+{"t": 118380340930500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380412001600, "kind": "pos", "playing": true, "beat": 18.846628472208977}
+{"t": 118380458057400, "kind": "pos", "playing": true, "beat": 18.93829513876699}
+{"t": 118380464411200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380478210900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380505331400, "kind": "pos", "playing": true, "beat": 19.0116284720134}
+{"t": 118380551443400, "kind": "pos", "playing": true, "beat": 19.103295138804242}
+{"t": 118380596655400, "kind": "pos", "playing": true, "beat": 19.176628472050652}
+{"t": 118380601202500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380614048000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380664602000, "kind": "pos", "playing": true, "beat": 19.3049618054647}
+{"t": 118380710714500, "kind": "pos", "playing": true, "beat": 19.37829513871111}
+{"t": 118380738051600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380750647500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380758211500, "kind": "pos", "playing": true, "beat": 19.469961805501953}
+{"t": 118380804827800, "kind": "pos", "playing": true, "beat": 19.561628472059965}
+{"t": 118380850659000, "kind": "pos", "playing": true, "beat": 19.634961805539206}
+{"t": 118380872883400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118380886443900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118380918813300, "kind": "pos", "playing": true, "beat": 19.781628472032025}
+{"t": 118380963830000, "kind": "pos", "playing": true, "beat": 19.854961805511266}
+{"t": 118381008689600, "kind": "pos", "playing": true, "beat": 19.94662847206928}
+{"t": 118381010293000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381023003700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381053299200, "kind": "pos", "playing": true, "beat": 20.01996180554852}
+{"t": 118381102916000, "kind": "pos", "playing": true, "beat": 20.11162847210653}
+{"t": 118381146705000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381160863000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381177776500, "kind": "pos", "playing": true, "beat": 20.23996180552058}
+{"t": 118381226067000, "kind": "pos", "playing": true, "beat": 20.33162847207859}
+{"t": 118381276744600, "kind": "pos", "playing": true, "beat": 20.423295138869435}
+{"t": 118381281510500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381296935400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381322127700, "kind": "pos", "playing": true, "beat": 20.514961805427447}
+{"t": 118381371829000, "kind": "pos", "playing": true, "beat": 20.588295138673857}
+{"t": 118381416390000, "kind": "pos", "playing": true, "beat": 20.6799618054647}
+{"t": 118381419702900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381432807300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381463086900, "kind": "pos", "playing": true, "beat": 20.771628472022712}
+{"t": 118381508562200, "kind": "pos", "playing": true, "beat": 20.844961805501953}
+{"t": 118381554747200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381570173100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381581123800, "kind": "pos", "playing": true, "beat": 20.97329513868317}
+{"t": 118381628677600, "kind": "pos", "playing": true, "beat": 21.064961805474013}
+{"t": 118381676331000, "kind": "pos", "playing": true, "beat": 21.156628472032025}
+{"t": 118381690872400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381706784500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381722456000, "kind": "pos", "playing": true, "beat": 21.24829513882287}
+{"t": 118381771962700, "kind": "pos", "playing": true, "beat": 21.33996180538088}
+{"t": 118381819469500, "kind": "pos", "playing": true, "beat": 21.41329513886012}
+{"t": 118381828860800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381841173100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381865021700, "kind": "pos", "playing": true, "beat": 21.504961805418134}
+{"t": 118381939392700, "kind": "pos", "playing": true, "beat": 21.651628472143784}
+{"t": 118381964625700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118381978861200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118381988722200, "kind": "pos", "playing": true, "beat": 21.724961805390194}
+{"t": 118382037932100, "kind": "pos", "playing": true, "beat": 21.816628472181037}
+{"t": 118382088679100, "kind": "pos", "playing": true, "beat": 21.90829513873905}
+{"t": 118382099714800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382115926000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382137815600, "kind": "pos", "playing": true, "beat": 21.999961805529892}
+{"t": 118382188946000, "kind": "pos", "playing": true, "beat": 22.091628472087905}
+{"t": 118382237149800, "kind": "pos", "playing": true, "beat": 22.183295138878748}
+{"t": 118382237205400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382250803800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382285930200, "kind": "pos", "playing": true, "beat": 22.27496180543676}
+{"t": 118382335716400, "kind": "pos", "playing": true, "beat": 22.366628471994773}
+{"t": 118382373849500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382385266900, "kind": "pos", "playing": true, "beat": 22.458295138785616}
+{"t": 118382386747100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382433413700, "kind": "pos", "playing": true, "beat": 22.549961805343628}
+{"t": 118382481561400, "kind": "pos", "playing": true, "beat": 22.64162847213447}
+{"t": 118382508940600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382523612200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382530072200, "kind": "pos", "playing": true, "beat": 22.71496180538088}
+{"t": 118382578130100, "kind": "pos", "playing": true, "beat": 22.806628472171724}
+{"t": 118382634091300, "kind": "pos", "playing": true, "beat": 22.898295138729736}
+{"t": 118382646490300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382659196800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382692270500, "kind": "pos", "playing": true, "beat": 23.026628472143784}
+{"t": 118382695488800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 1, "velocity": 74}
+{"t": 118382737955700, "kind": "pos", "playing": true, "beat": 23.099961805390194}
+{"t": 118382738014500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 1, "velocity": 0}
+{"t": 118382782318400, "kind": "pos", "playing": true, "beat": 23.191628472181037}
+{"t": 118382782360300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382795474300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382830977500, "kind": "pos", "playing": true, "beat": 23.28329513873905}
+{"t": 118382902037200, "kind": "pos", "playing": true, "beat": 23.393295138841495}
+{"t": 118382919724700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118382931776100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118382951871300, "kind": "pos", "playing": true, "beat": 23.50329513871111}
+{"t": 118383003386000, "kind": "pos", "playing": true, "beat": 23.594961805501953}
+{"t": 118383052980400, "kind": "pos", "playing": true, "beat": 23.668295138748363}
+{"t": 118383056017100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118383068335300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 71, "velocity": 100}
+{"t": 118383098699000, "kind": "pos", "playing": true, "beat": 23.759961805539206}
+{"t": 118383143715100, "kind": "pos", "playing": true, "beat": 23.851628472097218}
+{"t": 118383192108100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 71, "velocity": 0}
+{"t": 118383195288200, "kind": "pos", "playing": true, "beat": 23.94329513888806}
+{"t": 118383206525500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118383206551200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 16, "pitch": 10, "velocity": 74}
+{"t": 118383245004300, "kind": "pos", "playing": true, "beat": 24.034961805446073}
+{"t": 118383248231200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 16, "pitch": 10, "velocity": 0}
+{"t": 118383293156100, "kind": "pos", "playing": true, "beat": 24.126628472004086}
+{"t": 118383328552200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118383341845500, "kind": "pos", "playing": true, "beat": 24.21829513879493}
+{"t": 118383343497400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118383414311100, "kind": "pos", "playing": true, "beat": 24.328295138664544}
+{"t": 118383462037700, "kind": "pos", "playing": true, "beat": 24.43829513876699}
+{"t": 118383463710400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118383478266100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118383510140100, "kind": "pos", "playing": true, "beat": 24.5116284720134}
+{"t": 118383557920900, "kind": "pos", "playing": true, "beat": 24.603295138804242}
+{"t": 118383601274400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118383606156400, "kind": "pos", "playing": true, "beat": 24.694961805362254}
+{"t": 118383616119500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118383657424700, "kind": "pos", "playing": true, "beat": 24.786628472153097}
+{"t": 118383707356800, "kind": "pos", "playing": true, "beat": 24.87829513871111}
+{"t": 118383737563700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118383751784300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118383755032600, "kind": "pos", "playing": true, "beat": 24.969961805501953}
+{"t": 118383802362200, "kind": "pos", "playing": true, "beat": 25.061628472059965}
+{"t": 118383869233700, "kind": "pos", "playing": true, "beat": 25.189961805474013}
+{"t": 118383873965500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118383886811200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118383916583700, "kind": "pos", "playing": true, "beat": 25.263295138720423}
+{"t": 118383963077900, "kind": "pos", "playing": true, "beat": 25.354961805511266}
+{"t": 118384009744700, "kind": "pos", "playing": true, "beat": 25.428295138757676}
+{"t": 118384011383800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384024611900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384058151000, "kind": "pos", "playing": true, "beat": 25.51996180554852}
+{"t": 118384105132900, "kind": "pos", "playing": true, "beat": 25.61162847210653}
+{"t": 118384147693300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384160326400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384174592200, "kind": "pos", "playing": true, "beat": 25.73996180552058}
+{"t": 118384220781200, "kind": "pos", "playing": true, "beat": 25.83162847207859}
+{"t": 118384268890600, "kind": "pos", "playing": true, "beat": 25.904961805325}
+{"t": 118384282907700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384297376300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384318079000, "kind": "pos", "playing": true, "beat": 25.996628472115844}
+{"t": 118384366673900, "kind": "pos", "playing": true, "beat": 26.088295138673857}
+{"t": 118384411376600, "kind": "pos", "playing": true, "beat": 26.161628472153097}
+{"t": 118384419681800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384432180800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384478030100, "kind": "pos", "playing": true, "beat": 26.289961805334315}
+{"t": 118384522087500, "kind": "pos", "playing": true, "beat": 26.381628472125158}
+{"t": 118384555559800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384567495300, "kind": "pos", "playing": true, "beat": 26.454961805371568}
+{"t": 118384569084900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384614546900, "kind": "pos", "playing": true, "beat": 26.54662847216241}
+{"t": 118384686145000, "kind": "pos", "playing": true, "beat": 26.674961805343628}
+{"t": 118384690868900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384705304900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384730982000, "kind": "pos", "playing": true, "beat": 26.76662847213447}
+{"t": 118384779607300, "kind": "pos", "playing": true, "beat": 26.83996180538088}
+{"t": 118384827085700, "kind": "pos", "playing": true, "beat": 26.931628472171724}
+{"t": 118384828760800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384843026200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118384876592600, "kind": "pos", "playing": true, "beat": 27.004961805418134}
+{"t": 118384924731000, "kind": "pos", "playing": true, "beat": 27.11496180552058}
+{"t": 118384963102500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118384972125200, "kind": "pos", "playing": true, "beat": 27.18829513876699}
+{"t": 118384978098900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385042006800, "kind": "pos", "playing": true, "beat": 27.33496180549264}
+{"t": 118385088864400, "kind": "pos", "playing": true, "beat": 27.40829513873905}
+{"t": 118385101011600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385115065800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385138307000, "kind": "pos", "playing": true, "beat": 27.499961805529892}
+{"t": 118385188237500, "kind": "pos", "playing": true, "beat": 27.591628472087905}
+{"t": 118385236215700, "kind": "pos", "playing": true, "beat": 27.683295138878748}
+{"t": 118385238008700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385252021700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385287660100, "kind": "pos", "playing": true, "beat": 27.77496180543676}
+{"t": 118385336165100, "kind": "pos", "playing": true, "beat": 27.866628471994773}
+{"t": 118385374193100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385382091000, "kind": "pos", "playing": true, "beat": 27.939961805474013}
+{"t": 118385386929500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385431653400, "kind": "pos", "playing": true, "beat": 28.031628472032025}
+{"t": 118385479194500, "kind": "pos", "playing": true, "beat": 28.12329513882287}
+{"t": 118385509712200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385522359100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385548682500, "kind": "pos", "playing": true, "beat": 28.251628472004086}
+{"t": 118385597948000, "kind": "pos", "playing": true, "beat": 28.34329513879493}
+{"t": 118385645554700, "kind": "pos", "playing": true, "beat": 28.43496180535294}
+{"t": 118385647080900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385659690900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385692289900, "kind": "pos", "playing": true, "beat": 28.526628472143784}
+{"t": 118385741239100, "kind": "pos", "playing": true, "beat": 28.599961805390194}
+{"t": 118385782509400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385788933500, "kind": "pos", "playing": true, "beat": 28.691628472181037}
+{"t": 118385796869200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385839857700, "kind": "pos", "playing": true, "beat": 28.78329513873905}
+{"t": 118385888674500, "kind": "pos", "playing": true, "beat": 28.874961805529892}
+{"t": 118385919941200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118385931544400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118385958612900, "kind": "pos", "playing": true, "beat": 29.00329513871111}
+{"t": 118386006718900, "kind": "pos", "playing": true, "beat": 29.094961805501953}
+{"t": 118386052891000, "kind": "pos", "playing": true, "beat": 29.186628472059965}
+{"t": 118386055961600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386068916800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386102106200, "kind": "pos", "playing": true, "beat": 29.278295138850808}
+{"t": 118386147251300, "kind": "pos", "playing": true, "beat": 29.351628472097218}
+{"t": 118386190414700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386193063300, "kind": "pos", "playing": true, "beat": 29.44329513888806}
+{"t": 118386205689400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386262567600, "kind": "pos", "playing": true, "beat": 29.553295138757676}
+{"t": 118386313087400, "kind": "pos", "playing": true, "beat": 29.64496180554852}
+{"t": 118386329597200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386341929400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386362714400, "kind": "pos", "playing": true, "beat": 29.754961805418134}
+{"t": 118386413491400, "kind": "pos", "playing": true, "beat": 29.846628472208977}
+{"t": 118386463040800, "kind": "pos", "playing": true, "beat": 29.919961805455387}
+{"t": 118386463092300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386478963800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386511762000, "kind": "pos", "playing": true, "beat": 30.0116284720134}
+{"t": 118386558714700, "kind": "pos", "playing": true, "beat": 30.103295138804242}
+{"t": 118386600933500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386607172000, "kind": "pos", "playing": true, "beat": 30.194961805362254}
+{"t": 118386613564900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386655961900, "kind": "pos", "playing": true, "beat": 30.286628472153097}
+{"t": 118386706917700, "kind": "pos", "playing": true, "beat": 30.37829513871111}
+{"t": 118386737269900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386751349100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386757578100, "kind": "pos", "playing": true, "beat": 30.469961805501953}
+{"t": 118386805234700, "kind": "pos", "playing": true, "beat": 30.561628472059965}
+{"t": 118386856315100, "kind": "pos", "playing": true, "beat": 30.653295138850808}
+{"t": 118386873890900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118386888265300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118386931502600, "kind": "pos", "playing": true, "beat": 30.781628472032025}
+{"t": 118386978629400, "kind": "pos", "playing": true, "beat": 30.87329513882287}
+{"t": 118387009507300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387023820600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387028668700, "kind": "pos", "playing": true, "beat": 30.96496180538088}
+{"t": 118387078383400, "kind": "pos", "playing": true, "beat": 31.056628472171724}
+{"t": 118387129322500, "kind": "pos", "playing": true, "beat": 31.148295138729736}
+{"t": 118387147271700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387160065900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387179509300, "kind": "pos", "playing": true, "beat": 31.23996180552058}
+{"t": 118387227391100, "kind": "pos", "playing": true, "beat": 31.349961805390194}
+{"t": 118387274383900, "kind": "pos", "playing": true, "beat": 31.423295138869435}
+{"t": 118387282530000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387295499200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387322299400, "kind": "pos", "playing": true, "beat": 31.514961805427447}
+{"t": 118387370009800, "kind": "pos", "playing": true, "beat": 31.588295138673857}
+{"t": 118387419440100, "kind": "pos", "playing": true, "beat": 31.6799618054647}
+{"t": 118387419522300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387432192300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387468537500, "kind": "pos", "playing": true, "beat": 31.771628472022712}
+{"t": 118387515841600, "kind": "pos", "playing": true, "beat": 31.863295138813555}
+{"t": 118387556787700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387564899100, "kind": "pos", "playing": true, "beat": 31.954961805371568}
+{"t": 118387569655000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387639339800, "kind": "pos", "playing": true, "beat": 32.083295138785616}
+{"t": 118387690905600, "kind": "pos", "playing": true, "beat": 32.17496180534363}
+{"t": 118387692435300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387705425000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387713317400, "kind": "pos", "playing": true, "beat": 32.229961805511266}
+{"t": 118387787351300, "kind": "pos", "playing": true, "beat": 32.35829513869248}
+{"t": 118387828080500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387835892100, "kind": "pos", "playing": true, "beat": 32.449961805483326}
+{"t": 118387842206900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118387880484500, "kind": "pos", "playing": true, "beat": 32.54162847204134}
+{"t": 118387926427400, "kind": "pos", "playing": true, "beat": 32.61496180552058}
+{"t": 118387963433400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118387972981600, "kind": "pos", "playing": true, "beat": 32.68829513876699}
+{"t": 118387978140100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388021495800, "kind": "pos", "playing": true, "beat": 32.798295138869435}
+{"t": 118388070429600, "kind": "pos", "playing": true, "beat": 32.88996180542745}
+{"t": 118388101886600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388114100600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388140636400, "kind": "pos", "playing": true, "beat": 33.018295138841495}
+{"t": 118388185618900, "kind": "pos", "playing": true, "beat": 33.091628472087905}
+{"t": 118388235180800, "kind": "pos", "playing": true, "beat": 33.18329513887875}
+{"t": 118388238421600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388251394300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388281488200, "kind": "pos", "playing": true, "beat": 33.27496180543676}
+{"t": 118388328940000, "kind": "pos", "playing": true, "beat": 33.34829513868317}
+{"t": 118388372853800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388379042200, "kind": "pos", "playing": true, "beat": 33.43996180547401}
+{"t": 118388388361200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388425920400, "kind": "pos", "playing": true, "beat": 33.531628472032025}
+{"t": 118388498454600, "kind": "pos", "playing": true, "beat": 33.65996180544607}
+{"t": 118388509499000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388522207200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388545200600, "kind": "pos", "playing": true, "beat": 33.751628472004086}
+{"t": 118388591845600, "kind": "pos", "playing": true, "beat": 33.824961805483326}
+{"t": 118388642807100, "kind": "pos", "playing": true, "beat": 33.93496180535294}
+{"t": 118388645949200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388660005100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388691833100, "kind": "pos", "playing": true, "beat": 34.026628472143784}
+{"t": 118388741517400, "kind": "pos", "playing": true, "beat": 34.1182951387018}
+{"t": 118388783524200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388791376700, "kind": "pos", "playing": true, "beat": 34.19162847218104}
+{"t": 118388796267500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388839388200, "kind": "pos", "playing": true, "beat": 34.28329513873905}
+{"t": 118388890385900, "kind": "pos", "playing": true, "beat": 34.37496180552989}
+{"t": 118388919653100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118388932254700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118388938497700, "kind": "pos", "playing": true, "beat": 34.466628472087905}
+{"t": 118388988179800, "kind": "pos", "playing": true, "beat": 34.55829513887875}
+{"t": 118389037710500, "kind": "pos", "playing": true, "beat": 34.64996180543676}
+{"t": 118389055051000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389070087700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389087728300, "kind": "pos", "playing": true, "beat": 34.74162847199477}
+{"t": 118389134980900, "kind": "pos", "playing": true, "beat": 34.833295138785616}
+{"t": 118389191488300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389206111800, "kind": "pos", "playing": true, "beat": 34.96162847219966}
+{"t": 118389206188300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389257568600, "kind": "pos", "playing": true, "beat": 35.053295138757676}
+{"t": 118389302233200, "kind": "pos", "playing": true, "beat": 35.14496180554852}
+{"t": 118389328055700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389340369600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389351743000, "kind": "pos", "playing": true, "beat": 35.23662847210653}
+{"t": 118389402167800, "kind": "pos", "playing": true, "beat": 35.328295138664544}
+{"t": 118389451453400, "kind": "pos", "playing": true, "beat": 35.401628472143784}
+{"t": 118389464274800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389479143400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389498415400, "kind": "pos", "playing": true, "beat": 35.4932951387018}
+{"t": 118389546208900, "kind": "pos", "playing": true, "beat": 35.58496180549264}
+{"t": 118389592168400, "kind": "pos", "playing": true, "beat": 35.65829513873905}
+{"t": 118389601442600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389614293900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389661392600, "kind": "pos", "playing": true, "beat": 35.8049618054647}
+{"t": 118389708358900, "kind": "pos", "playing": true, "beat": 35.87829513871111}
+{"t": 118389736329900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389750950700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389755746600, "kind": "pos", "playing": true, "beat": 35.96996180550195}
+{"t": 118389803944800, "kind": "pos", "playing": true, "beat": 36.061628472059965}
+{"t": 118389851369900, "kind": "pos", "playing": true, "beat": 36.134961805539206}
+{"t": 118389873649700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118389888261000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118389899496900, "kind": "pos", "playing": true, "beat": 36.22662847209722}
+{"t": 118389948081900, "kind": "pos", "playing": true, "beat": 36.31829513888806}
+{"t": 118389995274600, "kind": "pos", "playing": true, "beat": 36.40996180544607}
+{"t": 118390009700500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390024042000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390068062200, "kind": "pos", "playing": true, "beat": 36.53829513886012}
+{"t": 118390117662400, "kind": "pos", "playing": true, "beat": 36.629961805418134}
+{"t": 118390147409800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390160076700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390164869400, "kind": "pos", "playing": true, "beat": 36.72162847220898}
+{"t": 118390210030200, "kind": "pos", "playing": true, "beat": 36.79496180545539}
+{"t": 118390258611100, "kind": "pos", "playing": true, "beat": 36.8866284720134}
+{"t": 118390283246300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390297394500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390307132900, "kind": "pos", "playing": true, "beat": 36.97829513880424}
+{"t": 118390353155300, "kind": "pos", "playing": true, "beat": 37.069961805362254}
+{"t": 118390419304500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390425657100, "kind": "pos", "playing": true, "beat": 37.1982951387763}
+{"t": 118390433361800, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390472398700, "kind": "pos", "playing": true, "beat": 37.27162847202271}
+{"t": 118390522561500, "kind": "pos", "playing": true, "beat": 37.363295138813555}
+{"t": 118390556513000, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390569632100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390571007600, "kind": "pos", "playing": true, "beat": 37.45496180537157}
+{"t": 118390615386100, "kind": "pos", "playing": true, "beat": 37.54662847216241}
+{"t": 118390667046700, "kind": "pos", "playing": true, "beat": 37.63829513872042}
+{"t": 118390691059300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390705488100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390714622500, "kind": "pos", "playing": true, "beat": 37.729961805511266}
+{"t": 118390761409600, "kind": "pos", "playing": true, "beat": 37.82162847206928}
+{"t": 118390827539600, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390830391800, "kind": "pos", "playing": true, "beat": 37.949961805483326}
+{"t": 118390842971500, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118390878659600, "kind": "pos", "playing": true, "beat": 38.023295138729736}
+{"t": 118390930276800, "kind": "pos", "playing": true, "beat": 38.11496180552058}
+{"t": 118390963849100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118390978676000, "kind": "pos", "playing": true, "beat": 38.20662847207859}
+{"t": 118390978748700, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118391026707700, "kind": "pos", "playing": true, "beat": 38.298295138869435}
+{"t": 118391076851600, "kind": "pos", "playing": true, "beat": 38.38996180542745}
+{"t": 118391100893100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118391114589200, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118391122693000, "kind": "pos", "playing": true, "beat": 38.46329513867386}
+{"t": 118391173730700, "kind": "pos", "playing": true, "beat": 38.5732951387763}
+{"t": 118391221569900, "kind": "pos", "playing": true, "beat": 38.664961805334315}
+{"t": 118391236422300, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118391251311900, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118391294515100, "kind": "pos", "playing": true, "beat": 38.77496180543676}
+{"t": 118391342122100, "kind": "pos", "playing": true, "beat": 38.884961805539206}
+{"t": 118391373371100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118391386966400, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_on", "channel": 1, "pitch": 73, "velocity": 100}
+{"t": 118391389746600, "kind": "pos", "playing": false, "beat": 38.97662847209722}
+{"t": 118391405006100, "kind": "midi", "port": "GENESIS Pad 2", "type": "note_off", "channel": 1, "pitch": 73, "velocity": 0}
+{"t": 118391436586000, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391484432000, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391532236100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391576910000, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391622334200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391695526700, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391741866300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391789888500, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391837940300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391882753100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118391927398300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392000520100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392048759200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392097689600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392143220500, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392189706200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392237745800, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392284260300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392354868700, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392406476200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392456020900, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392505043900, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392552070600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392603254400, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392651872800, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392701290600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392749983700, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392798879600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392844406100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392891973400, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118392960124400, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393006373400, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393056377000, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393105779700, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393152533300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393202456200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393268883100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393313600500, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393361692300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393406590200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393452544100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393522579400, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393568204600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393615161700, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393664507900, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393711875900, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393762591100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393807235500, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393882480000, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393931974900, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118393979800300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394031042600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394078609200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394128247900, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394177742600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394229169200, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394279049400, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394329137100, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394375359300, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394425939800, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394468996600, "kind": "pos", "playing": false, "beat": 39.03166666650213}
+{"t": 118394544437900, "kind": "pos", "playing": false, "beat": 39.03166666650213}

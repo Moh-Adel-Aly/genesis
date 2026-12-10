@@ -1,0 +1,5 @@
+transport play bar 6.957
+transport jump bar 6.957 bar 0.032
+transport stop bar 10.230
+GENESIS Pad 2  pitch 67                 at bar 6.957
+stuck notes: none

@@ -1,0 +1,53 @@
+{"t_ns": 622300, "qpc_ns": 117460960400400, "wall": 1796909989.8706245, "event": "frame", "gen": 31, "cells": 1536, "symbols": 1543, "midi_messages": 3086, "checksum": 674633, "first_cells": [65, 65, 65, 65, 65, 65, 65, 65], "expected_device_status": [["accept", 31]], "expected_status_note": {"channel": 16, "velocity": 32}, "transport": "tcp"}
+{"t_ns": 713800, "qpc_ns": 117460960491900, "wall": 1796909989.8706245, "event": "send-start"}
+{"t_ns": 505174800, "qpc_ns": 117461464952900, "wall": 1796909990.3750415, "event": "chunk", "symbols": 32}
+{"t_ns": 671669300, "qpc_ns": 117461631447400, "wall": 1796909990.5415666, "event": "chunk", "symbols": 32}
+{"t_ns": 822115200, "qpc_ns": 117461781893300, "wall": 1796909990.692021, "event": "chunk", "symbols": 32}
+{"t_ns": 972408500, "qpc_ns": 117461932186600, "wall": 1796909990.8423095, "event": "chunk", "symbols": 32}
+{"t_ns": 1122904500, "qpc_ns": 117462082682600, "wall": 1796909990.9928536, "event": "chunk", "symbols": 32}
+{"t_ns": 1273586900, "qpc_ns": 117462233365000, "wall": 1796909991.1435597, "event": "chunk", "symbols": 32}
+{"t_ns": 1424235800, "qpc_ns": 117462384013900, "wall": 1796909991.2942235, "event": "chunk", "symbols": 32}
+{"t_ns": 1574485500, "qpc_ns": 117462534263600, "wall": 1796909991.4444613, "event": "chunk", "symbols": 32}
+{"t_ns": 1725064300, "qpc_ns": 117462684842400, "wall": 1796909991.5949507, "event": "chunk", "symbols": 32}
+{"t_ns": 1875338600, "qpc_ns": 117462835116700, "wall": 1796909991.7452831, "event": "chunk", "symbols": 32}
+{"t_ns": 2026087200, "qpc_ns": 117462985865300, "wall": 1796909991.8959236, "event": "chunk", "symbols": 32}
+{"t_ns": 2176585500, "qpc_ns": 117463136363600, "wall": 1796909992.0465753, "event": "chunk", "symbols": 32}
+{"t_ns": 2327060800, "qpc_ns": 117463286838900, "wall": 1796909992.1970263, "event": "chunk", "symbols": 32}
+{"t_ns": 2477586300, "qpc_ns": 117463437364400, "wall": 1796909992.3475041, "event": "chunk", "symbols": 32}
+{"t_ns": 2628131200, "qpc_ns": 117463587909300, "wall": 1796909992.4980521, "event": "chunk", "symbols": 32}
+{"t_ns": 2778691700, "qpc_ns": 117463738469800, "wall": 1796909992.64863, "event": "chunk", "symbols": 32}
+{"t_ns": 2928937800, "qpc_ns": 117463888715900, "wall": 1796909992.7988856, "event": "chunk", "symbols": 32}
+{"t_ns": 3079337500, "qpc_ns": 117464039115600, "wall": 1796909992.9493322, "event": "chunk", "symbols": 32}
+{"t_ns": 3229604200, "qpc_ns": 117464189382300, "wall": 1796909993.099534, "event": "chunk", "symbols": 32}
+{"t_ns": 3379948300, "qpc_ns": 117464339726400, "wall": 1796909993.2499566, "event": "chunk", "symbols": 32}
+{"t_ns": 3530403300, "qpc_ns": 117464490181400, "wall": 1796909993.4003062, "event": "chunk", "symbols": 32}
+{"t_ns": 3680743500, "qpc_ns": 117464640521600, "wall": 1796909993.5507448, "event": "chunk", "symbols": 32}
+{"t_ns": 3831403000, "qpc_ns": 117464791181100, "wall": 1796909993.70123, "event": "chunk", "symbols": 32}
+{"t_ns": 3981820300, "qpc_ns": 117464941598400, "wall": 1796909993.8517234, "event": "chunk", "symbols": 32}
+{"t_ns": 4132369000, "qpc_ns": 117465092147100, "wall": 1796909994.0023668, "event": "chunk", "symbols": 32}
+{"t_ns": 4282876200, "qpc_ns": 117465242654300, "wall": 1796909994.1528788, "event": "chunk", "symbols": 32}
+{"t_ns": 4433277800, "qpc_ns": 117465393055900, "wall": 1796909994.3032446, "event": "chunk", "symbols": 32}
+{"t_ns": 4583779500, "qpc_ns": 117465543557600, "wall": 1796909994.4536674, "event": "chunk", "symbols": 32}
+{"t_ns": 4734060000, "qpc_ns": 117465693838100, "wall": 1796909994.6040914, "event": "chunk", "symbols": 32}
+{"t_ns": 4884490200, "qpc_ns": 117465844268300, "wall": 1796909994.7545125, "event": "chunk", "symbols": 32}
+{"t_ns": 5035060900, "qpc_ns": 117465994839000, "wall": 1796909994.905065, "event": "chunk", "symbols": 32}
+{"t_ns": 5185819900, "qpc_ns": 117466145598000, "wall": 1796909995.0557554, "event": "chunk", "symbols": 32}
+{"t_ns": 5336314100, "qpc_ns": 117466296092200, "wall": 1796909995.206239, "event": "chunk", "symbols": 32}
+{"t_ns": 5486594700, "qpc_ns": 117466446372800, "wall": 1796909995.3565917, "event": "chunk", "symbols": 32}
+{"t_ns": 5636946300, "qpc_ns": 117466596724400, "wall": 1796909995.5069504, "event": "chunk", "symbols": 32}
+{"t_ns": 5787236600, "qpc_ns": 117466747014700, "wall": 1796909995.657265, "event": "chunk", "symbols": 32}
+{"t_ns": 5937908200, "qpc_ns": 117466897686300, "wall": 1796909995.807893, "event": "chunk", "symbols": 32}
+{"t_ns": 6088414600, "qpc_ns": 117467048192700, "wall": 1796909995.958371, "event": "chunk", "symbols": 32}
+{"t_ns": 6239232500, "qpc_ns": 117467199010600, "wall": 1796909996.1091464, "event": "chunk", "symbols": 32}
+{"t_ns": 6389540200, "qpc_ns": 117467349318300, "wall": 1796909996.2594733, "event": "chunk", "symbols": 32}
+{"t_ns": 6540021600, "qpc_ns": 117467499799700, "wall": 1796909996.4098926, "event": "chunk", "symbols": 32}
+{"t_ns": 6690669400, "qpc_ns": 117467650447500, "wall": 1796909996.5606093, "event": "chunk", "symbols": 32}
+{"t_ns": 6840955600, "qpc_ns": 117467800733700, "wall": 1796909996.7109175, "event": "chunk", "symbols": 32}
+{"t_ns": 6991368100, "qpc_ns": 117467951146200, "wall": 1796909996.8613153, "event": "chunk", "symbols": 32}
+{"t_ns": 7142080500, "qpc_ns": 117468101858600, "wall": 1796909997.011722, "event": "chunk", "symbols": 32}
+{"t_ns": 7292477900, "qpc_ns": 117468252256000, "wall": 1796909997.1624193, "event": "chunk", "symbols": 32}
+{"t_ns": 7443071300, "qpc_ns": 117468402849400, "wall": 1796909997.3130963, "event": "chunk", "symbols": 32}
+{"t_ns": 7593539700, "qpc_ns": 117468553317800, "wall": 1796909997.463419, "event": "chunk", "symbols": 32}
+{"t_ns": 7744299600, "qpc_ns": 117468704077700, "wall": 1796909997.6142483, "event": "chunk", "symbols": 7}
+{"t_ns": 8937950200, "qpc_ns": 117469897728300, "wall": 1796909998.8080382, "event": "bridge-reply", "text": "port=-1 symbols=3086 rejected=0 playing=true beat=5.573295138776302 device=\"GENESIS Bank Spike\" densityExists=true density=1.0 | cand0 rhythm.density exists=true name=\"Density\" v=1.0 disp=\"100 %\" | cand1 CONTENTS/rhythm.density exists=false name=\"\" v=0.0 disp=\"\" | cand2 density exists=false name=\"\" v=0.0 disp=\"\" | cand3 Density exists=false name=\"\" v=0.0 disp=\"\" | pages= | directIds=CONTENTS/rhythm.density", "length_prefixed": false}
+{"t_ns": 8938077200, "qpc_ns": 117469897855300, "wall": 1796909998.8080382, "event": "send-end"}

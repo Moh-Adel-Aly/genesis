@@ -1,0 +1,8 @@
+14:44:02.045 S0 play from 0
+14:44:04.126 S0 unpaced 62 gen40
+14:44:13.764 S1 stop; unpaced 64 gen41 while stopped
+14:44:21.532 S1 play
+14:44:28.618 S2 paced 65 gen42 (7.5 s), stop after 2.5 s, play 2 s later
+14:45:59.329 S3 paced 66 gen43, seek to beat 40 after 3 s
+14:46:15.504 S4 loop beats 48..56 (2 bars) on, paced 67 gen44 across wraps
+14:46:37.334 S5 unpaced 69 gen45 then seek to beat 61.5 (mid-bar) right after send

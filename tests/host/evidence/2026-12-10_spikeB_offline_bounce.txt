@@ -1,0 +1,6 @@
+file C:/Users/Senchi/AppData/Local/Temp/claude/s/597758912414/scratchpad/genesis_offline_bounce.wav: 17.45 s at 48000 Hz, peak 0.055
+onsets 1; grid deviation ms: mean 0.58, min 0.58, max 0.58
+onsets per bar [1]
+detected pitch (MIDI): count {76: 1}
+grid method: 127 sixteenth boundaries rise min 0.90 dB; 127 off-grid points max 0.02 dB -> one note per sixteenth, 16 per bar, 8 bars
+pitch per sixteenth: MIDI 76..76, mean 76.00 (expected 76 = active bank)

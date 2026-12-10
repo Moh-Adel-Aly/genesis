@@ -1,0 +1,17 @@
+transport play bar 0.005
+transport stop bar 0.788
+transport play bar 0.779
+transport jump bar 0.779 bar 10.014
+transport jump bar 17.352 bar 20.384
+transport jump bar 25.989 bar 2.012
+GENESIS Pad 2  pitch 69                 at bar 0.000
+GENESIS Pad 2  status key 1 vel 51      at bar 11.897
+GENESIS Pad 2  pitch 70                 at bar 11.989
+GENESIS Pad 2  status key 10 vel 51     at bar 11.989
+GENESIS Pad 2  status key 1 vel 52      at bar 16.448
+GENESIS Pad 2  pitch 72                 at bar 16.990
+GENESIS Pad 2  status key 10 vel 52     at bar 16.990
+GENESIS Pad 2  status key 1 vel 53      at bar 24.753
+GENESIS Pad 2  pitch 74                 at bar 24.988
+GENESIS Pad 2  status key 10 vel 53     at bar 24.988
+stuck notes: {('GENESIS Pad 2', 1, 74): 1}

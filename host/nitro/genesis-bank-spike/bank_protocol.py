@@ -39,11 +39,11 @@ OP_COMMIT, OP_CK_LO, OP_CK_MID, OP_CK_HI, OP_LEN_LO, OP_LEN_HI, OP_BEGIN = 121, 
 # Status notes the device emits on NoteEvent.channel 15 (MIDI channel 16).
 STATUS_CHANNEL = 15
 ST_ACCEPT, ST_BAD_CHECKSUM, ST_BAD_LENGTH, ST_BAD_SEQUENCE, ST_BAD_FRAME = 1, 2, 3, 4, 5
-ST_SWAP, ST_REVERT, ST_REVERT_REFUSED = 10, 11, 12
+ST_SWAP, ST_REVERT, ST_REVERT_REFUSED, ST_RESTORED = 10, 11, 12, 13
 STATUS_NAMES = {
     ST_ACCEPT: "accept", ST_BAD_CHECKSUM: "reject-checksum", ST_BAD_LENGTH: "reject-length",
     ST_BAD_SEQUENCE: "reject-sequence", ST_BAD_FRAME: "reject-frame",
-    ST_SWAP: "swap", ST_REVERT: "revert", ST_REVERT_REFUSED: "revert-refused",
+    ST_SWAP: "swap", ST_REVERT: "revert", ST_REVERT_REFUSED: "revert-refused", ST_RESTORED: "restored",
 }
 
 Symbol = Tuple[int, int]  # (key, velocity)

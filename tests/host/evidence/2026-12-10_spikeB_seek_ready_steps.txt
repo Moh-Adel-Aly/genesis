@@ -1,0 +1,9 @@
+14:51:00.513 play
+14:51:02.574 R1 unpaced 61 gen61; seek to beat 5.5 ~1.6 s after start
+14:51:05.400 seek 5.5
+14:51:11.462 R2 unpaced 62 gen62; seek to beat 9.5 ~1.6 s after start
+14:51:14.289 seek 9.5
+14:51:20.359 R3 unpaced 63 gen63; seek to beat 13.5 ~1.6 s after start
+14:51:23.201 seek 13.5
+14:51:31.018 stop
+14:51:33.080 end

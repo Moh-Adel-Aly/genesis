@@ -21,6 +21,12 @@ if __name__=="__main__":
         elif k.startswith("d"): ops.append(b"d"+bytes([int(k[1:])])+struct.pack(">d",float(v)))
         elif k.startswith("r"): ops.append(b"r"+bytes([int(k[1:])])+struct.pack(">d",float(v)))
         elif k.startswith("x:"): ops.append(b"x"+struct.pack(">d",float(v))+k[2:].encode())
+        # transport/test ops: Tp, Ts, Tj=beat, Ta=0|1, Tm=0|1|2 (OFF/AUTO/ON), TL=on,start,dur
+        elif k in ("Tp","Ts"): ops.append(b"T"+k[1].encode())
+        elif k in ("Tj","TJ"): ops.append(b"T"+k[1].encode()+struct.pack(">d",float(v)))
+        elif k in ("Ta","Tm"): ops.append(b"T"+k[1].encode()+bytes([int(v)]))
+        elif k=="TL":
+            on,st,du=v.split(","); ops.append(b"TL"+bytes([int(on)])+struct.pack(">dd",float(st),float(du)))
     r=run(ops)
     # replies are raw (not length-prefixed per earlier evidence); split on known starts
     print(r.decode("utf-8","replace").replace(" | ","\n  | "))

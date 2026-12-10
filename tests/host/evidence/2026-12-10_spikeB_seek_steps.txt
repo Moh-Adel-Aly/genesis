@@ -1,0 +1,8 @@
+14:49:56.092 play from 0
+14:49:59.165 S3 paced 70 gen50, seek to beat 40 after 3 s
+14:50:03.987 seek 40
+14:50:16.274 S5 unpaced 72 gen51 then seek to beat 81.5 (mid-bar) right after
+14:50:19.791 seek 81.5
+14:50:27.854 S6 seek backwards to 8 right after an unpaced 74 gen52
+14:50:31.360 seek 8
+14:50:41.179 end

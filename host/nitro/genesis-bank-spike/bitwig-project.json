@@ -11,7 +11,7 @@
   },
   "presentation": {
     "type": "note-generator",
-    "description": "GENESIS Spike B test device: two bank slots, slot B written through the note input, bar-synced swap."
+    "description": "GENESIS Spike B test device: two bank slots, the inactive slot written through the note input, bar-synced swap; both slots and the active slot persist in five data arrays."
   },
   "sources": {"nitro": ["genesis_bank_spike.nitro"], "sksl": ["panel.sksl"]},
   "adapter": {
@@ -46,8 +46,8 @@
         "source": "genesis_bank_spike.nitro",
         "componentName": "genesis_bank_spike",
         "instances": 1,
-        "expectedInputs": 6,
-        "expectedOutputs": 3,
+        "expectedInputs": 11,
+        "expectedOutputs": 8,
         "expectedAudioOutputs": 2,
         "maxDrawingVectors": 2,
         "isMainAudio": true,
@@ -56,7 +56,12 @@
           "arrays": [
             {"name": "status_keys", "initialization": "explicit"},
             {"name": "status_vels", "initialization": "explicit"},
-            {"name": "banks", "initialization": "explicit"}
+            {"name": "banks", "initialization": "explicit"},
+            {"name": "packet0", "initialization": "explicit"},
+            {"name": "packet1", "initialization": "explicit"},
+            {"name": "packet2", "initialization": "explicit"},
+            {"name": "packet3", "initialization": "explicit"},
+            {"name": "packet4", "initialization": "explicit"}
           ]
         }
       }

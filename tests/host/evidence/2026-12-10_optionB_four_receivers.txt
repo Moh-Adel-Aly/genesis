@@ -1,0 +1,6 @@
+{'summary': True, 'stuck_notes': {}}
+('GENESIS Bass 3', 1, 48) on 45 off 45
+('GENESIS Counter 4', 1, 72) on 45 off 45
+('GENESIS Melody 1', 1, 60) on 45 off 45
+('GENESIS Pad 2', 1, 64) on 45 off 45
+near-duplicate note-ons: 0

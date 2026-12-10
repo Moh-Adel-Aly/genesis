@@ -100,7 +100,7 @@ No install was performed (task rule). Installing these is a user decision.
 | Spike | Status | Blocking reason |
 |---|---|---|
 | A — native device + remote mapping | **PASS** (2026-12-10, trial licence) | Own device rev 2: Remote Controls page persists, CC→trigger gives one event per held high, dotted IDs fine. Trigger must be a 0..1 parameter (Bitwig trigger type is not mappable). See §6.2–6.3. |
-| B — real-time bank transfer | **PASS (M1, M2 and P1)** (2026-12-10) | Note-stream protocol into the device's note input, via loopMIDI (M1) or the GENESIS Bank Bridge extension over TCP (M2): full bank accepted, bar-exact swap, corrupt/truncated frames ignored, latest bank wins. Density write by id (P1) works only through `Device.setDirectParameterValueNormalized("CONTENTS/rhythm.density", …)`. See §6.4–§6.6. |
+| B — real-time bank transfer | **PASS (M1, M2, P1, stress, persistence, duplicate, offline bounce)** (2026-12-10) | Note-stream protocol into the device's note input, via loopMIDI (M1) or the GENESIS Bank Bridge extension over TCP (M2): full bank accepted, bar-exact swap, corrupt/truncated frames ignored, latest bank wins. Density write by id (P1) works only through `Device.setDirectParameterValueNormalized("CONTENTS/rhythm.density", …)`. See §6.4–§6.6. |
 | C — Grid + four-channel routing | **PASS (Option A)** (2026-12-10) | Instrument Layer, 4 layers with layer channel filter 1–4 → HW Instrument per port: each port gets only its lane. Note Grid (default patch) keeps lane channels: PASS. See §6.3–6.4. |
 
 Step-by-step procedures, preconditions and the evidence checklist for each
@@ -204,7 +204,7 @@ Two setup traps found while debugging the M2 failures:
 Results (evidence `tests/host/evidence/2026-12-10_spikeB_*`):
 - M1 via bridge MIDI port (gen 12, pitch 72): accept at bar 2.862, swap at **exactly 3.000**. (`_M2tcp_armed`)
 - **M2 over TCP, full bank in one unpaced burst** (gen 13, pitch 71; 1,543 symbols in 25 messages of ≤64 pairs): accept at bar 6.893, swap at **exactly 7.000**. **PASS.** (`_M2tcp_armed`)
-- With the transport stopped the device emits no status notes (decode/ack only observed while playing); not investigated further.
+- ~~With the transport stopped the device emits no status notes~~ — that observation was made while the track was disarmed and is void; see §6.7 for the valid stopped-transport result.
 - **P1 FAIL:** `--set-density 0.25` → bridge replies `density-set 0.25 … densityExists=true density=1.0`; hits per bar stayed 16 for the next 3+ bars. `createSpecificBitwigDevice(...).createParameter("rhythm.density")` reports existing, but `value().set()` has no audible or readable effect on the Nitro device. Use M1/M2 note protocol or Remote Controls instead; a direct parameter write is unproven.
 - **Writer killed mid-frame** (gen 20, paced, killed after ~1.3 s): no accept, no reject, old bank kept playing; the next bank decoded normally (decoder resyncs). **PASS.** (`_stress`)
 - **Banks faster than one per bar** (62, 64, 66, 67 sent back to back, ~0.8 bar apart): each accepted bank swapped on the next bar line, swaps exactly 1.000 bar apart; 66 and 67 both arrived within one bar and only **67** played (latest wins). 15–17 hits per one-bar bucket throughout (bucket jitter only), 0 stuck notes. **PASS.** (`_stress`; capture started mid-bar, so swaps read x.875 on the capture clock)
@@ -223,3 +223,38 @@ Diagnostic bridge build (status lists candidate ids, remote-control page and the
 - Musical check while playing (`tests/host/evidence/2026-12-10_spikeB_P1direct*`): `D` (old path) at beat 16.5 → bars stay 15–17 hits; direct write at beat 31.1 → the next bar has exactly **4** hits (round(0.25 × 16)). Density restored to 1.0 afterwards.
 
 Fix: the bridge's `D` op now uses the direct path (`DENSITY_DIRECT_ID = "CONTENTS/rhythm.density"`); the specific-device parameter is kept for reading. Rebuilt build SHA-256 `61e6a6b55a204c9a4b260038ba50d6958a8705f784b208353dcea5bc9aa410b2`, installed (Bitwig hot-reloads changed extensions), `D 0.5` reads back "50.0 %". **P1 PASS.** Rule for GENESIS: write Nitro parameters with the direct API and the `CONTENTS/` prefix; do not rely on `SpecificBitwigDevice` parameter writes.
+
+### 6.7 Spike B — transport stress via the bridge (2026-12-10)
+
+Method: the bridge gained test-only transport ops (`T` + `p` play, `s` stop, `j` setPosition, `J` seek via play-start marker, `a` arm, `m` monitor mode, `L` arranger loop); `tests/host/transport_probe.py` logs MIDI and the bridge-reported transport beat on one clock (50 ms poll, so bar positions are ±~0.01 bar). Scripts: `tests/host/stress_transport.sh`, `stress_seek.sh`, `stress_seek_ready.sh`. Track monitor mode set to **ON** through the API (`track.monitorMode`), which removes the arm dependency found in §6.5; it persists in the project.
+
+Host API facts found:
+- `Transport.setPosition()` is ignored while playing. Seeking while playing works with `playStartPosition().set(beat)` + `jumpToPlayStartPosition()`, which also starts playback (a following `play()` stops it again).
+- With monitoring ON the device receives notes while the transport is stopped: a bank written while stopped is accepted immediately and swaps on the first bar after play. (The earlier "nothing while stopped" observations were made with the track disarmed and are void.)
+
+Results (evidence `2026-12-10_spikeB_transport_run1/run2*`, `_seek*`, `_seek_ready*`, `_stress_stop*`):
+| Scenario | Result |
+|---|---|
+| Bank written while stopped (two banks) | both accepted while stopped; latest wins; swap at bar 0.000 on play. PASS |
+| Stop during a paced write, play 2 s later | accept after restart, swap at bar 0.993 (≈1.000). PASS |
+| Seek (bar 0.8 → 10.0) during a paced write | accept 11.897, swap **11.989** (bar 12 on the new timeline). PASS |
+| Seek between accept and bar line (accept 0.779, seek to 1.389 mid-bar) | swap **1.990** (next bar line after the seek). PASS |
+| Arranger loop beats 48–56 (2 bars), paced write across 4 wraps | accept 12.543, swap **12.989** inside the loop. PASS |
+| Seek backwards after swaps | no stuck notes, pattern continues. PASS |
+No stuck notes in any run (the two flagged in `_stress_stop` and `_seek` are captures ending ≤0.5 s before the stop). Not tested: a seek landing exactly on a bar line while READY.
+
+### 6.8 Persistence, duplicate device, offline bounce (2026-12-10)
+
+Device revision 2 (bank persistence; design in the `.nitro` header: 3 cells per f32, five 256-float data-array pages with a repeated header, saved after every commit/swap/revert, never mid-write, restore validated then announced with ch16 key 13). Simulated: `test_dsp.py` 23/23. Artifact `C:\BML-devices\genesis\GENESIS Bank Spike.bwdevice` SHA-256 `2b213368590078f1ff542c4c137c3a1032c2722168842a210fd9685a918cf283` (rev 1 kept in the scratchpad).
+- **Persistence (host):** banks 71 then 73 written (73 active, 71 previous) → save → quit → restart via Patchbay → reopen. Status **key 13** on project open; play → **73 from bar 0**; REV → **71 at bar 3.990** (status key 11). PASS. (`_persist_before`, `_persist_reopen_mon`, `_persist_after`)
+- **Duplicate track (Ctrl+D):** the copy announced key 13 (state copied), started on the same bank (71: 48 notes on each port), both copies accepted bank 76 together and swapped at the same instant (bar 2.988); 67 notes of 76 on each. PASS. (`_duplicate`)
+- **Offline bounce:** duplicate track with Polysynth instead of HW Instrument, File → Export Audio, Real-time **off**, bars 1–9, 24-bit WAV. `tests/host/bounce_check.py` + grid analysis: every one of 127 sixteenth boundaries shows an attack (≥0.90 dB rise) and no off-grid point does (≤0.02 dB) → one note per sixteenth, 16 per bar, 8 bars; pitch on every sixteenth = MIDI **76** (active bank). PASS. (`_offline_bounce.txt`)
+
+### 6.9 Routing Option B, Grid held-note check (2026-12-10)
+
+**Option B — Note Receiver per lane** ("GENESIS Spike Test"): source track GENESIS Spike (lanes ch1–4) with its Instrument Layer (Option A) switched off; four instrument tracks, each Note Receiver (source = the GENESIS Spike device, Mutes: Input on) → Channel Filter (only its lane) → HW Instrument (Ch 1) to Melody / Pad / Bass / Counter. 12 s capture on all five loopMIDI ports: Melody only 60, Pad only 64, Bass only 48, Counter only 72, 45 note-ons each with 45 matching offs, 0 duplicate note-ons, nothing on GENESIS Monitor (no feedback, even though GENESIS Counter is also the bridge's input), 0 stuck notes. Source track sends nothing to hardware. PASS. (`2026-12-10_optionB_*`)
+Note: the project's GENESIS Spike had been replaced by GENESIS Bank Spike at some earlier point; it was re-inserted for this test, and dropping it replaced the Note Grid (the Grid channel test is §6.4).
+
+**Grid "no gate retrigger from a held pitch change" (spec §7 Grid adapter): BLOCKED.** The test belongs to the custom Grid adapter (shared pitch/gate signals), which is not built. Through standard notes a pitch change is always off-before-on (spec render rules), so a held pitch change cannot occur with the current devices.
+
+Remaining open overall: Grid adapter (and its retrigger test); activated licence (host still on trial); RemoteSocket `::` exposure (firewall rule, §6.5); a template project that sets monitor mode ON and track input "No input" where not needed.

@@ -47,6 +47,7 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
     private NoteInput noteInput;
     private Transport transport;
     private PinnableCursorDevice cursorDevice;
+    private CursorTrack track;
     private Parameter density;
     // P1 diagnostics (host 2026-12-10): candidate ids, the remote-controls page and the
     // host's own list of direct parameter ids.
@@ -73,10 +74,18 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
         transport.playPosition().markInterested();
         transport.isPlaying().markInterested();
 
-        CursorTrack track = host.createCursorTrack("GENESIS_BANK_TRACK", "GENESIS Bank", 0, 0, true);
+        track = host.createCursorTrack("GENESIS_BANK_TRACK", "GENESIS Bank", 0, 0, true);
         cursorDevice = track.createCursorDevice("GENESIS_BANK_DEVICE", "GENESIS Bank device", 0,
                 CursorDeviceFollowMode.FOLLOW_SELECTION);
         cursorDevice.name().markInterested();
+        track.arm().markInterested();
+        track.monitorMode().markInterested();
+        track.name().markInterested();
+        transport.isArrangerLoopEnabled().markInterested();
+        transport.arrangerLoopStart().markInterested();
+        transport.arrangerLoopDuration().markInterested();
+        transport.playStartPosition().markInterested();
+        track.arm().addValueObserver((com.bitwig.extension.callback.BooleanValueChangedCallback) armed -> debug("track arm -> " + armed));
         SpecificBitwigDevice specific = cursorDevice.createSpecificBitwigDevice(BANK_SPIKE_UUID);
         density = specific.createParameter("rhythm.density");
         density.exists().markInterested();
@@ -146,6 +155,7 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
                         case 'd' -> setCandidate(connection, data);
                         case 'r' -> setRemote(connection, data);
                         case 'x' -> setDirect(connection, data);
+                        case 'T' -> transportOp(connection, data);
                         default -> rejectedMessages++;
                     }
                     debug("op " + op + " done");
@@ -240,12 +250,48 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
         reply(connection, "direct-set " + id + " " + v + " " + status());
     }
 
+    /**
+     * Test-only transport control (host stress tests 2026-12-10): 'T' + sub-op.
+     * 'p' play, 's' stop, 'j' + double beat setPosition, 'J' + double beat seek via play-start marker, 'a' + byte arm the cursor track,
+     * 'm' + byte monitor mode (0 OFF, 1 AUTO, 2 ON),
+     * 'L' + byte enable + double start + double duration (beats) arranger loop.
+     */
+    private void transportOp(RemoteConnection connection, byte[] data) {
+        if (data.length < 2) { rejectedMessages++; return; }
+        ByteBuffer b = ByteBuffer.wrap(data, 2, data.length - 2);
+        char sub = (char) (data[1] & 0xFF);
+        switch (sub) {
+            case 'p' -> transport.play();
+            case 's' -> transport.stop();
+            case 'j' -> transport.setPosition(b.getDouble()); // ignored while playing (host 2026-12-10)
+            case 'J' -> { // seek while playing: move the play-start marker and jump to it
+                transport.playStartPosition().set(b.getDouble());
+                transport.jumpToPlayStartPosition();
+            }
+            case 'a' -> track.arm().set(b.get() != 0);
+            case 'm' -> track.monitorMode().set(new String[] {"OFF", "AUTO", "ON"}[b.get()]);
+            case 'L' -> {
+                boolean on = b.get() != 0;
+                transport.arrangerLoopStart().set(b.getDouble());
+                transport.arrangerLoopDuration().set(b.getDouble());
+                transport.isArrangerLoopEnabled().set(on);
+            }
+            default -> { rejectedMessages++; return; }
+        }
+        debug("transport op " + sub);
+        reply(connection, "transport-" + sub + " " + status());
+    }
+
     private String status() {
         return "port=" + port
                 + " symbols=" + symbols
                 + " rejected=" + rejectedMessages
                 + " playing=" + transport.isPlaying().get()
                 + " beat=" + transport.playPosition().get()
+                + " track=\"" + track.name().get() + "\" arm=" + track.arm().get()
+                + " monitor=" + track.monitorMode().get()
+                + " loop=" + transport.isArrangerLoopEnabled().get() + "@" + transport.arrangerLoopStart().get()
+                + "+" + transport.arrangerLoopDuration().get()
                 + " device=\"" + cursorDevice.name().get() + "\""
                 + " densityExists=" + density.exists().get()
                 + " density=" + density.value().get()
