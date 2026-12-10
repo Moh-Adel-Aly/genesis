@@ -180,6 +180,8 @@ class Constraints:
     rest_masks: Mapping[Lane, Tuple[bool, ...]] = field(default_factory=dict)  # per bar, True = may play
     step_mask: Tuple[bool, ...] = ()               # optional per master step
     channels: Mapping[Lane, int] = field(default_factory=lambda: dict(DEFAULT_CHANNELS))
+    # F14: output-stage only (-100..+100 ms); excluded from pitch/rhythm hashes.
+    latency_offsets_ms: Mapping[Lane, int] = field(default_factory=lambda: {l: 0 for l in Lane})
     ranges: Mapping[Lane, Tuple[int, int]] = field(default_factory=lambda: dict(DEFAULT_RANGES))
     pad_voice_limit: int = 1
     chromatic_tension: bool = False
