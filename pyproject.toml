@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genesis"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+service = ["pydantic>=2.6", "fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
+dev = ["pytest>=8", "hypothesis>=6.100", "jsonschema>=4.21"]
+
+[tool.setuptools.package-dir]
+genesis_core = "core/genesis_core"
+genesis_service = "service/genesis_service"
+
+[tool.setuptools]
+packages = ["genesis_core", "genesis_service"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["core", "service"]
