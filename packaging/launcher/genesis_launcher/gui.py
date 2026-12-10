@@ -382,6 +382,11 @@ class App:
                         variable=self.song_whole).pack(side="left")
         ttk.Checkbutton(opts, text="Detect notes (slower, better key)", variable=self.song_notes).pack(
             side="left", padx=12)
+        ttk.Label(opts, text="Tempo:").pack(side="left", padx=(12, 0))
+        self.song_tempo = tk.StringVar(value=_TEMPO_AUTO)
+        self.song_tempo_box = ttk.Combobox(opts, values=[_TEMPO_AUTO], textvariable=self.song_tempo,
+                                           state="readonly", width=34)
+        self.song_tempo_box.pack(side="left", padx=4)
         row2 = ttk.Frame(f)
         row2.pack(fill="x", pady=6)
         self.song_analyze_btn = ttk.Button(row2, text="Analyze", command=self.on_song_analyze, state="disabled")
@@ -432,6 +437,8 @@ class App:
             self.song_tree.delete(*self.song_tree.get_children())
             self.song_info.delete(*self.song_info.get_children())
             self.song_status.set("")
+            self.song_tempo.set(_TEMPO_AUTO)
+            self.song_tempo_box.configure(values=[_TEMPO_AUTO])
 
     def on_song_analyze(self):
         if self.song_run is not None:
@@ -442,7 +449,8 @@ class App:
         self.song_progress["value"] = 0
         self.song_status.set("Analyzing...")
         self.song_pick_btn.configure(state="disabled")
-        opts = song.Options(whole_song=self.song_whole.get(), notes=self.song_notes.get())
+        opts = song.Options(whole_song=self.song_whole.get(), notes=self.song_notes.get(),
+                            tempo=_tempo_value(self.song_tempo.get()))
         try:
             run = song.Run(
                 Path(self.song_path.get()), opts,
@@ -485,6 +493,11 @@ class App:
             for r in song.info_rows(result):
                 self.song_info.insert("", "end", values=(r["label"], r["display"], _conf_text(r["confidence"]),
                                                          r["note"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+        try:
+            labels = [_TEMPO_AUTO] + [_tempo_label(c) for c in song.tempo_choices(result)]
+            self.song_tempo_box.configure(values=labels)
         except (KeyError, TypeError, ValueError):
             pass
         warnings = (result.get("analysis") or {}).get("warnings") or []
@@ -663,6 +676,24 @@ def run_gui() -> int:
     App(root)
     root.mainloop()
     return 0
+
+
+_TEMPO_AUTO = "Auto (detect)"
+
+
+def _tempo_label(choice) -> str:
+    return f"{float(choice['bpm']):.1f} bpm ({choice.get('why', '')})"
+
+
+def _tempo_value(label: str):
+    """Combobox text -> bpm for song.Options, or None for Auto."""
+    if not label or label == _TEMPO_AUTO:
+        return None
+    try:
+        bpm = float(label.split(" bpm", 1)[0])
+    except ValueError:
+        return None
+    return bpm if 40.0 <= bpm <= 250.0 else None
 
 
 def _conf_text(c) -> str:
