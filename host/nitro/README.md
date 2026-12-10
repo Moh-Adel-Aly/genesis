@@ -1,50 +1,150 @@
-# host/nitro — native GENESIS Note FX device (planned)
+# host/nitro — native GENESIS Note FX devices
 
-Status: **empty by design.** No Nitro source, device document or build script
-is checked in yet. Spikes A/B/C are BLOCKED (no Bitwig on the research machine),
-and the only upstream note-device examples are not licensed for copying.
-See [ADR 0001](../../docs/adr/0001-integration-strategy.md) and
-[host-matrix](../../docs/host-matrix.md).
+Status (2026-12-10): **GENESIS Spike** (Spike A/C test device) builds and passes
+the offline gates. **Host behaviour is not yet verified** (no Bitwig run of
+this file yet), so Spikes A/C stay open until the coordinator's Bitwig test.
 
-## What will live here
+Builder licence: polarity's builder is used as a local external tool under the
+[ADR 0001 amendment of 2026-12-10](../../docs/adr/0001-integration-strategy.md)
+(personal use). It runs from a scratch working copy pinned to
+`polarity/bitwig-devices@9a0748c54d90ad325a781d075e8d60aebdc294b3`. No polarity
+file is copied into this repository. Our glue imports the builder's modules
+when it runs inside that working copy.
 
-| Item | Purpose |
+## Files (all GENESIS-authored)
+
+| Path | Purpose |
 |---|---|
-| `genesis_core.nitro` | One Nitro `component`: transport clock from the host `transport_component`, master Euclid, derived gates, bank sampling, held-note registry, `event_outport NoteEvent` with `channel` = lane − 1, trigger edge detection, snapshot slot validation and swap. |
-| device document builder | Original code producing `GENESIS.bwdevice` (UUID, category Note FX, parameter atoms with the spec §2.1/§2.2 stable IDs as `preset_identifier`, trigger atoms, persistence pages). |
-| `bitwig-project.json`-style manifest | Target version/platform, expected ports, preflight contract. |
-| golden-vector adapter | Runs the compiled core offline (LLVM IR) against `tests/golden` vectors for parity with `core/`. |
+| `genesis-spike/genesis_spike.nitro` | The DSP: transport clock, master Euclid, 4 lanes, trigger, note-offs |
+| `genesis-spike/panel.sksl` | Panel backdrop shader. The note profile requires one drawing with two `f32<4>` lanes. |
+| `genesis-spike/bitwig-project.json` | Manifest: UUID `481b8e7c-ae05-5373-85ad-7a5b703107e8`, Note FX, 6.1.7 target, preflight contract |
+| `genesis-spike/build.py` | Builds the document graph using the builder's `devices/common` helpers. It embeds the compiler's raw-DEFLATE 6.1.7 AST. |
+| `genesis-spike/test_dsp.py` | **Simulated** DSP tests. They JIT the exact 6.1.7 compiler's LLVM IR with llvmlite. |
+| `genesis_preflight.py` | Runs upstream `device_preflight.py` with one documented 6.1.7 adaptation, then the 6.1.7 `NitroFile` reader check |
+| `build.ps1` | End-to-end reproducible build |
 
-Patterns to follow (observed in source, **reference only — do not copy**):
+## Build
 
-- Note output: `polarity/bitwig-devices` `devices/step-sequencer/step_sequencer.nitro`
-  (`event_outport NoteEvent note_out`, `send_emplace … NOTE_ON/NOTE_OFF`, off before on).
-- Transport port indices: `components/prism/prism_core.nitro` header comment.
-- Triggers: `trigger_value_atom` → `event_inport void` (`devices/step-sequencer/build.py`,
-  `modulators/gesture-loop/gesture_loop.nitro`).
-- Persistence of large state: `data_array_component` pages with serial/format
-  headers and all-pages-agree restore (`modulators/gesture-loop/`).
-- Constraints: one core, ≤30 audio inports/≤3 audio outports, decimal atoms → audio
-  ports, choice/bool atoms → value ports, no `mix()`/`clamp()`, explicit array init
-  (`bitwig-devices-blueprint/docs/AUTHORING.md`).
+```powershell
+# From the repo root (Windows PowerShell 5.1 or 7). Bitwig may stay running; it is not touched.
+.\host\nitro\build.ps1
+```
 
-## Toolchain (from upstream evidence; none installed here)
+Defaults: the builder source clone is `<scratch>\upstream\bitwig-devices` and the
+working copy is `<scratch>\build\bitwig-devices`. The venv is
+`<scratch>\builder-venv` (Python 3.12, `nitro_ast` editable install plus
+`scripts/requirements-preflight.txt` pins). `<scratch>` is
+`C:\Users\Senchi\AppData\Local\Temp\claude\s\597758912414\scratchpad`; override
+it with `-Scratch`, `-BuilderSource`, `-WorkRoot` or `-Venv`.
 
-| Tool | Version | Evidence |
-|---|---|---|
-| Bitwig Studio (jars + bundled JRE used as compiler inputs; never committed) | 6.1.7 Windows x64; `bitwig.jar` SHA-256 `a5b30346…3367`, `libs.jar` `f7b857c7…5885` | `bitwig-devices/scripts/compiler_profiles.py` |
-| Python | 3.12 x64 | `bitwig-devices-blueprint/docs/BUILD.md` |
-| Rust + Cargo | 1.85+ (edition 2024), MSVC linker | same |
-| JDK (`javac`) | 17+ (JDK 25.0.4.1 also satisfies the Patchbay mod build) | same; `Patchbay/docs/sdk/README.md` |
-| Python packages | `skia-python==144.0.post2`, `llvmlite==0.50.0`, `jsonschema==4.26.0`, `scipy==1.18.1` (only those GENESIS actually needs) | `bitwig-devices/scripts/requirements-preflight.txt` |
-| MIT library usable | `tools/nitro_ast` (Blake Bratcher, MIT) | `bitwig-devices*/tools/nitro_ast/LICENSE` |
-| GPL tools (separate local tools only, never vendored) | `tools/host_compiler` (Nitro bridge), `tools/document_codec` | their `LICENSE` files |
+When the working copy, venv or compiler inputs are missing, the script creates
+them. For the compiler inputs it runs upstream `scripts/build-local-host-tools.py
+--profile-id windows-x86_64-bitwig-6.1.7` under `D:\BuildTools` vcvars64, with
+Rust (`~/.cargo/bin`), Temurin `javac` 25 and Bitwig's own `jre\bin\java.exe`.
+The script then:
 
-No build command is given yet: it will be written only after the builder exists
-and has been run against real local Bitwig jars.
+1. Refuses to run unless the working copy HEAD is the pinned commit and has no tracked changes.
+2. Copies `genesis-spike/` to `<work>\devices\genesis-spike`.
+3. Runs `test_dsp.py`.
+4. Runs `genesis_preflight.py`.
+5. Runs `build.py` and checks the artifact is byte-identical to the preflighted one.
+6. Copies it to `C:\BML-devices\genesis\GENESIS Spike.bwdevice`.
+7. Prints the builder commit, jar hashes and artifact SHA-256.
 
-## Licensing gate
+### Result of the 2026-12-10 run (offline only)
 
-Before any code lands here, record in `docs/third-party.md` how the device
-document is produced: permission from the polarity author for their builders, or
-an original builder (MIT `nitro_ast` + GPL tools invoked as external programs).
+| Item | Value |
+|---|---|
+| Builder | `polarity/bitwig-devices@9a0748c54d90ad325a781d075e8d60aebdc294b3` |
+| Compiler profile | `windows-x86_64-bitwig-6.1.7` (`bitwig.jar` `a5b30346…3367`, `libs.jar` `f7b857c7…3885`) |
+| Nitro source SHA-256 | `7bd51ac0c4cc2390de3a56a439bc0c22f22341a3b8cf30e7c8f8fa82d0c72c0a` |
+| Artifact | `C:\BML-devices\genesis\GENESIS Spike.bwdevice` |
+| Artifact SHA-256 | `192c06bd3dac99c26ba8b7ca5980ce0e6880eaebeb6f79040de8894876dfbfd0` (identical across two full runs) |
+| Upstream gate (`bitwig-6.1.3-note-hybrid` profile, 6.1.7 inputs) | 18/18 checks pass, 0 findings, `PASS (ready-for-controlled-host-test)` |
+| 6.1.7 `NitroFile` reader on embedded payload | pass (1 payload) |
+| Simulated DSP tests | 7/7 pass |
+
+The offline gates verify the following:
+- Exact-version parser plus Bitwig's semantic analysis and LLVM IR verification.
+- Two clean builds are byte-identical.
+- Document codec roundtrip.
+- Note shell ABI: the root note proxy reads a 44-byte native `NoteEvent` output, `note_thru` comes from the root note proxy, the core is scheduled, and the device is `note_to_note`/type 1.
+- Parameter-port families.
+- Panel height and overlaps, and the knob/trigger control contract.
+- Identity.
+- SkSL compiled in local Skia.
+
+The DSP tests run the real compiled DSP against a simulated transport at 120 BPM and 44.1 kHz. They check:
+- Euclid pulse steps for P=7, 16 and 0.
+- Four events per pulse with channel/key (0/60, 1/64, 2/48, 3/72) and velocity 100/127.
+- Each gate ends 0.225 beat after its note-on.
+- +2 starts exactly at the first frame of the next bar and toggles back on the next press. Repeated presses in one bar arm a single toggle.
+- Stop and transport jumps release every held note.
+- Incoming notes are not forwarded.
+
+Not verified offline: native JIT in the audio engine, browser registration,
+panel paint and mouse use, the host's event capacity and scheduling, MIDI routing
+of channels ≠ 0, and project recall.
+
+### The one preflight adaptation
+
+Upstream has no 6.1.7 note profile. Its note checks call `decompile_nitrobin` on
+the compiled payload (`scripts/device_preflight.py:1144` at `9a0748c`). On 6.1.7
+that payload is raw-DEFLATE (`scripts/compiler_profiles.py`, `astCompression`).
+Run unmodified, the gate therefore stops with
+`NitroParseError: Expected leading bool flag (0x09/0x0A), got 0xA5` (observed on
+2026-12-10). `genesis_preflight.py` wraps that single call with upstream's own
+`compiler_profiles.unpack_ast`, which is how `scripts/build-617-collection.py`
+analyses 6.1.7 ASTs. The embedded bytes remain the compiler's original payload,
+the same storage the upstream 6.1.7 Step Sequencer uses, and that device passed
+Spike A step 1.
+
+## Device contract (GENESIS Spike)
+
+| Item | Value |
+|---|---|
+| Name / creator / category | `GENESIS Spike` / `GENESIS` / Note FX (`note_to_note`) |
+| `rhythm.density` | `decimal_value_atom` (class 289) with `preset_identifier` `rhythm.density`, named "Density". Range 0..1, default and initial value 0.4375. Automation and modulation allowed. Native knob (size 3); unit field set to 1, as upstream Chord Arp does for Gate. Wired to `audio_inport f32 density`. |
+| `action.new_composition` | `trigger_value_atom` (class 239) with `preset_identifier` `action.new_composition`, named "New Composition" (short "New"). Native trigger button "NEW". Wired to `event_inport void new_composition`. |
+| Transport | `transport_component` outputs 0 (playing), 1 (f64 beat time), 2 (beats per frame) |
+| Notes | `event_outport NoteEvent note_out`. On each master pulse it sends 4 note-ons with `channel` 0/1/2/3 and `key` 60/64/48/72 (+2 when transposed) and `v` = 100/127. |
+| Note-off | Same channel and key. Sent at 0.225 beat after the step, or earlier on the next pulse, on transport stop, or on a transport jump. Offs are always emitted before ons in the same frame. |
+| Bar | 16 steps of 0.25 beat (4/4 assumed; host bar length is not read), anchored at beat 0 |
+
+`NoteEvent.channel` is written directly (`note.channel = 0..3`), the same way
+`components/prism/prism_core.nitro` writes `pending_channel` from a variable.
+Whether Bitwig routes channels ≠ 0 to Note FX Layer or Note Receiver channel
+filters is the Spike C question and is still **unknown**.
+
+## Not implemented / deviations (and why)
+
+- **Threshold trigger semantics (≥0.5 rising edge, re-arm <0.5) are not
+  implemented in DSP.** A `trigger_value_atom` reaches Nitro as `event_inport void`,
+  an event with no value (`void` in the port declaration; `new_composition_event_data =
+  {i32}` in the compiled IR). The DSP cannot see a level to threshold. Each host
+  trigger event counts as one press, and presses within the same bar arm one toggle.
+  How Bitwig converts a CC or controller value into trigger events, including its
+  threshold and re-arm, is **host behaviour to test** (spec T-trigger test with a
+  held CC). The fallback, if the host fires repeatedly: a 0..1 decimal atom with
+  edge detection in DSP.
+- **Transpose arming is per press, not "rising edge of a level".** A second
+  press in a later bar toggles back to 0.
+- **Bar length is fixed at 4 beats.** Transport output 9 (bar length, per a
+  `prism_core.nitro` comment) is not used, to keep "16 sixteenths per bar" exact.
+- **Incoming notes are dropped** (the `note_thru` port is required by the note shell).
+- **Remote Controls pages** are not defined; there is no upstream evidence of how to do this (host-matrix §3).
+- Panic on device removal or bypass is not handled; that path cannot be observed in DSP.
+- **Untested risk:** upstream identifiers are always uppercase without dots.
+  `rhythm.density`/`action.new_composition` pass every offline check, but
+  Bitwig's handling of dotted identifiers in presets and automation is unverified.
+
+## Testing in Bitwig (coordinator)
+
+1. Restart Bitwig through Patchbay. Framework: Nitro Devices registers device
+   files at launch, so a new or changed file needs a restart. `C:\BML-devices`
+   must be in Device Folders, and the file is under `genesis\`.
+2. Insert **GENESIS Spike** (Note FX, creator GENESIS) on an instrument track
+   and play.
+3. For the monitor, capture with `tests/host/midi_monitor.py` through an HW
+   Instrument per channel. Also check one HW Instrument with all channels, since
+   it may remap the channel.

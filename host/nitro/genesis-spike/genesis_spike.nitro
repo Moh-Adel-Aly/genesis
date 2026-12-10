@@ -1,0 +1,219 @@
+// GENESIS Spike (Spike A/C): transport-synced four-lane Note FX test device.
+// Original GENESIS source. Target: Bitwig Studio 6.1.7, Windows x64.
+//
+// Behaviour
+//   * A bar is 16 sixteenth steps of 0.25 beat (4/4 assumed; host bar length
+//     is not read). Bars are anchored at host beat 0.
+//   * Master Euclid, rotation 0: E(i) = ((i * P) mod 16) < P,
+//     P = floor(density * 16 + 0.5).
+//   * On every master pulse, one note per lane on its own channel:
+//       melody  channel 0 key 60 | pad     channel 1 key 64
+//       bass    channel 2 key 48 | counter channel 3 key 72
+//     velocity 100, released 90 % of a sixteenth after the step boundary.
+//   * The new_composition trigger arms a +2 semitone toggle that is applied
+//     only on the next bar boundary (step 0 while playing).
+//   * Every note-on is paired with a note-off carrying the same key and
+//     channel: on gate end, before the next pulse, on transport stop and on a
+//     transport jump.
+//
+// Port contract (order is checked by build.py):
+//   inputs : density (audio f32, rhythm.density atom), transport_playing,
+//            beat_time (f64), beats_per_frame, new_composition (void trigger),
+//            note_thru (native NoteEvent route; incoming notes are dropped)
+//   outputs: ui_state, ui_debug (f32<4> drawing lanes), note_out (NoteEvent)
+
+component genesis_spike
+{
+   audio_inport f32 density = 0.4375;
+   value_inport bool transport_playing;
+   audio_inport f64 beat_time;
+   audio_inport f32 beats_per_frame;
+
+   audio_outport f32<4> ui_state;
+   audio_outport f32<4> ui_debug;
+   event_outport NoteEvent note_out;
+
+   // Trigger bookkeeping: the handler only records the press; process applies
+   // it at the next bar boundary.
+   i32 press_count = 0;
+   bool toggle_armed = false;
+   i32 transpose = 0;
+
+   // GENESIS owns its output: incoming notes are counted and not forwarded.
+   i32 dropped_notes = 0;
+
+   // Transport clock.
+   bool clock_running = false;
+   bool clock_reanchor = false;
+   f64 clock_host_beat = 0.0;
+   i64 clock_tick = 0;
+   i32 step = 0;
+   i32 pulses = 0;
+
+   // Held notes: all four lanes start and stop together, so one flag and the
+   // transpose captured at note-on identify every key that must be released.
+   bool notes_held = false;
+   i32 held_transpose = 0;
+   f64 gate_end_beat = 0.0;
+
+   i32 ui_frames = 0;
+   f32<4> display_state;
+   f32<4> display_debug;
+
+   event_inport void new_composition
+   {
+      press_count = press_count + 1;
+      toggle_armed = true;
+   }
+
+   event_inport NoteEvent note_thru
+   {
+      dropped_notes = dropped_notes + 1;
+   }
+
+   i32 pulse_count(f32 amount)
+   {
+      return cast(floor(fmin(fmax(amount, 0.0), 1.0) * 16.0 + 0.5), i32);
+   }
+
+   bool euclid_on(i32 index, i32 count)
+   {
+      return (index * count) % 16 < count;
+   }
+
+   // Returns true when a new sixteenth boundary falls in this frame.
+   bool transport_tick(bool playing, f64 host_beat, f64 increment)
+   {
+      f64 delta = host_beat - clock_host_beat;
+      clock_reanchor = !clock_running || delta < 0.0 || delta > 4.0 * increment;
+      clock_host_beat = host_beat;
+      clock_running = playing;
+      if (!playing) { return false; }
+
+      f64 rounding = 0.000000001;
+      i64 tick = cast(floor((host_beat + rounding) * 4.0), i64);
+      bool due = tick > clock_tick;
+      if (clock_reanchor)
+      {
+         f64 boundary = cast(tick, f64) * 0.25;
+         due = fabs(host_beat - boundary) <= increment + rounding;
+      }
+      if (clock_reanchor || due) { clock_tick = tick; }
+      return due;
+   }
+
+   process
+   {
+      f64 increment = cast(beats_per_frame, f64);
+      bool playing = transport_playing && increment > 0.0;
+      bool due = transport_tick(playing, beat_time, increment);
+      i32 count = pulse_count(density);
+
+      // Note-offs first, before any note-on of this frame.
+      if (notes_held && (!playing || clock_reanchor || due || beat_time >= gate_end_beat))
+      {
+         send_emplace note_out off_melody
+         {
+            off_melody.type = off_melody.NOTE_OFF;
+            off_melody.channel = 0;
+            off_melody.key = 60 + held_transpose;
+            off_melody.v = 0.0;
+         }
+         send_emplace note_out off_pad
+         {
+            off_pad.type = off_pad.NOTE_OFF;
+            off_pad.channel = 1;
+            off_pad.key = 64 + held_transpose;
+            off_pad.v = 0.0;
+         }
+         send_emplace note_out off_bass
+         {
+            off_bass.type = off_bass.NOTE_OFF;
+            off_bass.channel = 2;
+            off_bass.key = 48 + held_transpose;
+            off_bass.v = 0.0;
+         }
+         send_emplace note_out off_counter
+         {
+            off_counter.type = off_counter.NOTE_OFF;
+            off_counter.channel = 3;
+            off_counter.key = 72 + held_transpose;
+            off_counter.v = 0.0;
+         }
+         notes_held = false;
+      }
+
+      if (playing && (due || clock_reanchor))
+      {
+         i64 position = clock_tick % 16;
+         step = (cast(position, i32) + 16) % 16;
+      }
+
+      if (due)
+      {
+         // Bar boundary: apply an armed toggle before this step's notes.
+         if (step == 0 && toggle_armed)
+         {
+            transpose = 2 - transpose;
+            toggle_armed = false;
+         }
+
+         if (euclid_on(step, count))
+         {
+            held_transpose = transpose;
+            gate_end_beat = cast(clock_tick, f64) * 0.25 + 0.225;
+            notes_held = true;
+            pulses = pulses + 1;
+            send_emplace note_out on_melody
+            {
+               on_melody.type = on_melody.NOTE_ON;
+               on_melody.channel = 0;
+               on_melody.key = 60 + held_transpose;
+               on_melody.v = 100.0 / 127.0;
+            }
+            send_emplace note_out on_pad
+            {
+               on_pad.type = on_pad.NOTE_ON;
+               on_pad.channel = 1;
+               on_pad.key = 64 + held_transpose;
+               on_pad.v = 100.0 / 127.0;
+            }
+            send_emplace note_out on_bass
+            {
+               on_bass.type = on_bass.NOTE_ON;
+               on_bass.channel = 2;
+               on_bass.key = 48 + held_transpose;
+               on_bass.v = 100.0 / 127.0;
+            }
+            send_emplace note_out on_counter
+            {
+               on_counter.type = on_counter.NOTE_ON;
+               on_counter.channel = 3;
+               on_counter.key = 72 + held_transpose;
+               on_counter.v = 100.0 / 127.0;
+            }
+         }
+      }
+
+      // Panel lanes, refreshed at about 60 Hz and on every step.
+      if (ui_frames <= 0 || due)
+      {
+         f32 flags = 0.0;
+         if (toggle_armed) { flags = flags + 1.0; }
+         if (playing) { flags = flags + 2.0; }
+         if (notes_held) { flags = flags + 4.0; }
+         display_state[0] = cast(step, f32);
+         display_state[1] = cast(count, f32);
+         display_state[2] = cast(transpose, f32);
+         display_state[3] = flags;
+         display_debug[0] = cast(press_count % 1000, f32);
+         display_debug[1] = cast(pulses % 100000, f32);
+         display_debug[2] = cast(dropped_notes % 100000, f32);
+         display_debug[3] = 1.0;
+         ui_frames = EC.samplerate / 60;
+      }
+      ui_state = display_state;
+      ui_debug = display_debug;
+      ui_frames = ui_frames - 1;
+   }
+}
