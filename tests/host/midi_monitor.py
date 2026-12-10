@@ -30,6 +30,16 @@ def main() -> int:
             print(n)
         return 0
 
+    # Windows MME appends an index ("GENESIS Monitor 0"): accept exact or prefix match.
+    names = mido.get_input_names()
+    resolved = []
+    for want in a.port:
+        hits = [n for n in names if n == want] or [n for n in names if n.startswith(want + " ")]
+        if len(hits) != 1:
+            print(f"port {want!r}: expected one match in {names}", file=sys.stderr)
+            return 2
+        resolved.append(hits[0])
+    a.port = resolved
     out = sys.stdout if a.out == "-" else open(a.out, "w", encoding="utf-8")
     ports = [mido.open_input(n) for n in a.port]
     t0 = time.perf_counter_ns()

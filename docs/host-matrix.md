@@ -116,3 +116,20 @@ each run must capture, recorded back into §6 below:
 | Date | Spike/Test | Host build | Artifact SHA-256 | Result | Evidence location |
 |---|---|---|---|---|---|
 | 2026-12-10 | A, B, C | none (Bitwig not installed) | — | BLOCKED | this file §1.1 |
+| 2026-12-10 | A (step 1: upstream note device → MIDI) | Bitwig 6.1.7 **trial** (Win x64, jar hashes §1.1) via Patchbay 0.36.0-dev.17, map 2.0.0-dev.12, Framework: Nitro Devices 1.3.0-dev.3 | `Step Sequencer.bwdevice` (polarity/bitwig-devices `9a0748c`, `Bitwig-6.1.7/`) `0e69259ddfe327954fa64962e9d552a40e360401a8b5459f6aa76f376f052149` | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeA_step-sequencer.jsonl` |
+
+
+### 6.1 Spike A step 1 — notes (2026-12-10)
+
+Setup: `C:\BML-devices\upstream-6.1.7` registered in Patchbay Device Folders; Bitwig launched from Patchbay Load. Project "New 1": Inst 1 track = `Step Sequencer` (Note FX, default pattern: gates on steps 1/5/9/13, rate 1/16, length 16) → Bitwig `HW Instrument` (MIDI out `GENESIS Monitor` = loopMIDI, Ch 1). Transport 110 BPM, played ~10 s, stopped.
+
+Observed:
+- The custom device appears in Bitwig's browser (type Note FX, vendor Polarity) and its native panel renders after insertion.
+- Monitor captured 19 note-on / 19 note-off, all channel 1, pitch 60, velocity 100; note-on spacing median 545.36 ms (min 544.13, max 546.82) = quarter note at 110 BPM (545.45 ms). Spread includes loopMIDI + MME + Python polling (0.5 ms), so it is not a measure of device timing accuracy.
+- Zero stuck notes after transport stop (monitor summary).
+
+Proven: a Patchbay-registered Nitro **Note FX** device runs on this host and its `event_outport NoteEvent` output reaches an external MIDI port through Bitwig's HW Instrument, transport-synced.
+
+Not yet proven (Spike A remains open): a device **we** build (needs the device builder — upstream builder code is unlicensed, see ADR 0001); channels other than 1 / channel field ≠ 0 (Spike C); Remote Controls page + mappable trigger; save/close/reopen recall; MIDI CC one-shot semantics. Host was running the 30-day trial, not an activated licence.
+
+Tooling note: Windows MME exposes loopMIDI ports with an index suffix (`GENESIS Monitor 0`); `tests/host/midi_monitor.py` matches by prefix.
