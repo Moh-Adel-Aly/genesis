@@ -309,36 +309,6 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
             return error_response(404, "unknown_delivery", "no delivery for this job")
         return view
 
-    # -- device setup values (song analysis "apply to device") ----------------------------
-    @app.post("/v1/slots/{slot}/settings")
-    async def put_slot_settings(slot: int, request: Request):
-        """Write genre/key/scale/phrase length onto the GENESIS device of bridge slot 1..4,
-        as if turned by hand. Takes effect for the next press (the playing bank is unchanged)."""
-        if delivery is None or getattr(delivery.transport, "name", "") != "bridge":
-            return error_response(409, "bridge_unavailable", "needs --delivery bridge")
-        if not 1 <= slot <= 4:
-            return error_response(400, "invalid_request", "slot must be 1..4")
-        try:
-            body = json.loads((await request.body()).decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
-            return error_response(400, "invalid_request", "body is not valid UTF-8 JSON")
-        from .press import encode_settings
-        try:
-            writes = encode_settings(body if isinstance(body, dict) else {})
-        except ValueError as exc:
-            return error_response(422, "invalid_request", str(exc))
-        if not writes:
-            return error_response(400, "invalid_request", "nothing to write")
-        from .delivery import BridgeRefused, TransportError
-        try:
-            delivery.transport.send_params(slot, writes, at_next_bar=False)
-        except BridgeRefused as exc:
-            return error_response(409, "bridge_refused", exc.code)
-        except TransportError:
-            return error_response(503, "bridge_unreachable", "Bitwig / GENESIS Bridge not reachable")
-        log_event("slot_settings_written", slot=slot, writes=len(writes))
-        return envelope("ok", slot=slot, written=[w[0] for w in writes])
-
     # -- model selection (applies to the next job) and per-model metrics ------------------
     def _model_view():
         return envelope("ok", model=model_selector.get(), allowed=list(ALLOWED_MODELS),

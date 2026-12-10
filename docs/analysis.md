@@ -13,10 +13,9 @@ run in a real session yet: **BLOCKED / not verified** until done by hand (see th
 
 ### In the GENESIS window
 
-The **Song** tab of `GENESIS.exe` (choose a file, Analyze, review, Apply to the device) is
-built on `main` in `packaging/launcher/genesis_launcher/gui.py`. It calls `POST /v1/analyze`
-and writes the setup values with `POST /v1/slots/{slot}/settings`. This branch provides the
-analysis and a helper for that tab, `genesis_launcher.song`:
+The **Song** tab of `GENESIS.exe`: choose a file, Analyze, review the ticked rows
+(double-click to tick or untick), then Apply to the device. The tab lives in
+`packaging/launcher/genesis_launcher/gui.py` and uses `genesis_launcher.song`:
 
 - `Run(song, Options(whole_song, notes, midi), on_progress, on_log, on_done)` runs the
   analysis in a child process (`GENESIS.exe --run-analysis ...`), so the window never freezes
@@ -63,12 +62,10 @@ basic-pitch is installed); `--midi FILE`; `--groups key,scale,genre,phrase,rhyth
 - `POST /v1/analyze` `{"path": "<absolute local file>", "seconds": 150 | 0, "notes": null,
   "groups": [...]}` → `{"schema", "analysis", "plan", "preset", "deviceSettings",
   "deviceSettingsConfidence"}`. `deviceSettings` is `{genre, root, scale, phraseBars}` with
-  device names, the body that `POST /v1/slots/{slot}/settings` takes. Takes a path to a file that
+  device names. Takes a path to a file that
   is already on this computer: no upload. One analysis at a time (409 `analysis_busy`).
 - `POST /v1/analyze/apply` `{"slot": 1..4, "writes": [{"paramId", "value"}]}` → bridge op `P`
   to that slot's device, written immediately. Only the nine parameters below are accepted.
-  It covers density, division and lane activity too. `POST /v1/slots/{slot}/settings` (on
-  main) covers only the four setup values.
 
 Errors: 400 `invalid_request` / `invalid_path` / `invalid_writes`, 422 `invalid_audio`,
 502 `bridge_refused`, 503 `analysis_unavailable` / `bridge_unavailable`. Logs record only the

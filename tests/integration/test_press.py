@@ -108,27 +108,3 @@ def test_press_on_device_becomes_committed_delivery(bridge, tmp_path):
     assert store.get(iid)["active"] == starter_active()        # Revert: back to the device's starter bank
     hd.shutdown()
     co.shutdown()
-
-
-def test_encode_settings_round_trips_through_decode():
-    from genesis_service.press import encode_settings
-    w = dict(encode_settings({"genre": "Deep House", "root": 9, "scale": "Dorian", "phraseBars": 8}))
-    d = decode_values(w, [0])
-    assert (d["genre"], d["root"], d["scale"], d["phraseBars"]) == ("Deep House", 9, [0, 2, 3, 5, 7, 9, 10], 8)
-    with pytest.raises(ValueError):
-        encode_settings({"scale": "Blues"})
-
-
-def test_slot_settings_endpoint_writes_device_params(bridge):
-    from fastapi.testclient import TestClient
-    from genesis_service.app import create_app
-    config = ServiceConfig(delivery_mode="bridge", bridge_port=bridge.port, press_watch=False)
-    app = create_app(config, TOKEN)
-    with TestClient(app, base_url="http://127.0.0.1") as c:
-        h = {"Authorization": "Bearer " + TOKEN}
-        r = c.post("/v1/slots/1/settings", json={"genre": "Trance", "root": 2}, headers=h)
-        assert r.status_code == 200, r.text
-        assert r.json()["written"] == ["setup.genre", "setup.key"]
-        assert c.post("/v1/slots/1/settings", json={"scale": "Blues"}, headers=h).status_code == 422
-    (slot, deferred, writes), = bridge.params
-    assert slot == 1 and deferred is False and [x[0] for x in writes] == ["setup.genre", "setup.key"]

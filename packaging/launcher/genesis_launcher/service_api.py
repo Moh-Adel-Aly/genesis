@@ -19,7 +19,6 @@ import importlib
 import json
 import logging
 import os
-import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Optional
@@ -188,44 +187,3 @@ def prompt_key(parent=None) -> Optional[bool]:
     finally:
         if not had:
             os.environ.pop("ANTHROPIC_API_KEY", None)
-
-
-# ---- song analysis (runs inside the local service; audio never leaves this PC)
-
-class ServiceCallError(RuntimeError):
-    """A readable reason for the window ("service not running", the service's error message)."""
-
-
-def _call(method: str, path: str, body: Optional[dict] = None, timeout: float = 10.0,
-          token_path: Optional[Path] = None) -> dict:
-    p = token_path or (core.state_dir() / "service.token")
-    try:
-        info = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        raise ServiceCallError("The GENESIS service is not running. Start it on the Status tab.") from None
-    req = urllib.request.Request(f"http://127.0.0.1:{int(info['port'])}{path}", method=method,
-                                 data=None if body is None else json.dumps(body).encode("utf-8"),
-                                 headers={"Authorization": f"Bearer {info['token']}",
-                                          "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as exc:
-        try:
-            err = json.loads(exc.read() or b"{}").get("error") or {}
-        except ValueError:
-            err = {}
-        raise ServiceCallError(str(err.get("message") or err.get("code") or f"HTTP {exc.code}")) from None
-    except (urllib.error.URLError, OSError, ValueError):
-        raise ServiceCallError("The GENESIS service is not reachable. Start it on the Status tab.") from None
-
-
-def analyze_song(path: str) -> dict:
-    """Local analysis of an audio file by the running service (can take a minute)."""
-    return _call("POST", "/v1/analyze", {"path": str(path)}, timeout=600.0)
-
-
-def apply_device_settings(slot: int, settings: dict) -> dict:
-    """Write genre/key/scale/phrase length onto the GENESIS device of bridge slot ``slot``."""
-    keep = {k: settings[k] for k in ("genre", "root", "scale", "phraseBars") if settings.get(k) is not None}
-    return _call("POST", f"/v1/slots/{int(slot)}/settings", keep)

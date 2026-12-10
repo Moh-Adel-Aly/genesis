@@ -9,9 +9,10 @@ import shutil
 import subprocess
 import threading
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import core, firewall, models, service_api
+from . import core, firewall, models, service_api, song
 from .service_ctl import ServiceProcess
 
 log = logging.getLogger("genesis_launcher")
@@ -121,6 +122,8 @@ class App:
                     self._fw_done(payload)
                 elif kind == "song":
                     self._song_done(payload)
+                elif kind == "song_progress":
+                    self._song_progress(payload)
         except queue.Empty:
             pass
         self.root.after(200, self._poll)
@@ -359,84 +362,153 @@ class App:
     def _build_song(self):
         f = self.song_tab
         ttk.Label(f, wraplength=900, justify="left", text=(
-            "Load a reference track to set GENESIS to its genre, key, scale and phrase length. "
-            "The analysis runs on this PC; the audio is never uploaded. Start the service on the "
-            "Status tab first, and have Bitwig open with GENESIS on the track set as 'Slot 1 track'.")
+            "Load a reference track to set GENESIS to its key, scale, phrase length, rhythm and lane "
+            "activity. The analysis runs on this PC; the audio is never uploaded. To apply, start the "
+            "service on the Status tab and have Bitwig open with GENESIS on the 'Slot 1 track'.")
         ).pack(anchor="w", pady=(4, 8))
         row = ttk.Frame(f)
         row.pack(fill="x")
         ttk.Button(row, text="Choose song...", command=self.on_song_pick).pack(side="left")
         self.song_path = tk.StringVar(value="(no file chosen)")
         ttk.Label(row, textvariable=self.song_path).pack(side="left", padx=8)
+        opts = ttk.Frame(f)
+        opts.pack(fill="x", pady=(6, 0))
+        self.song_whole = tk.BooleanVar(value=False)
+        self.song_notes = tk.BooleanVar(value=True)
+        ttk.Checkbutton(opts, text=f"Whole song (default: first {song.QUICK_SECONDS} s, faster)",
+                        variable=self.song_whole).pack(side="left")
+        ttk.Checkbutton(opts, text="Detect notes (slower, better key)", variable=self.song_notes).pack(
+            side="left", padx=12)
         row2 = ttk.Frame(f)
         row2.pack(fill="x", pady=6)
         self.song_analyze_btn = ttk.Button(row2, text="Analyze", command=self.on_song_analyze, state="disabled")
         self.song_analyze_btn.pack(side="left")
-        ttk.Label(row2, text="   Device slot:").pack(side="left")
+        self.song_cancel_btn = ttk.Button(row2, text="Cancel", command=self.on_song_cancel, state="disabled")
+        self.song_cancel_btn.pack(side="left", padx=4)
+        self.song_progress = ttk.Progressbar(row2, length=220, maximum=1.0)
+        self.song_progress.pack(side="left", padx=8)
+        ttk.Label(row2, text="Device slot:").pack(side="left", padx=(12, 0))
         self.song_slot = tk.StringVar(value="1")
         ttk.Combobox(row2, values=["1", "2", "3", "4"], textvariable=self.song_slot, state="readonly",
                      width=3).pack(side="left", padx=4)
-        self.song_apply_btn = ttk.Button(row2, text="Apply to GENESIS in Bitwig", command=self.on_song_apply,
+        self.song_apply_btn = ttk.Button(row2, text="Apply ticked to GENESIS", command=self.on_song_apply,
                                          state="disabled")
         self.song_apply_btn.pack(side="left", padx=8)
         self.song_status = tk.StringVar()
-        ttk.Label(f, textvariable=self.song_status, foreground="#555555").pack(anchor="w")
-        self.song_tree = ttk.Treeview(f, columns=("what", "value", "confidence", "used"), show="headings",
-                                      height=14)
-        for c, title, w in (("what", "What", 160), ("value", "Found", 280), ("confidence", "Confidence", 100),
-                            ("used", "Sets on device", 140)):
+        ttk.Label(f, textvariable=self.song_status, foreground="#555555", wraplength=900,
+                  justify="left").pack(anchor="w")
+        ttk.Label(f, text="Settings (double-click a row to tick or untick it):").pack(anchor="w", pady=(6, 0))
+        cols = ("apply", "what", "value", "confidence", "why")
+        self.song_tree = ttk.Treeview(f, columns=cols, show="headings", height=9)
+        for c, title, w in (("apply", "Apply", 60), ("what", "Setting", 140), ("value", "Found", 160),
+                            ("confidence", "Confidence", 110), ("why", "Note", 380)):
             self.song_tree.heading(c, text=title)
             self.song_tree.column(c, width=w, anchor="w")
-        self.song_tree.pack(fill="both", expand=True, pady=6)
-        self.song_result: dict = {}
+        self.song_tree.pack(fill="x")
+        self.song_tree.bind("<Double-1>", self.on_song_toggle)
+        ttk.Label(f, text="Also found (set these yourself):").pack(anchor="w", pady=(6, 0))
+        self.song_info = ttk.Treeview(f, columns=("what", "value", "confidence", "note"), show="headings",
+                                      height=3)
+        for c, title, w in (("what", "What", 140), ("value", "Found", 160), ("confidence", "Confidence", 110),
+                            ("note", "Note", 440)):
+            self.song_info.heading(c, text=title)
+            self.song_info.column(c, width=w, anchor="w")
+        self.song_info.pack(fill="x")
+        self.song_plan: list = []
+        self.song_run = None
 
     def on_song_pick(self):
-        path = filedialog.askopenfilename(title="Choose a song", filetypes=[
-            ("Audio", "*.wav *.mp3 *.flac *.ogg *.m4a *.aiff *.aif"), ("All files", "*.*")])
+        path = filedialog.askopenfilename(title="Choose a song", filetypes=list(song.AUDIO_TYPES))
         if path:
             self.song_path.set(path)
             self.song_analyze_btn.configure(state="normal")
             self.song_apply_btn.configure(state="disabled")
+            self.song_plan = []
             self.song_tree.delete(*self.song_tree.get_children())
+            self.song_info.delete(*self.song_info.get_children())
             self.song_status.set("")
 
     def on_song_analyze(self):
-        path = self.song_path.get()
+        if self.song_run is not None:
+            return
         self.song_analyze_btn.configure(state="disabled")
-        self.song_status.set("Analyzing... (up to a minute for a long track)")
+        self.song_apply_btn.configure(state="disabled")
+        self.song_cancel_btn.configure(state="normal")
+        self.song_progress["value"] = 0
+        self.song_status.set("Analyzing...")
+        opts = song.Options(whole_song=self.song_whole.get(), notes=self.song_notes.get())
+        self.song_run = song.Run(
+            Path(self.song_path.get()), opts,
+            on_progress=lambda frac, msg: self.q.put(("song_progress", (frac, msg))),
+            on_log=lambda msg: None,
+            on_done=lambda result, err: self.q.put(("song", (result, err))))
+        try:
+            self.song_run.start()
+        except OSError as exc:
+            self.song_run = None
+            self._song_done((None, f"Could not start the analysis ({type(exc).__name__})."))
 
-        def work():
-            try:
-                self.q.put(("song", ("ok", service_api.analyze_song(path))))
-            except Exception as exc:
-                self.q.put(("song", ("error", str(exc))))
-        threading.Thread(target=work, daemon=True).start()
+    def on_song_cancel(self):
+        if self.song_run is not None:
+            self.song_run.cancel()
+
+    def _song_progress(self, payload):
+        frac, msg = payload
+        self.song_progress["value"] = max(0.0, min(1.0, frac))
+        self.song_status.set(msg)
 
     def _song_done(self, payload):
-        status, data = payload
+        result, err = payload
+        self.song_run = None
         self.song_analyze_btn.configure(state="normal")
-        if status != "ok":
-            self.song_status.set("Analysis failed: " + data)
-            self.say("song analysis failed: " + data)
+        self.song_cancel_btn.configure(state="disabled")
+        if err or not isinstance(result, dict):
+            self.song_progress["value"] = 0
+            self.song_status.set("Analysis failed: " + (err or "no result"))
+            self.say("song analysis: " + (err or "no result").splitlines()[0])
             return
-        self.song_result = data
+        self.song_progress["value"] = 1.0
+        self.song_plan = [dict(r) for r in result.get("plan", [])]
+        self._song_fill_plan()
+        self.song_info.delete(*self.song_info.get_children())
+        try:
+            for r in song.info_rows(result):
+                self.song_info.insert("", "end", values=(r["label"], r["display"], _conf_text(r["confidence"]),
+                                                         r["note"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+        warnings = (result.get("analysis") or {}).get("warnings") or []
+        self.song_status.set("Done. Check the ticked rows, then apply them to the device."
+                             + ("  Note: " + " ".join(warnings) if warnings else ""))
+        self.say("song analysis finished")
+
+    def _song_fill_plan(self):
         self.song_tree.delete(*self.song_tree.get_children())
-        for row in song_rows(data):
-            self.song_tree.insert("", "end", values=row)
-        ok = bool(device_settings(data))
-        self.song_apply_btn.configure(state="normal" if ok else "disabled")
-        self.song_status.set("Done. Check the values, then apply them to the device." if ok
-                             else "Done, but nothing confident enough to set on the device.")
+        for i, r in enumerate(self.song_plan):
+            self.song_tree.insert("", "end", iid=str(i), values=(
+                "[x]" if r.get("apply") else "[ ]", r.get("label", ""), r.get("display", ""),
+                _conf_text(r.get("confidence", 0.0)), "" if r.get("reason") == "ok" else r.get("reason", "")))
+        self.song_apply_btn.configure(state="normal" if any(r.get("apply") for r in self.song_plan)
+                                      else "disabled")
+
+    def on_song_toggle(self, event=None):
+        item = self.song_tree.identify_row(event.y) if event is not None else self.song_tree.focus()
+        if not item:
+            return
+        r = self.song_plan[int(item)]
+        r["apply"] = not r.get("apply")
+        r["reason"] = "chosen by user" if r["apply"] else "unticked"
+        self._song_fill_plan()
 
     def on_song_apply(self):
-        settings = device_settings(self.song_result)
+        rows = [r for r in self.song_plan if r.get("apply")]
         try:
-            service_api.apply_device_settings(int(self.song_slot.get()), settings)
-        except Exception as exc:
+            msg = song.apply_to_device(int(self.song_slot.get()), rows)
+        except RuntimeError as exc:
             self.song_status.set("Could not set the device: " + str(exc))
             return
-        self.song_status.set("Set on the device. Press NEW COMP on GENESIS to generate in this style.")
-        self.say("song settings applied to slot " + self.song_slot.get())
+        self.song_status.set(msg + " Press NEW COMP on GENESIS to generate in this style.")
+        self.say(msg)
 
     def _build_models(self):
         f = self.models_tab
@@ -547,6 +619,8 @@ class App:
 
     def on_close(self):
         try:
+            if self.song_run is not None:
+                self.song_run.cancel()
             if self.service.running():
                 self.svc_var.set("Service: stopping...")
                 self.root.update_idletasks()
@@ -566,32 +640,10 @@ def run_gui() -> int:
     return 0
 
 
-NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-
-
-def device_settings(result: dict) -> dict:
-    """The {genre, root, scale, phraseBars} the service proposes for the device (may be empty)."""
-    d = result.get("deviceSettings") if isinstance(result, dict) else None
-    return {k: v for k, v in (d or {}).items() if k in ("genre", "root", "scale", "phraseBars") and v is not None}
-
-
-def _conf(result: dict, key: str) -> str:
-    c = (result.get("confidence") or {}).get(key) if isinstance(result.get("confidence"), dict) else None
-    return f"{c:.0%}" if isinstance(c, (int, float)) else ""
-
-
-def song_rows(result: dict) -> list:
-    """Rows for the Song tab table: (what, value, confidence, sets-on-device)."""
-    ds = device_settings(result)
-    rows = []
-    for key, label in (("genre", "Genre"), ("root", "Key"), ("scale", "Scale"), ("phraseBars", "Phrase bars")):
-        v = ds.get(key)
-        shown = NOTE_NAMES[v] if key == "root" and isinstance(v, int) and 0 <= v < 12 else v
-        rows.append((label, "-" if v is None else str(shown), _conf(result, key), "yes" if v is not None else "no"))
-    for key, label in (("bpm", "Tempo (BPM)"), ("timeSignature", "Time signature"),
-                       ("durationSeconds", "Length (s)")):
-        if result.get(key) is not None:
-            rows.append((label, str(result[key]), _conf(result, key), "no (set in Bitwig)"
-                         if key == "bpm" else "no"))
-    return rows
-
+def _conf_text(c) -> str:
+    """0.72 -> '72 % (high)'."""
+    try:
+        c = float(c)
+    except (TypeError, ValueError):
+        return ""
+    return f"{round(100 * c)} % ({song.confidence_level(c)})"

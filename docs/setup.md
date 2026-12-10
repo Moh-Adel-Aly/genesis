@@ -205,11 +205,14 @@ the buttons do nothing, and the device keeps playing its built-in bank.
 
 ### Song tab: match a reference track
 
-GENESIS.exe > **Song** > *Choose song...* > **Analyze** reads an audio file on this PC.
-It finds the genre, key, scale and phrase length; the audio is never uploaded.
-**Apply to GENESIS in Bitwig** writes those values onto the device in the chosen slot
-(1 = the "Slot 1 track"). Then press **NEW COMP**. Set the tempo in Bitwig yourself:
-the tab shows the BPM it found.
+GENESIS.exe > **Song** > *Choose song...* > **Analyze** reads an audio file on this PC;
+the audio is never uploaded. By default it analyzes the first 150 seconds (tick
+*Whole song* for all of it). It finds key, scale, phrase length, density, grid and lane
+activity, plus a genre guess. Rows below their confidence threshold, and Genre, start
+unticked: double-click a row to tick or untick it. **Apply ticked to GENESIS** writes the
+ticked values onto the device in the chosen slot (1 = the "Slot 1 track"); the AI service
+must be running. Then press **NEW COMP**. Set the tempo and meter in Bitwig yourself:
+the tab shows what it found.
 
 ## 9. Firewall (part of Install)
 

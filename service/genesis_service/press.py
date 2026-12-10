@@ -310,29 +310,3 @@ class PressWatcher:
                   instanceId=iid, slot=slot, kind=kind, requestId=req["requestId"],
                   reason=None if ok else str(info)[:200])
         return req["requestId"] if ok else None
-
-
-def encode_settings(settings: Mapping[str, Any]) -> List[Tuple[str, float]]:
-    """Device setup values -> normalized parameter writes (inverse of decode_values).
-
-    Accepts any of ``genre`` (device genre name), ``root`` (0..11), ``scale`` (device scale
-    name) and ``phraseBars`` (2/4/8/16). Raises ValueError on unknown values."""
-    writes: List[Tuple[str, float]] = []
-    if "genre" in settings:
-        if settings["genre"] not in GENRES:
-            raise ValueError(f"unknown genre {settings['genre']!r}")
-        writes.append(("setup.genre", GENRES.index(settings["genre"]) / (len(GENRES) - 1)))
-    if "root" in settings:
-        root = settings["root"]
-        if isinstance(root, bool) or not isinstance(root, int) or not 0 <= root <= 11:
-            raise ValueError("root must be 0..11")
-        writes.append(("setup.key", root / 11))
-    if "scale" in settings:
-        if settings["scale"] not in SCALES:
-            raise ValueError(f"unknown scale {settings['scale']!r}")
-        writes.append(("setup.scale", SCALE_NAMES.index(settings["scale"]) / (len(SCALE_NAMES) - 1)))
-    if "phraseBars" in settings:
-        if settings["phraseBars"] not in PHRASES:
-            raise ValueError("phraseBars must be 2, 4, 8 or 16")
-        writes.append(("setup.phrase_bars", PHRASES.index(settings["phraseBars"]) / (len(PHRASES) - 1)))
-    return writes

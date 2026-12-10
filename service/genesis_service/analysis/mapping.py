@@ -223,8 +223,7 @@ def seed_request(a: SongAnalysis, base_request: Mapping[str, Any]) -> Dict[str, 
 
 
 def device_settings(a: SongAnalysis) -> Dict[str, Any]:
-    """The setup values in the shape ``POST /v1/slots/{slot}/settings`` takes: device genre
-    name, root 0..11, device scale name, phrase bars."""
+    """The setup values by device name: genre, root 0..11, scale, phrase bars."""
     return {"genre": str(a.genre.value), "root": int(a.key.value), "scale": str(a.scale.value),
             "phraseBars": int(a.phrase.value)}
 

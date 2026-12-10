@@ -184,9 +184,8 @@ HTTP (loopback, bearer token, as §6.3): `GET /v1/jobs/{id}/delivery?instanceId=
 → `delivery_status.v1`; `DELETE /v1/jobs/{id}` additionally revokes the
 delivery (the job view stays `ready`); `GET /v1/health` has a `delivery` block.
 
-`POST /v1/slots/{k}/settings` with `{genre?, root?, scale?, phraseBars?}` (device names)
-writes those setup parameters onto the device of slot k (immediate `P`). GENESIS.exe's
-Song tab uses it to apply a song analysis.
+`POST /v1/analyze/apply` writes song-analysis settings onto the device of a slot
+(immediate `P`); see [analysis.md](analysis.md).
 
 ### 6.1 Device buttons → jobs (press watcher)
 
