@@ -32,6 +32,13 @@ def main(argv=None) -> int:
     if argv[:1] == ["--run-service"]:
         from .service_ctl import run_service_child
         return run_service_child(argv[1:])
+    if argv[:1] == ["--run-analysis"]:            # Song tab child: genesis_service analyze ...
+        try:
+            from genesis_service.analysis.cli import main as analyze_main
+        except ImportError:
+            print("genesis_service analyze: song analysis is not part of this build", file=sys.stderr)
+            return 3
+        return analyze_main(argv[1:])
     ap = argparse.ArgumentParser(prog="GENESIS")
     ap.add_argument("--selftest", action="store_true",
                     help="run the status checks headless, print JSON and exit (installs nothing)")

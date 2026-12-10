@@ -11,6 +11,7 @@ AI-assisted modular performance sequencer for Bitwig Studio: one master Euclidea
 | M3 AI | Local planner/reviewer, scoring, search, loopback service, Anthropic provider done; live-model test T24 not run |
 | M4 hardening | Partial host evidence: offline bounce, save/reopen persistence, duplicate track, transport stress, Option B routing pass. Soak (T20), note audit (T15) and latency (T26/T30) tools in `tests/host/`, not yet run on the native device |
 | M5 packaging | In progress: `GENESIS.exe` launcher, install/verify/uninstall scripts, setup + troubleshooting docs. The native device artifact is not built yet, so the exe currently ships without it |
+| Song analysis | Local audio → key, scale, tempo, genre, phrase, density, lane activity → device settings: `python -m genesis_service analyze`, `POST /v1/analyze`. Optional `analysis` extra; window and Apply-to-Bitwig not run on host yet ([docs/analysis.md](docs/analysis.md)) |
 
 Host results are listed in docs/host-matrix.md. Everything else is simulated reference tests.
 

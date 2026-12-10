@@ -390,5 +390,7 @@ def create_app(config: Optional[ServiceConfig] = None, token: str = "", *,
             return error_response(422, "invalid_rating", str(exc))
         return {"schemaVersion": 1, "status": "ok", "rating": row}
 
+    from .analysis.api import register_analysis_routes   # POST /v1/analyze, /v1/analyze/apply
+    register_analysis_routes(app, config, token, delivery)
     return app
 
