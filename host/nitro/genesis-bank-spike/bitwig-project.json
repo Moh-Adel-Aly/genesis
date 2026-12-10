@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "projectId": "genesis.bank-spike",
+  "name": "GENESIS Bank Spike",
+  "surface": "device",
+  "target": {"bitwigVersion": "6.1.7", "platform": "windows-x86_64"},
+  "identity": {
+    "uuid": "a04bdace-5d4a-50ad-adb1-f37deca4904c",
+    "creator": "GENESIS",
+    "category": "Note FX"
+  },
+  "presentation": {
+    "type": "note-generator",
+    "description": "GENESIS Spike B test device: two bank slots, slot B written through the note input, bar-synced swap."
+  },
+  "sources": {"nitro": ["genesis_bank_spike.nitro"], "sksl": ["panel.sksl"]},
+  "adapter": {
+    "type": "external-builder",
+    "argv": ["python", "{workspace}/build.py", "--output", "{output}"]
+  },
+  "output": {
+    "path": "build/windows-6.1.7/GENESIS Bank Spike.bwdevice",
+    "libraryPath": "GENESIS Bank Spike.bwdevice"
+  },
+  "preflight": {
+    "profile": "bitwig-6.1.3-note-hybrid",
+    "requiredDeviceType": 1,
+    "requiredProxyInputCount": 2,
+    "requiredProxyInputPortClasses": [242, 61],
+    "requiredNoteOutputCount": 1,
+    "requireNativeNoteThru": true,
+    "requiredDrawingAudioOutputs": 2,
+    "requireMainCoreScheduled": true,
+    "expectedSkSLShaders": 1,
+    "requireSkiaCompiler": true,
+    "controlContract": {
+      "schema": 1,
+      "shaderRole": "backdrop-and-trigger-flash",
+      "controls": [
+        {"parameter": "rhythm.density", "widgetClass": 1687, "knobSize": 3, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["drag", "reset"], "defaultNormalized": 1.0},
+        {"parameter": "action.revert", "widgetClass": 1880, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["trigger"]}
+      ]
+    },
+    "nitroComponents": [
+      {
+        "source": "genesis_bank_spike.nitro",
+        "componentName": "genesis_bank_spike",
+        "instances": 1,
+        "expectedInputs": 6,
+        "expectedOutputs": 3,
+        "expectedAudioOutputs": 2,
+        "maxDrawingVectors": 2,
+        "isMainAudio": true,
+        "recallSafety": {
+          "canary": "state_magic",
+          "arrays": [
+            {"name": "status_keys", "initialization": "explicit"},
+            {"name": "status_vels", "initialization": "explicit"},
+            {"name": "banks", "initialization": "explicit"}
+          ]
+        }
+      }
+    ]
+  }
+}

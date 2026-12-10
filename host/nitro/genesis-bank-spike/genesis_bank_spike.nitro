@@ -1,0 +1,436 @@
+// GENESIS Bank Spike (Spike B): two-slot bank, written from outside through the
+// device's note input, swapped only at a bar boundary.
+// Original GENESIS source. Target: Bitwig Studio 6.1.7, Windows x64.
+//
+// Behaviour
+//   * Two bank slots of up to 1,536 cells (10 ticks per cell, 24 cells per
+//     sixteenth, 384 per bar). Slot A (index 0) starts as 1,536 cells of MIDI 60;
+//     slot B starts empty and invalid.
+//   * Master Euclid over 16 sixteenths, P = round(density * 16) (default 16).
+//     On each pulse one note on channel 0. Its key is the active slot's cell at
+//     ((sixteenth * 24) mod length). Velocity 100. Released 0.225 beat after the
+//     step, or earlier on the next pulse, stop or jump.
+//   * Incoming note-ons are bank protocol symbols (bank_protocol.py), not music.
+//     They are decoded into the INACTIVE slot only. They are never forwarded.
+//   * A frame that passes length, sequence and checksum checks marks that slot
+//     READY. A READY slot becomes active at the next bar boundary (step 0 of a
+//     due sixteenth while playing), before that step's note. A new BEGIN cancels
+//     READY. A rejected frame leaves the active slot untouched.
+//   * The revert trigger swaps to the other slot at the next bar, if it is valid
+//     and not being written.
+//   * Status notes on channel 15 (MIDI 16): key = status code, velocity = 1 + gen % 126.
+//     1 accept, 2 bad checksum, 3 bad length, 4 bad sequence, 5 bad frame,
+//     10 swap, 11 revert, 12 revert refused.
+//
+// Port contract (order is checked by build.py):
+//   inputs : density, transport_playing, beat_time, beats_per_frame, revert, note_thru
+//   outputs: ui_state, ui_debug (f32<4> drawing lanes), note_out (NoteEvent)
+
+component genesis_bank_spike
+{
+   const i32 MAX_CELLS = 1536;
+   const i32 BANK_SIZE = 3072;
+   const i32 STATUS_CAPACITY = 8;
+   const i32 INIT_MAGIC = 4670798;
+
+   audio_inport f32 density = 1.0;
+   value_inport bool transport_playing;
+   audio_inport f64 beat_time;
+   audio_inport f32 beats_per_frame;
+
+   audio_outport f32<4> ui_state;
+   audio_outport f32<4> ui_debug;
+   event_outport NoteEvent note_out;
+
+   i32 state_magic = 0;
+
+   // Slots.
+   i32 active = 0;
+   i32 len_a = 0;
+   i32 len_b = 0;
+   i32 gen_a = 0;
+   i32 gen_b = 0;
+   bool ok_a = false;
+   bool ok_b = false;
+   bool ready = false;
+   bool revert_requested = false;
+
+   // Staging (decoder) state.
+   bool writing = false;
+   i32 w_slot = 1;
+   i32 w_gen = 0;
+   i32 w_len = 0;
+   i32 w_len_hi = -1;
+   i32 w_cursor = 0;
+   i32 w_error = 0;
+   i32 ck_a = 0;
+   i32 ck_b = 0;
+   i32 rx_ck_hi = 0;
+   i32 rx_ck_mid = 0;
+   i32 rx_ck_lo = 0;
+   i32 rx_ck_mask = 0;
+
+   // Counters for the panel.
+   i32 symbols = 0;
+   i32 commits_ok = 0;
+   i32 commits_bad = 0;
+   i32 last_status = 0;
+
+   // Status note queue (filled by the handler, drained by process).
+   i32 status_count = 0;
+   bool status_held = false;
+   i32 status_held_key = 0;
+   i32 status_off_frames = 0;
+
+   // Transport clock.
+   bool clock_running = false;
+   bool clock_reanchor = false;
+   f64 clock_host_beat = 0.0;
+   i64 clock_tick = 0;
+   i32 step = 0;
+
+   bool notes_held = false;
+   i32 held_key = 0;
+   f64 gate_end_beat = 0.0;
+
+   i32 ui_frames = 0;
+   f32<4> display_state;
+   f32<4> display_debug;
+
+   // Keep scalars before the arrays (upstream gesture_loop note on 6.1 JIT field offsets).
+   i32[STATUS_CAPACITY] status_keys;
+   i32[STATUS_CAPACITY] status_vels;
+   i32[BANK_SIZE] banks;
+
+   // Explicit initialisation of every state array (recall-safety contract).
+   void init_state()
+   {
+      {
+         for (i32 i = 0; i < MAX_CELLS; ++i)
+         {
+            banks[i] = 60;
+            banks[MAX_CELLS + i] = 0;
+         }
+         for (i32 s = 0; s < STATUS_CAPACITY; ++s)
+         {
+            status_keys[s] = 0;
+            status_vels[s] = 0;
+         }
+         active = 0;
+         len_a = MAX_CELLS;
+         gen_a = 0;
+         ok_a = true;
+         len_b = 0;
+         ok_b = false;
+      }
+   }
+
+   void queue_status(i32 code, i32 gen)
+   {
+      last_status = code;
+      if (status_count < STATUS_CAPACITY)
+      {
+         status_keys[status_count] = code;
+         status_vels[status_count] = 1 + gen % 126;
+         status_count = status_count + 1;
+      }
+   }
+
+   void set_error(i32 code)
+   {
+      if (w_error == 0) { w_error = code; }
+   }
+
+   void begin_frame(i32 gen)
+   {
+      writing = true;
+      w_slot = 1 - active;
+      if (w_slot == 0) { ok_a = false; } else { ok_b = false; }
+      ready = false;
+      w_gen = gen;
+      w_len = 0;
+      w_len_hi = -1;
+      w_cursor = 0;
+      w_error = 0;
+      ck_a = 1 + gen;
+      ck_b = 0;
+      rx_ck_mask = 0;
+   }
+
+   void commit_frame(i32 gen)
+   {
+      i32 code = 1;
+      i32 expected = ck_a * 2048 + ck_b;
+      i32 received = rx_ck_hi * 16384 + rx_ck_mid * 128 + rx_ck_lo;
+      if (w_error != 0) { code = w_error; }
+      else if (gen != w_gen) { code = 5; }
+      else if (w_len == 0 || w_cursor != w_len) { code = 3; }
+      else if (rx_ck_mask != 7 || received != expected) { code = 2; }
+      if (code == 1)
+      {
+         if (w_slot == 0) { ok_a = true; len_a = w_len; gen_a = w_gen; }
+         else { ok_b = true; len_b = w_len; gen_b = w_gen; }
+         ready = true;
+         commits_ok = commits_ok + 1;
+      }
+      else
+      {
+         commits_bad = commits_bad + 1;
+      }
+      writing = false;
+      queue_status(code, w_gen);
+   }
+
+   void receive(i32 key, i32 vel)
+   {
+      if (vel <= 64)
+      {
+         if (writing && w_error == 0)
+         {
+            if (w_len == 0 || w_cursor >= w_len) { set_error(3); }
+            else if (vel - 1 != (w_cursor & 63)) { set_error(4); }
+            else
+            {
+               banks[w_slot * MAX_CELLS + w_cursor] = key;
+               ck_a = (ck_a + key + 1) % 1021;
+               ck_b = (ck_b + ck_a) % 2039;
+               w_cursor = w_cursor + 1;
+            }
+         }
+      }
+      else if (vel == 127)
+      {
+         begin_frame(key);
+      }
+      else if (!writing)
+      {
+         if (vel == 121) { queue_status(5, key); }
+      }
+      else if (vel == 126 && w_cursor == 0)
+      {
+         w_len_hi = key;
+      }
+      else if (vel == 125 && w_cursor == 0 && w_len_hi >= 0)
+      {
+         w_len = w_len_hi * 128 + key;
+         if (w_len < 1 || w_len > MAX_CELLS)
+         {
+            set_error(3);
+            w_len = 0;
+         }
+         ck_b = w_len % 2039;
+      }
+      else if (vel == 124) { rx_ck_hi = key; rx_ck_mask = rx_ck_mask | 4; }
+      else if (vel == 123) { rx_ck_mid = key; rx_ck_mask = rx_ck_mask | 2; }
+      else if (vel == 122) { rx_ck_lo = key; rx_ck_mask = rx_ck_mask | 1; }
+      else if (vel == 121) { commit_frame(key); }
+      else { set_error(5); }
+   }
+
+   event_inport void revert
+   {
+      revert_requested = true;
+   }
+
+   event_inport NoteEvent note_thru
+   {
+      if (state_magic != INIT_MAGIC) { init_state(); state_magic = INIT_MAGIC; }
+      if (note_thru.type == note_thru.NOTE_ON && note_thru.v > 0.0)
+      {
+         i32 key = note_thru.key;
+         i32 vel = cast(floor(note_thru.v * 127.0 + 0.5), i32);
+         symbols = symbols + 1;
+         if (key >= 0 && key < 128 && vel >= 1 && vel <= 127)
+         {
+            receive(key, vel);
+         }
+      }
+   }
+
+   i32 pulse_count(f32 amount)
+   {
+      return cast(floor(fmin(fmax(amount, 0.0), 1.0) * 16.0 + 0.5), i32);
+   }
+
+   bool euclid_on(i32 index, i32 count)
+   {
+      return (index * count) % 16 < count;
+   }
+
+   bool other_slot_valid()
+   {
+      if (active == 0) { return ok_b && !(writing && w_slot == 1); }
+      return ok_a && !(writing && w_slot == 0);
+   }
+
+   i32 active_len()
+   {
+      if (active == 0) { return len_a; }
+      return len_b;
+   }
+
+   i32 active_gen()
+   {
+      if (active == 0) { return gen_a; }
+      return gen_b;
+   }
+
+   // Returns true when a new sixteenth boundary falls in this frame.
+   bool transport_tick(bool playing, f64 host_beat, f64 increment)
+   {
+      f64 delta = host_beat - clock_host_beat;
+      clock_reanchor = !clock_running || delta < 0.0 || delta > 4.0 * increment;
+      clock_host_beat = host_beat;
+      clock_running = playing;
+      if (!playing) { return false; }
+
+      f64 rounding = 0.000000001;
+      i64 tick = cast(floor((host_beat + rounding) * 4.0), i64);
+      bool due = tick > clock_tick;
+      if (clock_reanchor)
+      {
+         f64 boundary = cast(tick, f64) * 0.25;
+         due = fabs(host_beat - boundary) <= increment + rounding;
+      }
+      if (clock_reanchor || due) { clock_tick = tick; }
+      return due;
+   }
+
+   process
+   {
+      if (state_magic != INIT_MAGIC) { init_state(); state_magic = INIT_MAGIC; }
+      f64 increment = cast(beats_per_frame, f64);
+      bool playing = transport_playing && increment > 0.0;
+      bool due = transport_tick(playing, beat_time, increment);
+      i32 count = pulse_count(density);
+
+      // Note-offs first, before any note-on of this frame.
+      if (notes_held && (!playing || clock_reanchor || due || beat_time >= gate_end_beat))
+      {
+         send_emplace note_out off_note
+         {
+            off_note.type = off_note.NOTE_OFF;
+            off_note.channel = 0;
+            off_note.key = held_key;
+            off_note.v = 0.0;
+         }
+         notes_held = false;
+      }
+      if (status_held)
+      {
+         status_off_frames = status_off_frames - 1;
+         if (status_off_frames <= 0 || status_count > 0)
+         {
+            send_emplace note_out status_off
+            {
+               status_off.type = status_off.NOTE_OFF;
+               status_off.channel = 15;
+               status_off.key = status_held_key;
+               status_off.v = 0.0;
+            }
+            status_held = false;
+         }
+      }
+
+      if (playing && (due || clock_reanchor))
+      {
+         i64 position = clock_tick % 16;
+         step = (cast(position, i32) + 16) % 16;
+      }
+
+      // Bar boundary: commit a READY slot, else a requested revert.
+      if (due && step == 0)
+      {
+         if (ready)
+         {
+            active = 1 - active;
+            ready = false;
+            revert_requested = false;
+            queue_status(10, active_gen());
+         }
+         else if (revert_requested)
+         {
+            revert_requested = false;
+            if (other_slot_valid())
+            {
+               active = 1 - active;
+               queue_status(11, active_gen());
+            }
+            else
+            {
+               queue_status(12, active_gen());
+            }
+         }
+      }
+
+      // Status notes (rare): each one ends the previous status note.
+      for (i32 s = 0; s < status_count; ++s)
+      {
+         if (status_held)
+         {
+            send_emplace note_out status_prev_off
+            {
+               status_prev_off.type = status_prev_off.NOTE_OFF;
+               status_prev_off.channel = 15;
+               status_prev_off.key = status_held_key;
+               status_prev_off.v = 0.0;
+            }
+         }
+         i32 status_key = status_keys[s];
+         f32 status_v = cast(status_vels[s], f32) / 127.0;
+         send_emplace note_out status_on
+         {
+            status_on.type = status_on.NOTE_ON;
+            status_on.channel = 15;
+            status_on.key = status_key;
+            status_on.v = status_v;
+         }
+         status_held = true;
+         status_held_key = status_key;
+         status_off_frames = 2048;
+      }
+      status_count = 0;
+
+      if (due && euclid_on(step, count))
+      {
+         i64 length = cast(active_len(), i64);
+         if (length > 0)
+         {
+            i64 cell = ((clock_tick * 24) % length + length) % length;
+            held_key = banks[active * MAX_CELLS + cast(cell, i32)];
+            gate_end_beat = cast(clock_tick, f64) * 0.25 + 0.225;
+            notes_held = true;
+            i32 note_key = held_key;
+            send_emplace note_out note_on
+            {
+               note_on.type = note_on.NOTE_ON;
+               note_on.channel = 0;
+               note_on.key = note_key;
+               note_on.v = 100.0 / 127.0;
+            }
+         }
+      }
+
+      // Panel lanes, refreshed at about 60 Hz and on every step.
+      if (ui_frames <= 0 || due)
+      {
+         f32 flags = 0.0;
+         if (ready) { flags = flags + 1.0; }
+         if (playing) { flags = flags + 2.0; }
+         if (notes_held) { flags = flags + 4.0; }
+         if (writing) { flags = flags + 8.0; }
+         display_state[0] = cast(step, f32);
+         display_state[1] = cast(count, f32);
+         display_state[2] = cast(active, f32);
+         display_state[3] = flags;
+         display_debug[0] = cast(commits_ok % 1000, f32);
+         display_debug[1] = cast(commits_bad % 1000, f32);
+         display_debug[2] = cast(symbols % 100000, f32);
+         display_debug[3] = 1.0 + cast(last_status, f32);
+         ui_frames = EC.samplerate / 60;
+      }
+      ui_state = display_state;
+      ui_debug = display_debug;
+      ui_frames = ui_frames - 1;
+   }
+}

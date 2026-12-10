@@ -11,7 +11,7 @@
   },
   "presentation": {
     "type": "note-generator",
-    "description": "GENESIS Spike A/C test device: Euclid master, four lanes on channels 1-4, bar-boundary transpose on a mappable New Composition level (edge-detected) or the NEW button."
+    "description": "GENESIS Spike A/C test device: Euclid master, four lanes on channels 1-4, snapshot = transpose; New Composition (+2 mod 12) and Revert (swap with previous) commit at the next bar from mappable edge-detected levels or the NEW/REV buttons; state persists in a data array."
   },
   "sources": {"nitro": ["genesis_spike.nitro"], "sksl": ["panel.sksl"]},
   "adapter": {
@@ -33,13 +33,19 @@
     "requireMainCoreScheduled": true,
     "expectedSkSLShaders": 1,
     "requireSkiaCompiler": true,
+    "recallSafety": {
+      "canary": "runtime_magic",
+      "arrays": [{"name": "packet", "initialization": "write-before-read"}]
+    },
     "controlContract": {
       "schema": 1,
       "shaderRole": "backdrop-and-trigger-flash",
       "controls": [
         {"parameter": "rhythm.density", "widgetClass": 1687, "knobSize": 3, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["drag", "reset"], "defaultNormalized": 0.4375},
         {"parameter": "action.new_composition", "widgetClass": 1687, "knobSize": 1, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["drag", "reset"], "defaultNormalized": 0.0},
-        {"parameter": "action.new_composition.press", "widgetClass": 1880, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["trigger"]}
+        {"parameter": "action.revert", "widgetClass": 1687, "knobSize": 1, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["drag", "reset"], "defaultNormalized": 0.0},
+        {"parameter": "action.new_composition.press", "widgetClass": 1880, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["trigger"]},
+        {"parameter": "action.revert.press", "widgetClass": 1880, "drawOwners": ["native"], "inputOwner": "native", "gestures": ["trigger"]}
       ]
     },
     "nitroComponents": [
@@ -47,8 +53,8 @@
         "source": "genesis_spike.nitro",
         "componentName": "genesis_spike",
         "instances": 1,
-        "expectedInputs": 7,
-        "expectedOutputs": 3,
+        "expectedInputs": 10,
+        "expectedOutputs": 4,
         "expectedAudioOutputs": 2,
         "maxDrawingVectors": 2,
         "isMainAudio": true

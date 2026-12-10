@@ -100,8 +100,8 @@ No install was performed (task rule). Installing these is a user decision.
 | Spike | Status | Blocking reason |
 |---|---|---|
 | A — native device + remote mapping | **PASS** (2026-12-10, trial licence) | Own device rev 2: Remote Controls page persists, CC→trigger gives one event per held high, dotted IDs fine. Trigger must be a 0..1 parameter (Bitwig trigger type is not mappable). See §6.2–6.3. |
-| B — real-time bank transfer | **BLOCKED** | Same; additionally no known Java→Nitro write path to prove. |
-| C — Grid + four-channel routing | **PASS (Option A)** (2026-12-10) | Instrument Layer, 4 layers with layer channel filter 1–4 → HW Instrument per port: each port gets only its lane. Grid variant not tested. See §6.3. |
+| B — real-time bank transfer | **PASS (M1 route)** (2026-12-10) | Note-stream protocol over loopMIDI into the device's note input: full 1,536-cell bank in ~0.45 s, accepted, bar-exact swap; corrupt frame rejected; REV swaps back on the bar. M2 (controller extension over TCP) built but not installed/tested. See §6.4. |
+| C — Grid + four-channel routing | **PASS (Option A)** (2026-12-10) | Instrument Layer, 4 layers with layer channel filter 1–4 → HW Instrument per port: each port gets only its lane. Note Grid (default patch) keeps lane channels: PASS. See §6.3–6.4. |
 
 Step-by-step procedures, preconditions and the evidence checklist for each
 spike are in [../tests/host/README.md](../tests/host/README.md). Summary of what
@@ -119,6 +119,7 @@ each run must capture, recorded back into §6 below:
 | 2026-12-10 | A (step 1: upstream note device → MIDI) | Bitwig 6.1.7 **trial** (Win x64, jar hashes §1.1) via Patchbay 0.36.0-dev.17, map 2.0.0-dev.12, Framework: Nitro Devices 1.3.0-dev.3 | `Step Sequencer.bwdevice` (polarity/bitwig-devices `9a0748c`, `Bitwig-6.1.7/`) `0e69259ddfe327954fa64962e9d552a40e360401a8b5459f6aa76f376f052149` | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeA_step-sequencer.jsonl` |
 | 2026-12-10 | A + C (own device GENESIS Spike) | Bitwig 6.1.7 trial via Patchbay 0.36.0-dev.17 (same as above) | `GENESIS Spike.bwdevice` `192c06bd3dac99c26ba8b7ca5980ce0e6880eaebeb6f79040de8894876dfbfd0` (builder polarity/bitwig-devices `9a0748c`, run externally) | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeAC_genesis-spike.jsonl`, `..._spikeA_after-reopen.jsonl` |
 | 2026-12-10 | A (rev 2: mappable trigger, CC) + C (4 ports) | same | `GENESIS Spike.bwdevice` rev 2 `6fbff3069e93ad789fefc2cc203a76de43b53fe6789fa04173d5277887411970` | **PASS** | `tests/host/evidence/2026-12-10_spikeC_four-ports.jsonl`, `..._spikeA_cc-trigger*.jsonl`, `..._spikeA_cc-density*.jsonl` |
+| 2026-12-10 | A Revert (rev 3), C Note Grid, B bank transfer (M1) | same | Spike rev 3 `7f818501bcc294f2a621f4b357d4b178f0ec5d80402ee512d79b07c005d4b478`; Bank Spike `0412fbddbceb4157b97ea3046c94274d9882e30ec4bc80691be9c4998ecf19dd` | **PASS** | `tests/host/evidence/2026-12-10_spikeA_revert*.jsonl`, `..._spikeC_note-grid.jsonl`, `..._spikeB_M1*.jsonl` |
 
 
 ### 6.1 Spike A step 1 — notes (2026-12-10)
@@ -171,4 +172,21 @@ Not yet tested (Spike A/C still open):
 
 **Risk found: loopback feedback.** Bitwig auto-registers every loopMIDI port as a controller input, and the track was armed with input "All ins". Bitwig's own output therefore comes back as track input. The spike drops incoming notes, so no feedback occurred, but GENESIS must either drop note input or the template must set the GENESIS track input to "No input" (routing rule 4).
 
-Still open: Spike B (bank transfer; research in progress); Grid variant; Revert (`action.revert`) on host; activated licence.
+(Superseded by §6.4.)
+
+### 6.4 Revert, Note Grid, Spike B bank transfer (2026-12-10)
+
+**Revert (F13) — rev 3 device.** Snapshot = transpose offset; New: previous:=active, active:=active+2 (mod 12) at the next bar; Revert (`action.revert`, 0..1 "Rev" knob; panel REV = `action.revert.press`) swaps active⇄previous at the next bar; last request in a bar wins, Revert cancels a pending New. Remote slot 3 = Rev, Generic controller CC 3 = CC 22. Scripted CC run, Melody port: **60 → 62 → 64 → 62 → 64 → 62**, every change on a bar line (steps 48/64/96/112/144). The last step (New then Revert inside one bar) produced a single swap back → Revert cancelled the pending New. **Persistence:** saved, quit, relaunched via Patchbay, reopened: playback resumed at 62 (active) and one Revert went to 64 (saved previous) on the bar line → active and previous snapshots persist (`data_array_component`). Zero stuck notes.
+
+**Note Grid.** Inserted a Note Grid (default patch Note In → Note Out, 12 voices, Note Thru off) between GENESIS Spike and the 4-layer Instrument Layer. Each port still received only its own lane (12 notes each, ch remapped to 1), nothing elsewhere, zero stuck notes → a Grid in the chain keeps the custom device's per-note channel. Not tested: "held pitch change does not retrigger gate" (needs GENESIS held notes; the spike only plays short notes).
+
+**Spike B — bank transfer, M1 (no extension).** Design and evidence: `docs/research/spike-b-write-paths.md`. New project "GENESIS Bank Spike Test": GENESIS Bank Spike → HW Instrument (Keep Ch., out `GENESIS Pad`); track input `GENESIS Monitor – All Channels` (the only loopMIDI port Bitwig offered as a note input; Monitor/Pad swapped vs. the doc to avoid an output→input loop); track armed for input monitoring, global record off. Writer `tests/host/bank_writer.py --midi "GENESIS Monitor"`.
+- gen 1, pitch 67: 1,543 symbols / 3,086 MIDI messages sent in ~0.45 s (incl. ~0.25 s port open). Device acked accept (ch16 key 1 vel 2) and swapped 60→67 at **exactly 3.000 bars** (ch16 key 10 same instant). No mixed bar.
+- gen 3, pitch 69, `--corrupt 700`: rejected (ch16 key 2 vel 4), 67 continued.
+- gen 4, `--seed 42`: accepted, swapped at **exactly 11.000 bars** to a varying C-minor line.
+- REV button: ch16 key 11, swap back to the previous bank (67) at **exactly bar 3.000**.
+- Monitor summary flagged one ch1/67 note-on without note-off in the REV capture; the capture ended ~1 s before transport stop, so the note-off most likely fell outside the window (not re-verified).
+
+Not tested: M2 (controller extension + TCP; built at `host/extension/build/GENESIS Bank Bridge.bwextension`, needs copying into the user's Bitwig Extensions folder), parameter-by-id density write (P1), the stress checklist (writes faster than one per bar, stop/seek/loop during write, duplicate device, offline bounce, writer killed mid-frame), and persistence of the active bank (not built).
+
+Remaining open overall: Spike B M2/stress items above; routing Option B (Note Receiver per track); Grid held-note retrigger; activated licence (host still on trial).

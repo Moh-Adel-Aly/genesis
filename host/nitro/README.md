@@ -1,8 +1,8 @@
 # host/nitro — native GENESIS Note FX devices
 
-Status (2026-12-10): **GENESIS Spike** (Spike A/C test device) builds and passes
-the offline gates. **Host behaviour is not yet verified** (no Bitwig run of
-this file yet), so Spikes A/C stay open until the coordinator's Bitwig test.
+Status (2026-12-10): **GENESIS Spike revision 3** (adds Revert and persisted
+snapshot state) builds and passes the offline gates. **Revision 3 is not
+host-tested**; revision 2 host results are in docs/host-matrix.md §6.
 
 Builder licence: polarity's builder is used as a local external tool under the
 [ADR 0001 amendment of 2026-12-10](../../docs/adr/0001-integration-strategy.md)
@@ -15,7 +15,7 @@ when it runs inside that working copy.
 
 | Path | Purpose |
 |---|---|
-| `genesis-spike/genesis_spike.nitro` | The DSP: transport clock, master Euclid, 4 lanes, trigger, note-offs |
+| `genesis-spike/genesis_spike.nitro` | The DSP: transport clock, master Euclid, 4 lanes, New/Revert snapshot model, state packet, note-offs |
 | `genesis-spike/panel.sksl` | Panel backdrop shader. The note profile requires one drawing with two `f32<4>` lanes. |
 | `genesis-spike/bitwig-project.json` | Manifest: UUID `481b8e7c-ae05-5373-85ad-7a5b703107e8`, Note FX, 6.1.7 target, preflight contract |
 | `genesis-spike/build.py` | Builds the document graph using the builder's `devices/common` helpers. It embeds the compiler's raw-DEFLATE 6.1.7 AST. |
@@ -57,12 +57,12 @@ The script then:
 |---|---|
 | Builder | `polarity/bitwig-devices@9a0748c54d90ad325a781d075e8d60aebdc294b3` |
 | Compiler profile | `windows-x86_64-bitwig-6.1.7` (`bitwig.jar` `a5b30346…3367`, `libs.jar` `f7b857c7…3885`) |
-| Nitro source SHA-256 | `c5e715ca395b6ea5e34e7bdfe8696bb54df0ec0a0b6c0ed3d317515dfb55160d` (revision 2, mappable New Composition) |
+| Nitro source SHA-256 | `93bf0a7508b4cefbed559aae883c81fb4413f14d4feeb932d7bea0a1844bdbc6` (revision 3, Revert + persistence) |
 | Artifact | `C:\BML-devices\genesis\GENESIS Spike.bwdevice` |
-| Artifact SHA-256 | `6fbff3069e93ad789fefc2cc203a76de43b53fe6789fa04173d5277887411970` (revision 2; revision 1 was `192c06bd…dfbfd0`) |
+| Artifact SHA-256 | `7f818501bcc294f2a621f4b357d4b178f0ec5d80402ee512d79b07c005d4b478` (revision 3; rev 2 `6fbff306…411970`, rev 1 `192c06bd…dfbfd0`) |
 | Upstream gate (`bitwig-6.1.3-note-hybrid` profile, 6.1.7 inputs) | 18/18 checks pass, 0 findings, `PASS (ready-for-controlled-host-test)` |
 | 6.1.7 `NitroFile` reader on embedded payload | pass (1 payload) |
-| Simulated DSP tests | 13/13 pass |
+| Simulated DSP tests | 28/28 pass |
 
 The offline gates verify the following:
 - Exact-version parser plus Bitwig's semantic analysis and LLVM IR verification.
@@ -78,7 +78,10 @@ The DSP tests run the real compiled DSP against a simulated transport at 120 BPM
 - Euclid pulse steps for P=7, 16 and 0.
 - Four events per pulse with channel/key (0/60, 1/64, 2/48, 3/72) and velocity 100/127.
 - Each gate ends 0.225 beat after its note-on.
-- +2 starts exactly at the first frame of the next bar and toggles back on the next press. Repeated presses in one bar arm a single toggle.
+- Snapshot = transpose offset. New steps 0→2→4 (mod 12) at the first frame of the next bar; several requests in one bar = one step.
+- Revert swaps active⇄previous at the next bar; twice returns; it cancels a pending New (never committed later); New after Revert in one bar replaces it; same frame → Revert wins; Revert without a previous snapshot is ignored and cancels nothing; a request in a bar's last frame commits on the next bar's first frame.
+- `action.revert` has the same edge rules as `action.new_composition` (held high = one request, high at load does not fire).
+- Persistence (simulated): no state is sent at startup; each commit sends one packet; a recalled packet (also with the cold-start timestamp) restores active/previous and Revert works afterwards; invalid packets are ignored; the echo of the own packet is harmless.
 - `action.new_composition` level edge detection: a rise to ≥0.5 is one request; a held or repeated high value is one request; 1.0→0.5→1.0 does not re-arm, 0.49 does; chatter across 0.5 counts each genuine crossing but arms one toggle per bar; a level already high at load does not fire; button and level in one bar arm once.
 - Stop and transport jumps release every held note.
 - Incoming notes are not forwarded.
@@ -107,6 +110,11 @@ Spike A step 1.
 | Name / creator / category | `GENESIS Spike` / `GENESIS` / Note FX (`note_to_note`) |
 | `rhythm.density` | `decimal_value_atom` (class 289) with `preset_identifier` `rhythm.density`, named "Density". Range 0..1, default and initial value 0.4375. Automation and modulation allowed. Native knob (size 3); unit field set to 1, as upstream Chord Arp does for Gate. Wired to `audio_inport f32 density`. |
 | `action.new_composition` | `decimal_value_atom` (class 289), named "New Composition" (short "New"). Range 0..1, default and initial value 0, no smoothing. Automation and modulation allowed, so it appears in the automation list and can be mapped like Density. Small native knob "New" (size 1). Wired to `audio_inport f32 new_composition`. The DSP does the edge detection: a request fires when the value is ≥0.5 while re-armed; it re-arms only when the value is <0.5. The detector starts disarmed, so a value that is already high when the device loads does not fire. |
+| `action.revert` | `decimal_value_atom`, named "Revert" (short "Rev"), 0..1, default 0, same edge rules as New Composition. Small native knob "Rev". Wired to `audio_inport f32 revert`. |
+| `action.revert.press` | `trigger_value_atom`, named "Revert Button" (short "REV"). Native trigger button "REV" (panel only). Wired to `event_inport void revert_press`. |
+| Snapshot model | Snapshot = transpose 0..11. Pending action commits at the next bar boundary before that step's notes. NEW: previous := active, active := (active + 2) mod 12. REVERT: swap active⇄previous. Rule in one bar: **last request wins** (Revert cancels a pending New; New replaces a pending Revert); New and Revert in the same frame → Revert. Revert with no previous snapshot (fresh device) is ignored (spec §2.2). |
+| State persistence | `data_array_component` (class 1870, `GENESIS_SPIKE_STATE_V1`, 8 floats `[1, active, previous, has_previous, serial, 0, 0, 0]`), pattern of upstream `modulators/gesture-loop`: owned inline by the core's `restore` connection, listed in the root child list by reference, fed by `event_outport f32[8] saved` on each commit. A valid restored packet that differs from the last observed one is adopted at once (recall, preset, undo). Recall in Bitwig is **not host-verified**. |
+| Panel state | Bottom row of the backdrop: 12 cells +0..+11, bright = active, dim = previous; right cell = pending (amber New, blue Revert). |
 | `action.new_composition.press` | `trigger_value_atom` (class 239), named "New Composition Button" (short "NEW"). Native trigger button "NEW", for the mouse: one click is one request. Wired to `event_inport void new_composition_press`. Triggers are not offered as automation targets (observed in Bitwig 6.1.7 with revision 1), so this one is for the panel only. |
 | Transport | `transport_component` outputs 0 (playing), 1 (f64 beat time), 2 (beats per frame) |
 | Notes | `event_outport NoteEvent note_out`. On each master pulse it sends 4 note-ons with `channel` 0/1/2/3 and `key` 60/64/48/72 (+2 when transposed) and `v` = 100/127. |
@@ -133,10 +141,10 @@ filters is the Spike C question and is still **unknown**.
   are trigger buttons). The mouse path is therefore the separate native NEW
   trigger button (one click = one request). The level knob also works by mouse:
   drag it to ≥50 % to fire and back below 50 % to re-arm.
-- **Requests toggle.** A second request in a later bar toggles back to 0.
-- **`action.revert` is not added.** In the spike's two-state model a revert
-  would just be the same toggle; real snapshot swap semantics (F13) belong in the
-  full device.
+- **Snapshot is only a transpose.** Revert swaps the transpose; bank, phase
+  origin and settings of the full F13 COMMIT path do not exist in the spike.
+- **Restored state applies immediately**, not at a bar boundary (held notes are
+  still released with the key they started with).
 - **Bar length is fixed at 4 beats.** Transport output 9 (bar length, per a
   `prism_core.nitro` comment) is not used, to keep "16 sixteenths per bar" exact.
 - **Incoming notes are dropped** (the `note_thru` port is required by the note shell).

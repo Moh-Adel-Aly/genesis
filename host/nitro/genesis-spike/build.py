@@ -39,10 +39,11 @@ PROJECT = json.loads((HERE / "bitwig-project.json").read_text(encoding="utf-8"))
 NAME = PROJECT["name"]
 UUID = PROJECT["identity"]["uuid"]
 CREATOR = PROJECT["identity"]["creator"]
-DESCRIPTION = ("GENESIS Spike A/C: Euclid master, four lanes on MIDI channels 1-4, bar-synced transpose "
-               "on New Composition (mappable 0..1, rising edge at 0.5).")
+DESCRIPTION = ("GENESIS Spike A/C: Euclid master, four lanes on MIDI channels 1-4. Snapshot = transpose; "
+               "New Composition (+2 mod 12) and Revert (swap with previous) commit at the next bar "
+               "(mappable 0..1 levels, rising edge at 0.5).")
 KEYWORDS = "genesis spike euclid test"
-REVISION = 2
+REVISION = 3
 WIDTH, HEIGHT = 64, 53
 COMPONENT = "genesis_spike"
 
@@ -53,16 +54,24 @@ NEW_COMPOSITION_ID = "action.new_composition"  # automatable 0..1 level, edge-de
 # needs its own identifier because preset identifiers must be unique; a trigger
 # has no stored value, so moving the old identifier to the level loses nothing.
 NEW_BUTTON_ID = "action.new_composition.press"
+REVERT_ID = "action.revert"  # automatable 0..1 level, same edge rules
+REVERT_BUTTON_ID = "action.revert.press"
+# Persistent snapshot state (native data_array_component, pattern of upstream
+# modulators/gesture-loop): [format, active, previous, has_previous, serial, 0, 0, 0].
+STATE_ID = "GENESIS_SPIKE_STATE_V1"
+STATE_SIZE = 8
+STATE_EVENT_TYPE = f"[ {STATE_SIZE} x float ]"
 DENSITY_DEFAULT = 7.0 / 16.0
 
 # transport_component outputs used (upstream source observation, see README).
 TRANSPORT = (("transport_playing", 0), ("beat_time", 1), ("beats_per_frame", 2))
 NOTE_ABI = "{i32, i32, i32, float, i32, i32, i32, [ 16 x i8 ]}"
 EXPECTED_INPUTS = (
-    ("density", 1, 1), ("new_composition", 1, 1), ("transport_playing", 3, 1), ("beat_time", 1, 1),
-    ("beats_per_frame", 1, 1), ("new_composition_press", 2, 1), ("note_thru", 2, 0),
+    ("density", 1, 1), ("new_composition", 1, 1), ("revert", 1, 1), ("transport_playing", 3, 1),
+    ("beat_time", 1, 1), ("beats_per_frame", 1, 1), ("restore", 3, 1), ("new_composition_press", 2, 1),
+    ("revert_press", 2, 1), ("note_thru", 2, 0),
 )
-EXPECTED_OUTPUTS = (("ui_state", 1, 4), ("ui_debug", 1, 4), ("note_out", 2, 0))
+EXPECTED_OUTPUTS = (("ui_state", 1, 4), ("ui_debug", 1, 4), ("saved", 2, 0), ("note_out", 2, 0))
 
 v, obj = panel.value, panel.obj
 
@@ -72,6 +81,12 @@ def configure_core(atom: dict, payload: bytes, profile: dict) -> None:
     name, ports = compiled_ports(compiler_profiles.unpack_ast(payload, profile), native_note_abi=True)
     if name != COMPONENT:
         raise ValueError(f"expected Nitro component {COMPONENT}, found {name}")
+    # The f32[8] state event output uses the array-event descriptor of upstream
+    # gesture-loop's saved pages (channels 0, byte size, "[ N x float ]").
+    for port in ports[False]:
+        if port["name#8557"] == "saved":
+            port.update({"channel_count#8559": 0, "event_size#8565": STATE_SIZE * 4,
+                         "event_type#8566": STATE_EVENT_TYPE})
     for is_input, key, expected in ((True, "nitro_inputs#15756", EXPECTED_INPUTS),
                                     (False, "nitro_outputs#15757", EXPECTED_OUTPUTS)):
         actual = tuple((p["name#8557"], p["kind#8561"], p["channel_count#8559"]) for p in ports[is_input])
@@ -91,21 +106,31 @@ def configure_core(atom: dict, payload: bytes, profile: dict) -> None:
     panel.field(atom, "code_path#11357", "", "String")
 
 
-def trigger_atom() -> dict:
+def trigger_atom(identifier: str, name: str, short_name: str) -> dict:
     return obj(239, "trigger_value_atom", {
         "settings#6194": v("Object", current.component_settings()),
         "channel_count#607": v("Byte", 0), "oversampling#608": v("Byte", 0),
-        "preset_identifier#701": v("String", NEW_BUTTON_ID),
-        "name#374": v("String", "New Composition Button"), "short_name#821": v("String", "NEW"),
+        "preset_identifier#701": v("String", identifier),
+        "name#374": v("String", name), "short_name#821": v("String", short_name),
     })
 
 
-def trigger_item(bounds: tuple[int, int, int, int]) -> dict:
+def trigger_item(bounds: tuple[int, int, int, int], title: str, tooltip: str) -> dict:
     return obj(1880, "trigger_panel_item", {
         "layout_settings#6226": v("Object", panel.grid_layout(*bounds)),
         "is_visible#6309": v("Bool", True), "is_enabled#6310": v("Bool", True),
-        "tooltip_text#6867": v("String", "New composition (click): toggle +2 semitones at the next bar"),
-        "title#6241": v("String", "NEW"), "style#6694": v("Int32", 0),
+        "tooltip_text#6867": v("String", tooltip),
+        "title#6241": v("String", title), "style#6694": v("Int32", 0),
+    })
+
+
+def state_array() -> dict:
+    """Native persistent float array (class 1870), as upstream gesture-loop builds it."""
+    return obj(1870, "data_array_component", {
+        "settings#6194": v("Object", current.component_settings()),
+        "preset_identifier#6614": v("String", STATE_ID),
+        "data#6609": v("FloatArray", [0.0] * STATE_SIZE),
+        "data_size#6613": v("Int32", STATE_SIZE),
     })
 
 
@@ -131,7 +156,9 @@ def build_document(payload: bytes, profile: dict) -> dict:
         "settings#6194": v("Object", current.component_settings()),
         "use_double_precision_beattime#10070": v("Bool", True),
     })
-    trigger = trigger_atom()
+    trigger = trigger_atom(NEW_BUTTON_ID, "New Composition Button", "NEW")
+    revert_trigger = trigger_atom(REVERT_BUTTON_ID, "Revert Button", "REV")
+    state = state_array()
     density = configure_decimal(old[289], DecimalSpec("Density", DENSITY_ID, 0.0, 1.0, DENSITY_DEFAULT, 1))
     panel.field(density, "short_name#821", "Dens")
     panel.field(density["fields"]["value_type#702"]["value"], "unit#296", 1)  # percent display
@@ -139,14 +166,23 @@ def build_document(payload: bytes, profile: dict) -> dict:
     # controller mapping like Density), default 0, no smoothing so edges stay crisp.
     level = configure_decimal(old[289], DecimalSpec("New Composition", NEW_COMPOSITION_ID, 0.0, 1.0, 0.0, 1))
     panel.field(level, "short_name#821", "New")
+    revert_level = configure_decimal(old[289], DecimalSpec("Revert", REVERT_ID, 0.0, 1.0, 0.0, 1))
+    panel.field(revert_level, "short_name#821", "Rev")
 
     configure_core(core, payload, profile)
     note_wire = panel.connection()
     panel.field(note_wire["Object"], "source_component#248", note_input, "Object")
     proxy_slot.clear()
     proxy_slot["ObjectRef"] = 0
-    panel.connections(core, [wire(density), wire(level), *(wire(transport, index) for _, index in TRANSPORT),
-                             wire(trigger), note_wire])
+    # As in upstream gesture-loop, the data array is owned inline by the core's
+    # restore connection (so its own connection back to the core is not a
+    # forward reference) and registered in the root child list by reference.
+    state_wire = panel.connection()
+    panel.field(state_wire["Object"], "source_component#248", state, "Object")
+    panel.connections(core, [wire(density), wire(level), wire(revert_level),
+                             *(wire(transport, index) for _, index in TRANSPORT),
+                             state_wire, wire(trigger), wire(revert_trigger), note_wire])
+    panel.connections(state, [wire(core, 2)])  # saved -> data array (feedback boundary)
 
     shader = (HERE / "panel.sksl").read_text(encoding="utf-8")
     shader_hash = hashlib.sha256(shader.encode("utf-8")).hexdigest()[:16].upper()
@@ -164,22 +200,34 @@ def build_document(payload: bytes, profile: dict) -> dict:
     panel.field(knob, "knob_size#6223", 3, "Byte")
     bind(knob, "data_model#6220", density)
     level_knob = copy.deepcopy(knob_template)
-    panel.layout(level_knob, 24, 35, 9, 12)
+    panel.layout(level_knob, 24, 34, 9, 12)
     panel.field(level_knob, "title#6241", "New")
     panel.field(level_knob, "tooltip_text#6867",
-                "New Composition level (map/automate): rising edge at >= 50 % requests +2 at the next bar; "
-                "re-arms below 50 %")
+                "New Composition level (map/automate): rising edge at >= 50 % requests +2 (mod 12) at the "
+                "next bar; re-arms below 50 %")
     panel.field(level_knob, "attribute_id#11012", 712, "Int16")
     panel.field(level_knob, "knob_size#6223", 1, "Byte")
     bind(level_knob, "data_model#6220", level)
-    button = trigger_item((34, 36, 24, 8))
+    revert_knob = copy.deepcopy(knob_template)
+    panel.layout(revert_knob, 34, 34, 9, 12)
+    panel.field(revert_knob, "title#6241", "Rev")
+    panel.field(revert_knob, "tooltip_text#6867",
+                "Revert level (map/automate): rising edge at >= 50 % swaps to the previous snapshot at the "
+                "next bar; re-arms below 50 %")
+    panel.field(revert_knob, "attribute_id#11012", 712, "Int16")
+    panel.field(revert_knob, "knob_size#6223", 1, "Byte")
+    bind(revert_knob, "data_model#6220", revert_level)
+    button = trigger_item((44, 34, 18, 6), "NEW", "New composition (click): +2 semitones (mod 12) at the next bar")
     bind(button, "data_model#6220", trigger)
+    revert_button = trigger_item((44, 41, 18, 6), "REV",
+                                 "Revert (click): swap with the previous snapshot at the next bar")
+    bind(revert_button, "data_model#6220", revert_trigger)
 
     labels = []
     for text, bounds, small in (
         (NAME, (2, 2, 40, 5), False),
         ("CH1 60  CH2 64  CH3 48  CH4 72", (2, 29, 60, 3), True),
-        ("+2 AT NEXT BAR", (34, 45, 24, 4), True),
+        ("APPLIES AT NEXT BAR", (24, 48, 38, 4), True),
     ):
         label = copy.deepcopy(old[1683])
         panel.layout(label, *bounds)
@@ -189,14 +237,16 @@ def build_document(payload: bytes, profile: dict) -> dict:
             panel.field(label, "font#7188", 3, "Byte")
         labels.append(label)
 
-    panel.field(old[1681], "items#6221", [{"Object": item} for item in (knob, level_knob, button, surface, *labels)])
+    panel.field(old[1681], "items#6221", [{"Object": item} for item in (knob, level_knob, revert_knob, button, revert_button, surface, *labels)])
     panel.field(old[1680], "width#6232", WIDTH)
     panel.field(old[1680], "height#6233", HEIGHT)
     panel.field(old[1680], "expressions#6277", [], "ObjectList")
+    state_entry = {"ObjectRef": 0}
     panel.field(body, "child_components#173",
-                [{"Object": item} for item in (transport, trigger, density, level, core, drawing)])
+                [*({"Object": item} for item in (transport, trigger, revert_trigger, density, level, revert_level,
+                                                 core)), state_entry, {"Object": drawing}])
     output = body["fields"]["proxy_out_ports#178"]["value"][0]["Object"]
-    panel.connections(output, [wire(core, 2)])
+    panel.connections(output, [wire(core, 3)])
 
     for key, data in {
         "device_UUID#385": UUID, "device_name#386": NAME, "creator#387": CREATOR,
@@ -223,6 +273,7 @@ def build_document(payload: bytes, profile: dict) -> dict:
     objects = list(graph.iter_owned_objects(body))
     ids = {id(item): index for index, item in enumerate(objects, 1)}
     proxy_slot["ObjectRef"] = ids[id(note_input)]
+    state_entry["ObjectRef"] = ids[id(state)]
     for reference, target in bindings:
         reference["value"] = ids[id(target)]
     assert all(1 <= ref <= len(objects) for item in objects for ref in graph.direct_refs(item))

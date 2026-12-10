@@ -1,4 +1,4 @@
-"""Offline DSP test of GENESIS Spike: run the exact Bitwig 6.1.7 compiler's LLVM IR.
+"""Offline DSP test of GENESIS Spike (revision 3): run the exact Bitwig 6.1.7 compiler's LLVM IR.
 
 GENESIS-authored. Label: **simulated** (not host). The IR comes from Bitwig's
 own Nitro front end (upstream NitroSemanticProbe, 44.1 kHz, block size 1) and
@@ -52,9 +52,14 @@ class VoidSlot(c.Structure):
     _fields_ = [("timestamp", c.c_int32)]
 
 
+class StateSlot(c.Structure):
+    """restore/saved payload: [format 1, active, previous, has_previous, serial, 0, 0, 0]."""
+    _fields_ = [("timestamp", c.c_int32), ("values", c.c_float * 8)]
+
+
 class AudioIn(c.Structure):
-    _fields_ = [("density", c.c_void_p), ("new_composition", c.c_void_p), ("beat_time", c.c_void_p),
-                ("beats_per_frame", c.c_void_p)]
+    _fields_ = [("density", c.c_void_p), ("new_composition", c.c_void_p), ("revert", c.c_void_p),
+                ("beat_time", c.c_void_p), ("beats_per_frame", c.c_void_p)]
 
 
 class AudioOut(c.Structure):
@@ -82,7 +87,7 @@ def engine():
 class Device:
     """One compiled instance driven frame by frame (block size 1)."""
 
-    def __init__(self, density: float = 7 / 16, level: float = 0.0):
+    def __init__(self, density: float = 7 / 16, level: float = 0.0, revert_level: float = 0.0):
         jit = engine()
 
         def entry(name, result, *args):
@@ -97,79 +102,110 @@ class Device:
         self._process = entry("process", c.c_int32, p, p, c.c_uint64, p, p, p, p)
         self.density = aligned(c.c_float * 1)
         self.level = aligned(c.c_float * 1)
+        self.revert = aligned(c.c_float * 1)
         self.beat = aligned(c.c_double * 1)
         self.bpf = aligned(c.c_float * 1)
         self.ui = aligned(c.c_float * 4)
         self.ui_debug = aligned(c.c_float * 4)
         self.audio_in = aligned(AudioIn)
-        (self.audio_in.density, self.audio_in.new_composition, self.audio_in.beat_time,
+        (self.audio_in.density, self.audio_in.new_composition, self.audio_in.revert, self.audio_in.beat_time,
          self.audio_in.beats_per_frame) = (c.addressof(self.density), c.addressof(self.level),
-                                           c.addressof(self.beat), c.addressof(self.bpf))
+                                           c.addressof(self.revert), c.addressof(self.beat), c.addressof(self.bpf))
         self.audio_out = aligned(AudioOut)
         self.audio_out.ui_state, self.audio_out.ui_debug = c.addressof(self.ui), c.addressof(self.ui_debug)
         self.out_flags = aligned(c.c_uint64)
-        self.playing_slot, self.trigger_slot, self.thru_slot = BoolSlot(), VoidSlot(), NoteSlot()
-        self.inputs = aligned(Port * 3)
-        for port, slot in zip(self.inputs, (self.playing_slot, self.trigger_slot, self.thru_slot)):
+        # Non-audio inputs in declaration order: transport_playing, restore,
+        # new_composition_press, revert_press, note_thru.
+        self.playing_slot, self.restore_slot = BoolSlot(), StateSlot()
+        self.trigger_slot, self.revert_slot, self.thru_slot = VoidSlot(), VoidSlot(), NoteSlot()
+        self.inputs = aligned(Port * 5)
+        for port, slot in zip(self.inputs, (self.playing_slot, self.restore_slot, self.trigger_slot,
+                                            self.revert_slot, self.thru_slot)):
             port.data, port.stride = c.addressof(slot), c.sizeof(slot)
+        # Event outputs: saved (state array), note_out.
+        self.saved_buffer = (StateSlot * 4)()
         self.note_buffer = (NoteSlot * 64)()
-        self.outputs = aligned(Port * 1)
-        self.outputs[0].data, self.outputs[0].capacity = c.addressof(self.note_buffer), 64
-        self.outputs[0].stride = c.sizeof(NoteSlot)
+        self.outputs = aligned(Port * 2)
+        for port, buffer, slot in ((self.outputs[0], self.saved_buffer, StateSlot),
+                                   (self.outputs[1], self.note_buffer, NoteSlot)):
+            port.data, port.capacity, port.stride = c.addressof(buffer), len(buffer), c.sizeof(slot)
+        self.saved: list[tuple[float, list[float]]] = []  # (beat, packet) sent to the data array
         self.density[0] = density
         self.level[0] = level
+        self.revert[0] = revert_level
         self.bpf[0] = BEATS_PER_FRAME
         self.frame = 0
         self.playing = None
         self.log: list[tuple[float, int, int, int, float]] = []  # (beat, type, channel, key, velocity)
 
-    def run(self, beat: float, playing: bool, *, press: bool = False, thru: bool = False) -> None:
+    def run(self, beat: float, playing: bool, *, press: bool = False, revert: bool = False,
+            thru: bool = False, restore=None) -> None:
         if playing != self.playing:
             self.playing_slot.value, self.inputs[0].count, self.playing = int(playing), 1, playing
-        if press:
+        if restore is not None:  # data array value (recall, undo, or feedback of `saved`)
+            self.restore_slot.values[:] = [float(x) for x in restore]
             self.inputs[1].count = 1
+        if press:
+            self.inputs[2].count = 1
+        if revert:
+            self.inputs[3].count = 1
         if thru:
             self.thru_slot.note.type, self.thru_slot.note.key, self.thru_slot.note.v = NOTE_ON, 30, 0.5
-            self.inputs[2].count = 1
+            self.inputs[4].count = 1
         self.beat[0] = beat
         self.outputs[0].count = 0
+        self.outputs[1].count = 0
         self._process(self.state, c.addressof(self.audio_in), 0, c.addressof(self.audio_out),
                       c.addressof(self.out_flags), c.addressof(self.inputs), c.addressof(self.outputs))
         for port in self.inputs:
             port.count = 0
-        for slot in self.note_buffer[:self.outputs[0].count]:
+        for slot in self.saved_buffer[:self.outputs[0].count]:
+            self.saved.append((beat, list(slot.values)))
+        for slot in self.note_buffer[:self.outputs[1].count]:
             n = slot.note
             self.log.append((beat, n.type, n.channel, n.key, n.v))
         self.frame += 1
 
-    def play(self, start_beat: float, beats: float, *, presses=(), thru_at=(), levels=()) -> float:
+    def play(self, start_beat: float, beats: float, *, presses=(), reverts=(), thru_at=(), levels=(),
+             revert_levels=(), restore=None) -> float:
         """Play from start_beat for `beats` beats.
 
-        presses/thru_at are beat positions of NEW button trigger events and
-        incoming notes; levels is a list of (beat, value) changes of the
-        action.new_composition parameter (held until the next change).
+        presses/reverts/thru_at are beat positions of NEW / REV button trigger
+        events and incoming notes; levels / revert_levels are (beat, value)
+        changes of action.new_composition / action.revert (held until the next
+        change); restore is a state packet delivered on the first frame.
         """
         frames = int(round(beats / BEATS_PER_FRAME))
-        pending = sorted(presses)
-        thru = sorted(thru_at)
-        changes = sorted(levels)
+        queues = [sorted(presses), sorted(reverts), sorted(thru_at)]
+        changes = [(b, self.level, x) for b, x in levels] + [(b, self.revert, x) for b, x in revert_levels]
+        changes.sort(key=lambda item: item[0])
         beat = start_beat
         for index in range(frames):
             beat = start_beat + index * BEATS_PER_FRAME
             while changes and beat >= changes[0][0]:
-                self.level[0] = changes.pop(0)[1]
-            press = bool(pending) and beat >= pending[0]
-            if press:
-                pending.pop(0)
-            feed = bool(thru) and beat >= thru[0]
-            if feed:
-                thru.pop(0)
-            self.run(beat, True, press=press, thru=feed)
+                _, target, value = changes.pop(0)
+                target[0] = value
+            fire = []
+            for queue in queues:
+                fire.append(bool(queue) and beat >= queue[0])
+                if fire[-1]:
+                    queue.pop(0)
+            self.run(beat, True, press=fire[0], revert=fire[1], thru=fire[2],
+                     restore=restore if index == 0 else None)
         return beat + BEATS_PER_FRAME
 
     def requests(self) -> int:
         """New Composition requests the DSP has counted (panel debug lane 0)."""
         return round(self.ui_debug[0])
+
+    def revert_requests(self) -> int:
+        """Revert requests the DSP has counted (panel debug lane 2)."""
+        return round(self.ui_debug[2])
+
+    def snapshot_state(self) -> tuple[int, int, bool]:
+        """(active, previous, has_previous) from the panel lanes."""
+        flags = round(self.ui[3])
+        return round(self.ui[2]), flags // 128, bool(flags & 64)
 
     def stop(self, beat: float, frames: int = 64) -> None:
         for _ in range(frames):
@@ -224,14 +260,14 @@ class GenesisSpikeDSP(unittest.TestCase):
         silent.play(0.0, 4.0)
         self.assertEqual([], silent.log)
 
-    def test_trigger_applies_at_next_bar_and_toggles_back(self):
+    def test_new_steps_0_2_4_at_next_bar(self):
         device = Device()
         # Press mid bar 0 (beat 1.3) and mid bar 1 (beat 5.1). Play three bars.
         device.play(0.0, 12.0, presses=(1.3, 5.1))
         device.stop(12.0)
         for beat, _, channel, key, _ in onsets(device.log):
             bar = int(beat // 4.0 + 1e-9)
-            expected = {0: 0, 1: 2, 2: 0}[bar]
+            expected = {0: 0, 1: 2, 2: 4}[bar]
             self.assertEqual(dict(LANES)[channel] + expected, key, f"bar {bar} beat {beat:.4f}")
         self.assert_balanced(device.log)
 
@@ -254,7 +290,7 @@ class GenesisSpikeDSP(unittest.TestCase):
         device = Device()
         device.play(0.0, 12.0, levels=((1.3, 1.0), (1.6, 0.0), (5.1, 0.7), (5.4, 0.2)))
         device.stop(12.0)
-        self.assertEqual({0: 0, 1: 2, 2: 0}, self.bar_offsets(device))
+        self.assertEqual({0: 0, 1: 2, 2: 4}, self.bar_offsets(device))
         self.assertEqual(2, device.requests())
         self.assert_balanced(device.log)
 
@@ -271,7 +307,7 @@ class GenesisSpikeDSP(unittest.TestCase):
         # 1.0 -> 0.5 (still high, no re-arm) -> 1.0: one event; then 0.49 re-arms, 0.5 fires again.
         device.play(0.0, 12.0, levels=((0.5, 1.0), (1.0, 0.5), (1.5, 1.0), (4.5, 0.49), (5.0, 0.5)))
         device.stop(12.0)
-        self.assertEqual({0: 0, 1: 2, 2: 0}, self.bar_offsets(device))
+        self.assertEqual({0: 0, 1: 2, 2: 4}, self.bar_offsets(device))
         self.assertEqual(2, device.requests())
 
     def test_level_chatter_around_half(self):
@@ -328,6 +364,154 @@ class GenesisSpikeDSP(unittest.TestCase):
         self.assert_balanced(device.log)
         on_steps = sorted({round(b * 4) % 16 for b, *_ in onsets(device.log)})
         self.assertTrue(set(on_steps) <= set(euclid_steps(7)))
+
+    # ---- Revert (revision 3) ----
+
+    def test_new_wraps_mod_12(self):
+        device = Device()
+        device.play(0.0, 32.0, presses=[0.5 + 4.0 * bar for bar in range(7)])
+        device.stop(32.0)
+        self.assertEqual({0: 0, 1: 2, 2: 4, 3: 6, 4: 8, 5: 10, 6: 0, 7: 2}, self.bar_offsets(device))
+        self.assert_balanced(device.log)
+
+    def test_revert_swaps_and_revert_twice_returns(self):
+        device = Device()
+        # New (bar 0), New (bar 1): 0 -> 2 -> 4. Revert (bar 2) -> 2, Revert (bar 3) -> 4, Revert (bar 4) -> 2.
+        device.play(0.0, 24.0, presses=(0.5, 4.5), reverts=(8.5, 12.5, 16.5))
+        device.stop(24.0)
+        self.assertEqual({0: 0, 1: 2, 2: 4, 3: 2, 4: 4, 5: 2}, self.bar_offsets(device))
+        self.assertEqual((2, 4, True), device.snapshot_state())
+        self.assertEqual(3, device.revert_requests())
+        self.assert_balanced(device.log)
+
+    def test_revert_level_and_button_same_rules(self):
+        device = Device()
+        # Level rise in bar 1 (held high for two bars = one request), re-arm, rise again in bar 4.
+        device.play(0.0, 24.0, presses=(0.5,), revert_levels=((5.0, 1.0), (6.0, 0.6), (13.0, 0.2), (17.0, 0.8)))
+        device.stop(24.0)
+        self.assertEqual({0: 0, 1: 2, 2: 0, 3: 0, 4: 0, 5: 2}, self.bar_offsets(device))
+        self.assertEqual(2, device.revert_requests())
+
+    def test_revert_level_high_at_load_does_not_fire(self):
+        device = Device(revert_level=1.0)
+        device.play(0.0, 12.0, presses=(0.5,))
+        self.assertEqual({0: 0, 1: 2, 2: 2}, self.bar_offsets(device))
+        self.assertEqual(0, device.revert_requests())
+
+    def test_revert_cancels_pending_new(self):
+        device = Device()
+        # Bar 0: New -> bar 1 plays +2 (previous 0). Bar 1: New then Revert: the New is discarded.
+        device.play(0.0, 16.0, presses=(0.5, 4.5), reverts=(5.0,))
+        device.stop(16.0)
+        self.assertEqual({0: 0, 1: 2, 2: 0, 3: 0}, self.bar_offsets(device))
+        self.assertEqual((0, 2, True), device.snapshot_state())
+        # The cancelled New is never committed later: exactly two commits were saved.
+        self.assertEqual([[1, 2, 0, 1, 1, 0, 0, 0], [1, 0, 2, 1, 2, 0, 0, 0]], [p for _, p in device.saved])
+
+    def test_new_after_revert_in_same_bar_replaces_it(self):
+        device = Device()
+        # Last request wins: Revert then New in bar 1 -> New commits (2 -> 4), the Revert is dropped.
+        device.play(0.0, 12.0, presses=(0.5, 5.0), reverts=(4.5,))
+        device.stop(12.0)
+        self.assertEqual({0: 0, 1: 2, 2: 4}, self.bar_offsets(device))
+        self.assertEqual((4, 2, True), device.snapshot_state())
+
+    def test_new_and_revert_in_same_frame_revert_wins(self):
+        device = Device()
+        device.play(0.0, 12.0, presses=(0.5, 5.0), reverts=(5.0,))
+        self.assertEqual({0: 0, 1: 2, 2: 0}, self.bar_offsets(device))
+
+    def test_revert_without_previous_is_ignored(self):
+        device = Device()
+        # Fresh device: Revert alone does nothing, and it does not cancel a pending New.
+        device.play(0.0, 12.0, reverts=(0.5,), presses=(4.5,))
+        self.assertEqual({0: 0, 1: 0, 2: 2}, self.bar_offsets(device))
+        second = Device()
+        second.play(0.0, 8.0, presses=(0.5,), reverts=(1.0,))
+        self.assertEqual({0: 0, 1: 2}, self.bar_offsets(second))
+        self.assertEqual(1, second.revert_requests())
+        self.assertEqual([[1, 2, 0, 1, 1, 0, 0, 0]], [p for _, p in second.saved])
+
+    def test_commit_lands_exactly_on_bar_boundary(self):
+        device = Device(1.0)  # a pulse on every step
+        last_frame = 4.0 - BEATS_PER_FRAME
+        device.play(0.0, 8.0, presses=(0.5,), reverts=(last_frame,))
+        device.stop(8.0)
+        melody = [(beat, key) for beat, _, ch, key, _ in onsets(device.log) if ch == 0]
+        # Request in the bar's last frame still commits on the next bar's first frame.
+        # Bar 0 all +0; New in bar 0 then Revert in the last frame of bar 0 -> Revert has no
+        # previous yet, so it is ignored and New commits at beat 4.0 exactly.
+        self.assertTrue(all(key == 60 for beat, key in melody if beat < 4.0))
+        first = min(beat for beat, key in melody if beat >= 4.0)
+        self.assertAlmostEqual(4.0, first, delta=BEATS_PER_FRAME / 2)
+        self.assertTrue(all(key == 62 for beat, key in melody if beat >= 4.0))
+        self.assertAlmostEqual(4.0, device.saved[0][0], delta=BEATS_PER_FRAME / 2)
+        # Revert in the last frame of bar 1 swaps exactly at beat 8.0.
+        swap = Device(1.0)
+        swap.play(0.0, 12.0, presses=(0.5,), reverts=(8.0 - BEATS_PER_FRAME,))
+        swap.stop(12.0)
+        melody = [(beat, key) for beat, _, ch, key, _ in onsets(swap.log) if ch == 0]
+        self.assertTrue(all(key == 62 for beat, key in melody if 4.0 <= beat < 8.0))
+        self.assertTrue(all(key == 60 for beat, key in melody if beat >= 8.0))
+        self.assertAlmostEqual(8.0, min(b for b, _ in melody if b >= 8.0), delta=BEATS_PER_FRAME / 2)
+        self.assert_balanced(swap.log)
+
+    def test_stop_after_revert_releases_transposed_notes(self):
+        device = Device()
+        device.play(0.0, 8.0, presses=(0.5,), reverts=(4.5,))
+        end = device.play(8.0, 0.1)  # inside the first gate of bar 2 (+0 after the swap)
+        device.stop(end, frames=1)
+        tail = [entry for entry in device.log if entry[0] >= 8.0]
+        self.assertEqual([(ch, key) for ch, key in LANES], [(ch, key) for _, k, ch, key, _ in tail if k == NOTE_OFF])
+        self.assert_balanced(device.log)
+        transposed = Device()
+        end = transposed.play(0.0, 4.1, presses=(0.5,))  # inside the first +2 gate
+        transposed.stop(end, frames=1)
+        offs = [(ch, key) for b, k, ch, key, _ in transposed.log if k == NOTE_OFF and b >= 4.0]
+        self.assertEqual([(ch, key + 2) for ch, key in LANES], offs)
+        self.assert_balanced(transposed.log)
+
+    # ---- Persistence (data_array_component) ----
+
+    def test_startup_sends_no_state(self):
+        device = Device()
+        device.play(0.0, 8.0)
+        self.assertEqual([], device.saved, "recall must not be overwritten by startup defaults")
+
+    def test_recall_restores_active_and_previous(self):
+        recorded = Device()
+        recorded.play(0.0, 12.0, presses=(0.5, 4.5))  # 0 -> 2 -> 4
+        packet = recorded.saved[-1][1]
+        self.assertEqual([1, 4, 2, 1, 2, 0, 0, 0], packet)
+        reopened = Device()
+        reopened.play(0.0, 8.0, restore=packet, reverts=(0.5,))
+        reopened.stop(8.0)
+        self.assertEqual({0: 4, 1: 2}, self.bar_offsets(reopened))  # Revert works after reopen
+        self.assertEqual([1, 2, 4, 1, 3, 0, 0, 0], reopened.saved[-1][1])
+        self.assert_balanced(reopened.log)
+
+    def test_cold_start_timestamp_recall(self):
+        # Upstream cold recall delivers the stored array with timestamp INT32_MIN.
+        device = Device()
+        device.restore_slot.timestamp = -(2**31)
+        device.play(0.0, 8.0, restore=[1, 6, 4, 1, 9, 0, 0, 0])
+        self.assertEqual({0: 6, 1: 6}, self.bar_offsets(device))
+        self.assertEqual((6, 4, True), device.snapshot_state())
+        self.assertEqual([], device.saved)
+
+    def test_recall_ignores_invalid_packets(self):
+        for packet in ([0, 4, 2, 1, 1, 0, 0, 0], [1, 12, 2, 1, 1, 0, 0, 0], [1, 4, 2.5, 1, 1, 0, 0, 0],
+                       [1, 4, 2, 3, 1, 0, 0, 0], [1, float("nan"), 2, 1, 1, 0, 0, 0]):
+            device = Device()
+            device.play(0.0, 8.0, restore=packet, reverts=(0.5,))
+            self.assertEqual({0: 0, 1: 0}, self.bar_offsets(device), packet)
+
+    def test_feedback_of_own_packet_is_harmless(self):
+        device = Device()
+        device.play(0.0, 8.0, presses=(0.5,))
+        packet = device.saved[-1][1]
+        device.play(8.0, 4.0, restore=packet)  # the data array echoes what was sent
+        self.assertEqual({0: 0, 1: 2, 2: 2}, self.bar_offsets(device))
 
     def test_incoming_notes_are_not_forwarded(self):
         device = Device(0.0)
