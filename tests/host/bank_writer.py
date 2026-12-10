@@ -74,6 +74,10 @@ def send_tcp(address: str, symbols, args, log) -> None:
         def message(payload: bytes) -> None:
             s.sendall(struct.pack(">I", len(payload)) + payload)
 
+        # Host 2026-12-10: Bitwig installs the extension's receive callback only after
+        # its accept callback ran on the control-surface thread; bytes that arrive
+        # earlier are dropped (bridge debug log showed a lost hello). Wait first.
+        time.sleep(args.connect_wait_ms / 1000.0)
         message(b"HGENESIS-BANK-1")
         if args.set_density is not None:  # P1: parameter-by-id path only, no bank
             message(b"D" + struct.pack(">d", args.set_density))
@@ -119,6 +123,7 @@ def main() -> int:
     ap.add_argument("--no-note-off", action="store_true", help="send note-ons only (diagnostic)")
     ap.add_argument("--set-density", type=float, help="with --tcp: only set rhythm.density (0..1) via the "
                     "SpecificBitwigDevice parameter-by-id path (P1), send no bank")
+    ap.add_argument("--connect-wait-ms", type=int, default=500, help="TCP: wait after connect before the hello (default 500)")
     ap.add_argument("--log", default="-", help="JSONL log ('-' = stdout)")
     a = ap.parse_args()
 

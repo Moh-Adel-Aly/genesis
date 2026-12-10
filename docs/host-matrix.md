@@ -100,7 +100,7 @@ No install was performed (task rule). Installing these is a user decision.
 | Spike | Status | Blocking reason |
 |---|---|---|
 | A — native device + remote mapping | **PASS** (2026-12-10, trial licence) | Own device rev 2: Remote Controls page persists, CC→trigger gives one event per held high, dotted IDs fine. Trigger must be a 0..1 parameter (Bitwig trigger type is not mappable). See §6.2–6.3. |
-| B — real-time bank transfer | **PASS (M1 route)** (2026-12-10) | Note-stream protocol over loopMIDI into the device's note input: full 1,536-cell bank in ~0.45 s, accepted, bar-exact swap; corrupt frame rejected; REV swaps back on the bar. M2 (controller extension over TCP) built but not installed/tested. See §6.4. |
+| B — real-time bank transfer | **PASS (M1 and M2 routes)**; P1 **FAIL** (2026-12-10) | Note-stream protocol into the device's note input, via loopMIDI (M1) or the GENESIS Bank Bridge extension over TCP (M2): full bank accepted, bar-exact swap, corrupt/truncated frames ignored, latest bank wins. Density write by parameter id (P1) is acknowledged but has no effect. See §6.4, §6.5. |
 | C — Grid + four-channel routing | **PASS (Option A)** (2026-12-10) | Instrument Layer, 4 layers with layer channel filter 1–4 → HW Instrument per port: each port gets only its lane. Note Grid (default patch) keeps lane channels: PASS. See §6.3–6.4. |
 
 Step-by-step procedures, preconditions and the evidence checklist for each
@@ -189,4 +189,26 @@ Not yet tested (Spike A/C still open):
 
 Not tested: M2 (controller extension + TCP; built at `host/extension/build/GENESIS Bank Bridge.bwextension`, needs copying into the user's Bitwig Extensions folder), parameter-by-id density write (P1), the stress checklist (writes faster than one per bar, stop/seek/loop during write, duplicate device, offline bounce, writer killed mid-frame), and persistence of the active bank (not built).
 
-Remaining open overall: Spike B M2/stress items above; routing Option B (Note Receiver per track); Grid held-note retrigger; activated licence (host still on trial).
+Superseded by §6.5 for M2, P1 and part of the stress list.
+
+Remaining open overall (as of §6.4): Spike B M2/stress items above; routing Option B (Note Receiver per track); Grid held-note retrigger; activated licence (host still on trial).
+
+### 6.5 Spike B — M2 over TCP, P1, stress (2026-12-10)
+
+Setup: "GENESIS Bank Spike Test"; controller "GENESIS Bank Bridge" (MIDI in `GENESIS Counter`); track input `Bank Bridge – GENESIS Bank`; output `GENESIS Pad`. Extension installed in `Documents\Bitwig Studio\Extensions` with the user's approval (final build SHA-256 `45ac60beee2e616602c43e76d9ad6076c19dcfeb7a835c31378add3898106657`, includes a spike debug log to `%TEMP%\bitwig\genesis-bank-bridge.log`).
+
+Two setup traps found while debugging the M2 failures:
+1. **Lost hello.** The bridge's debug log showed that bytes sent immediately after connect can arrive before the extension's receive callback is installed (the hello was lost, so the next frame was treated as an unauthorised first message and the bridge disconnected). Fix: `bank_writer.py` waits `--connect-wait-ms` (default 500) after connect. All callbacks run on the "Control Surface Session" thread; the `scheduleTask` wrapper added during debugging is harmless but not required.
+2. **Track arm is not restored after a restart.** With the track disarmed, input-monitoring is off and *no* route reaches the device (M1 also silent). Re-arming fixed it. The template must ensure input monitoring is on (or set monitoring to "On" rather than "Auto").
+
+Results (evidence `tests/host/evidence/2026-12-10_spikeB_*`):
+- M1 via bridge MIDI port (gen 12, pitch 72): accept at bar 2.862, swap at **exactly 3.000**. (`_M2tcp_armed`)
+- **M2 over TCP, full bank in one unpaced burst** (gen 13, pitch 71; 1,543 symbols in 25 messages of ≤64 pairs): accept at bar 6.893, swap at **exactly 7.000**. **PASS.** (`_M2tcp_armed`)
+- With the transport stopped the device emits no status notes (decode/ack only observed while playing); not investigated further.
+- **P1 FAIL:** `--set-density 0.25` → bridge replies `density-set 0.25 … densityExists=true density=1.0`; hits per bar stayed 16 for the next 3+ bars. `createSpecificBitwigDevice(...).createParameter("rhythm.density")` reports existing, but `value().set()` has no audible or readable effect on the Nitro device. Use M1/M2 note protocol or Remote Controls instead; a direct parameter write is unproven.
+- **Writer killed mid-frame** (gen 20, paced, killed after ~1.3 s): no accept, no reject, old bank kept playing; the next bank decoded normally (decoder resyncs). **PASS.** (`_stress`)
+- **Banks faster than one per bar** (62, 64, 66, 67 sent back to back, ~0.8 bar apart): each accepted bank swapped on the next bar line, swaps exactly 1.000 bar apart; 66 and 67 both arrived within one bar and only **67** played (latest wins). 15–17 hits per one-bar bucket throughout (bucket jitter only), 0 stuck notes. **PASS.** (`_stress`; capture started mid-bar, so swaps read x.875 on the capture clock)
+
+Security finding: Bitwig's `RemoteSocket` (the only TCP API for extensions) listens on `::` port 58017, all interfaces, process BitwigStudioApp. The API has no bind-address parameter, so the bridge **cannot** be made loopback-only. This conflicts with the spec's localhost-only rule. Mitigation: keep a Windows Firewall *block* rule for inbound 58017 (the user should deny the Windows network-access prompt that appeared when the socket opened), and the bridge requires the `GENESIS-BANK-1` hello before accepting anything. M1 (loopMIDI) has no network exposure and remains the default route.
+
+Still not tested: stop/seek/loop-wrap during a write, duplicating the device onto another track, offline bounce, persistence of the active bank.

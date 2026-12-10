@@ -82,7 +82,9 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
 
     private void accept(RemoteConnection connection) {
         final boolean[] authorised = {false};
+        debug("accept " + connection);
         connection.setReceiveCallback(data -> {
+            debug("recv len=" + data.length + " op=" + (data.length > 0 ? (char) (data[0] & 0xFF) : '-') + " auth=" + authorised[0]);
             if (data.length == 0) {
                 return;
             }
@@ -97,14 +99,37 @@ final class GenesisBankBridgeExtension extends ControllerExtension {
                 }
                 return;
             }
-            switch (op) {
-                case 'N' -> inject(data, true);
-                case 'n' -> inject(data, false);
-                case 'D' -> setDensity(connection, data);
-                case 'Q' -> reply(connection, status());
-                default -> rejectedMessages++;
-            }
+            // Host 2026-12-10: callbacks already run on the "Control Surface Session" thread
+            // (debug log). The dropped connections were caused by a lost hello (sent before
+            // this callback was installed), not by threading; scheduleTask is kept only
+            // because it is the build that was host-tested. Clients must wait after connect.
+            host.scheduleTask(() -> {
+                try {
+                    switch (op) {
+                        case 'N' -> inject(data, true);
+                        case 'n' -> inject(data, false);
+                        case 'D' -> setDensity(connection, data);
+                        case 'Q' -> reply(connection, status());
+                        default -> rejectedMessages++;
+                    }
+                    debug("op " + op + " done");
+                } catch (Throwable e) {
+                    debug("op " + op + " failed: " + e);
+                    host.errorln("GENESIS Bank Bridge: op " + op + " failed: " + e);
+                }
+            }, 0);
         });
+    }
+
+    /** Spike debug log (host test 2026-12-10): %TEMP%\\genesis-bank-bridge.log */
+    private static void debug(String line) {
+        try {
+            java.nio.file.Files.writeString(
+                    java.nio.file.Path.of(System.getProperty("java.io.tmpdir"), "genesis-bank-bridge.log"),
+                    System.currentTimeMillis() + " " + Thread.currentThread().getName() + " " + line + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (Throwable ignored) {
+        }
     }
 
     private void inject(byte[] data, boolean withNoteOff) {
