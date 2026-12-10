@@ -99,9 +99,9 @@ No install was performed (task rule). Installing these is a user decision.
 
 | Spike | Status | Blocking reason |
 |---|---|---|
-| A — native device + remote mapping | **BLOCKED** | No Bitwig 6.1.7, no Patchbay, no JDK/Rust/Py3.12 toolchain; device-builder code upstream is unlicensed (see ADR 0001). |
+| A — native device + remote mapping | **PARTIAL PASS** (2026-12-10) | Own device built, loaded, plays, parameter persists. Open: Remote Controls page, CC→trigger one-shot, dotted IDs in automation lanes. See §6.2. |
 | B — real-time bank transfer | **BLOCKED** | Same; additionally no known Java→Nitro write path to prove. |
-| C — Grid + four-channel routing | **BLOCKED** | Same; channel ≠ 0 behaviour of `NoteEvent` unknown. |
+| C — Grid + four-channel routing | **PARTIAL PASS** (2026-12-10) | `NoteEvent` channel 0–3 arrives as MIDI ch 1–4 via HW Instrument "Keep Ch." on one port. Open: split to four per-lane ports, Grid. See §6.2. |
 
 Step-by-step procedures, preconditions and the evidence checklist for each
 spike are in [../tests/host/README.md](../tests/host/README.md). Summary of what
@@ -117,6 +117,7 @@ each run must capture, recorded back into §6 below:
 |---|---|---|---|---|---|
 | 2026-12-10 | A, B, C | none (Bitwig not installed) | — | BLOCKED | this file §1.1 |
 | 2026-12-10 | A (step 1: upstream note device → MIDI) | Bitwig 6.1.7 **trial** (Win x64, jar hashes §1.1) via Patchbay 0.36.0-dev.17, map 2.0.0-dev.12, Framework: Nitro Devices 1.3.0-dev.3 | `Step Sequencer.bwdevice` (polarity/bitwig-devices `9a0748c`, `Bitwig-6.1.7/`) `0e69259ddfe327954fa64962e9d552a40e360401a8b5459f6aa76f376f052149` | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeA_step-sequencer.jsonl` |
+| 2026-12-10 | A + C (own device GENESIS Spike) | Bitwig 6.1.7 trial via Patchbay 0.36.0-dev.17 (same as above) | `GENESIS Spike.bwdevice` `192c06bd3dac99c26ba8b7ca5980ce0e6880eaebeb6f79040de8894876dfbfd0` (builder polarity/bitwig-devices `9a0748c`, run externally) | **PASS (partial)** | `tests/host/evidence/2026-12-10_spikeAC_genesis-spike.jsonl`, `..._spikeA_after-reopen.jsonl` |
 
 
 ### 6.1 Spike A step 1 — notes (2026-12-10)
@@ -133,3 +134,23 @@ Proven: a Patchbay-registered Nitro **Note FX** device runs on this host and its
 Not yet proven (Spike A remains open): a device **we** build (needs the device builder — upstream builder code is unlicensed, see ADR 0001); channels other than 1 / channel field ≠ 0 (Spike C); Remote Controls page + mappable trigger; save/close/reopen recall; MIDI CC one-shot semantics. Host was running the 30-day trial, not an activated licence.
 
 Tooling note: Windows MME exposes loopMIDI ports with an index suffix (`GENESIS Monitor 0`); `tests/host/midi_monitor.py` matches by prefix.
+
+### 6.2 Spike A/C — own device "GENESIS Spike" (2026-12-10)
+
+Source `host/nitro/genesis-spike/`, built with `host/nitro/build.ps1` (offline preflight PASS, 7/7 simulated DSP tests). Bitwig restarted via Patchbay Load; the device appeared in the browser (Note FX, creator GENESIS) and its panel rendered (step strip, Density knob, NEW button). Chain: GENESIS Spike → HW Instrument (MIDI out `GENESIS Monitor`, channel mode **Keep Ch.**). 110 BPM.
+
+Run 1 (22 s capture, NEW pressed once by mouse ~5 s after play):
+- 148 note-on / 148 note-off, zero stuck notes after stop.
+- Every pulse = four simultaneous notes: ch1/60, ch2/64, ch3/48, ch4/72 → `note.channel = 0..3` maps to MIDI channels 1..4 when HW Instrument is set to **Keep Ch.** (with "Ch 1" Bitwig would force all to ch 1 — not tested, by design of that option).
+- Default density 0.4375 → P=7 → first-bar steps [0,3,5,7,10,12,14] = E(7,16) as specified.
+- Transpose: all four lanes switched to +2 (62/66/50/74) at exactly step 48.00 = bar boundary (start of bar 4 of the capture), never mid-bar; 21 groups at 0, 16 at +2.
+
+Density knob: dragged up by mouse; panel showed 16/16 steps active immediately.
+
+Save / close / reopen: project saved as `GENESIS Spike Test`, Bitwig quit, relaunched via Patchbay, project reopened from Recent. Run 2 (12 s): 184 on / 184 off, four lanes ×46, every sixteenth played → the high Density value was **recalled**; transpose state came back at 0 (it is not persisted — acceptable for the spike; GENESIS proper persists via `data_array_component`).
+
+Not yet tested (Spike A/C still open):
+- Remote Controls page creation and persistence; MIDI CC mapped to `action.new_composition` (does a held CC give exactly one event?).
+- Whether dotted identifiers (`rhythm.density`) show correctly in automation lanes / remote mapping.
+- Four separate per-lane ports (Melody/Pad/Bass/Counter) — needs one HW Instrument per lane or a Note Receiver/channel filter split; Grid variant untested.
+- Spike B (bank transfer) not started.
