@@ -299,3 +299,13 @@ Conclusion: the same GENESIS device, Grid module and bridge are shipped for both
 launcher accepts either exact jar set and, on 6.1.10, requires the `windows-6.1.10` map pack.
 **Not host-tested in Bitwig 6.1.10** (insertion, audio, panel, recall remain live checks).
 
+
+Latest versions checked 2026-12-10 (all supported by this build):
+
+| Software | Latest | Notes |
+|---|---|---|
+| Bitwig Studio | 6.1.10 (6.2 is a public beta, not supported by Patchbay) | GENESIS accepts 6.1.10 and 6.1.7 |
+| Patchbay | 0.36.0-dev.17; the zip on this PC is byte-identical to the current release asset (`801a300a...b11e2`) | unchanged requirement |
+| Patchbay map pack for 6.1.10 | `patchbay-map-windows-6.1.10-2.0.0-dev.15.zip` (`b5d5a56c...82269`, matches the release SHA256SUMS); pack id `windows-6.1.10-map1`, `target_jar_sha256` = the 6.1.10 `bitwig.jar` above | launcher's `patchbay_map` check verified against the real pack |
+| Framework: Nitro Devices | 1.3.0-dev.3 (ships inside the current Patchbay zip) | unchanged |
+| loopMIDI | 1.0.16.27 (official page); installed on this PC | unchanged |
