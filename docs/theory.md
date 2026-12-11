@@ -28,6 +28,27 @@ For each idea, a revised melody is also tried:
 Only notes under melody onsets change, always to in-key, unmasked notes inside the melody's
 range. The rhythm does not change.
 
+## Pad turnaround (every 2 bars, automatic)
+
+On beat 4 of every second bar (tick `t mod 7680 == 6720`), the pad always gets a gate,
+OR-ed over whatever the template and the activity thinning produced. It still obeys the
+pad's rest masks, the step mask, a missing master pulse and pad activity 0.
+
+On that gate the pad plays the neighbouring diatonic chord of the last regular pad chord
+(home degree h), then the next downbeat goes back to the pattern:
+
+| Mode | Target degree | Notes that move | Example in C minor |
+|---|---|---|---|
+| Gentle | h + 5 | 1 | Cm -> Ab |
+| Strong | h + 4 | 2 | Cm -> Gm |
+
+The voicing is the pad's usual closest inversion. The genre picks the mode (pad
+`preferRootFifth`, default 1.0 = strong for Melodic/Hypnotic Techno, Progressive House,
+Trance, Psytrance, Breakbeat and Drum & Bass; 0.0 = gentle for the rest). The AI may
+override it. The scorer sees the turnaround, because it is part of the render.
+Code: `gates.pad_turnaround_ticks`, `render.turnaround_ticks`, `VoiceLeader.turnaround`;
+device: `pad_turn` and `assign_pad_turn` in `genesis.nitro`.
+
 ## When a theory version is kept
 
 A theory version is scored exactly like every other candidate and kept only if it scores

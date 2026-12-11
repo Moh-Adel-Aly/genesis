@@ -158,6 +158,38 @@ def bar_allowed(t: int, *masks: Sequence[bool]) -> bool:
     return True
 
 
+TURNAROUND_OFFSET = BAR_TICKS + 2880   # beat 4 of the second bar of every 2-bar block
+
+
+def is_turnaround_tick(t: int) -> bool:
+    """Pad turnaround position: beat 4 of bar 2, 4, 6, ... (``t mod 7680 == 6720``)."""
+    return t % (2 * BAR_TICKS) == TURNAROUND_OFFSET
+
+
+def pad_turnaround_ticks(rule: Optional[LaneGateRule], ctx: GateContext, activity: float,
+                         user_bar_mask: Sequence[bool] = (),
+                         step_mask: Sequence[bool] = ()) -> Tuple[int, ...]:
+    """Forced pad gates before every 2-bar boundary (automatic turnaround, no controls).
+
+    Fires on beat 4 of every second bar whatever the template and Bernoulli thinning did,
+    but only when the pad lane exists, there is a master pulse, the effective pad activity
+    is above 0, the bar is not rested (user or suggested mask) and the master step is
+    allowed. ``render`` plays a neighbouring chord there (``VoiceLeader.turnaround``).
+    """
+    if rule is None or not ctx.has_pulse or _clamp01(activity) == 0.0:
+        return ()
+    out = []
+    for t in range(TURNAROUND_OFFSET, ctx.phrase_ticks, 2 * BAR_TICKS):
+        if not bar_allowed(t, user_bar_mask, rule.suggested_bar_mask):
+            continue
+        if step_mask:
+            s = ctx.step_index(t)
+            if s < len(step_mask) and not step_mask[s]:
+                continue
+        out.append(t)
+    return tuple(out)
+
+
 def lane_triggers(lane: Lane, rule: LaneGateRule, ctx: GateContext, activity: float,
                   rhythm_seed: int, user_bar_mask: Sequence[bool] = (),
                   step_mask: Sequence[bool] = ()) -> Tuple[int, ...]:

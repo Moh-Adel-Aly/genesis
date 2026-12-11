@@ -421,6 +421,7 @@ component genesis
    i32 vl_prev_b = -1;
    i32 vl_prev_c = -1;
    i32 vl_prev_pn = 0;
+   i32 vl_pad_deg = -1;         // scale degree of the last regular pad chord (turnaround home)
    i32 vl_prev_p0 = 0;
    i32 vl_prev_p1 = 0;
    i32 vl_prev_p2 = 0;
@@ -1256,6 +1257,7 @@ component genesis
       vl_prev_b = -1;
       vl_prev_c = -1;
       vl_prev_pn = 0;
+      vl_pad_deg = -1;
       vl_b_end = -1;
       vl_p_end = -1;
       vl_p_n = 0;
@@ -1279,6 +1281,21 @@ component genesis
    }
 
    // One lane's onset test at lattice tick t (gates.lane_triggers for one candidate).
+   // Pad turnaround (gates.pad_turnaround_ticks): beat 4 of every second bar always has a pad
+   // onset when the pad lane exists, a master pulse exists, pad activity > 0, the bar is not
+   // rested and the master step is allowed. Marked with bit 16 in lat_on.
+   bool pad_turn(i32 t)
+   {
+      i32 s = rj_slot;
+      if (t % (2 * BAR) != BAR + 2880) { return false; }
+      if (gi(s, 1, G_PRES) == 0 || !rj_has_pulse) { return false; }
+      if (clamp01d(rj_act_p) == 0.0) { return false; }
+      if (!bar_allowed(s, 1, t / BAR)) { return false; }
+      i32 si = (t / rj_div) % rj_steps;
+      if (!bit_set(pget(s, P_SALLOW), si)) { return false; }
+      return true;
+   }
+
    bool lane_onset(i32 lane, i32 t, i32 li, i32 dist)
    {
       i32 s = rj_slot;
@@ -1516,7 +1533,7 @@ component genesis
    // pad: anchor + diatonic third/fifth, closest inversion (pitch.VoiceLeader.pad).
    // Candidates per voice pitch class are listed first (<= 11 each), so the inversion search
    // is at most 11^3 combinations; its size is charged to the render budget (rj_cost).
-   void assign_pad(i32 sampled, i32 t)
+   void assign_pad(i32 sampled, i32 t, bool remember)
    {
       i32 s = rj_slot;
       i32 lo = lane_lo(1);
@@ -1535,6 +1552,7 @@ component genesis
       {
          if ((root + scale_iv(i)) % 12 == pc0) { d = i; break; }
       }
+      if (remember && d >= 0) { vl_pad_deg = d; }
       if (d >= 0)
       {
          for (i32 e = 0; e < rj_padv - 1; ++e)
@@ -1725,6 +1743,35 @@ component genesis
       out_0 = best;
    }
 
+   // Turnaround chord (pitch.VoiceLeader.turnaround): home degree = last regular pad chord,
+   // else the sampled note's degree, else 0; gentle (pad preferRootFifth < 0.5) moves to
+   // degree +5, strong to degree +4 (mod k, 0 -> 1). The home degree is not updated.
+   void assign_pad_turn(i32 sampled, i32 t)
+   {
+      i32 s = rj_slot;
+      i32 k = pgi(s, P_K);
+      i32 root = pgi(s, P_ROOT);
+      i32 h = vl_pad_deg;
+      if (h < 0)
+      {
+         h = 0;
+         i32 a = map_to_lane(1, sampled, lane_lo(1), lane_hi(1));
+         if (a >= 0)
+         {
+            for (i32 i = 0; i < k; ++i)
+            {
+               if ((root + scale_iv(i)) % 12 == a % 12) { h = i; break; }
+            }
+         }
+      }
+      i32 step = 5;
+      if (pf[s * NPF + 8 + 3] >= 0.5) { step = 4; }
+      step = step % k;
+      if (step == 0) { step = 1; }
+      i32 target = (h + step) % k;
+      assign_pad(60 + (root + scale_iv(target)) % 12, t, false);
+   }
+
    void emit_event(i32 t, i32 dur, i32 pitch, i32 vel, i32 lane, i32 voice, i32 ch)
    {
       if (rj_count >= MAX_EVENTS) { rj_full = true; return; }
@@ -1747,7 +1794,11 @@ component genesis
       i32 sampled = cells[s * MAX_CELLS + ix];
       if (lane == 0) { assign_melody(sampled); }
       else if (lane == 2) { assign_bass(sampled, t); }
-      else if (lane == 1) { assign_pad(sampled, t); }
+      else if (lane == 1)
+      {
+         if ((lat_on[li] & 16) != 0) { assign_pad_turn(sampled, t); }
+         else { assign_pad(sampled, t, true); }
+      }
       else { assign_counter(sampled, t); }
       if (out_n == 0) { return; }
       i32 ch = gi(s, lane, G_CH);
@@ -1807,6 +1858,7 @@ component genesis
             if (lane_onset(1, t, li, dist)) { bits = bits | 2; }
             if (lane_onset(2, t, li, dist)) { bits = bits | 4; }
             if (lane_onset(3, t, li, dist)) { bits = bits | 8; }
+            if (pad_turn(t)) { bits = bits | 2 | 16; }
             lat_on[li] = bits;
          }
          rj_i = end;

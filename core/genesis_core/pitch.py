@@ -190,6 +190,7 @@ class VoiceLeader:
         crule = lane_rules.get(Lane.COUNTER)
         self.transforms = parse_transforms(crule.transform_probs) if crule else ()
         self.prev: Dict[Lane, Tuple[int, ...]] = {}
+        self.pad_degree: Optional[int] = None    # scale degree of the last regular pad chord
         self.sounding: List[Tuple[int, int, Lane, int]] = []  # (start, end, lane, pitch)
 
     # -- helpers
@@ -238,7 +239,7 @@ class VoiceLeader:
         best = min(cands, key=lambda x: (low_register_seconds((x,), pads), abs(x - ref), x))
         return (best,)
 
-    def pad(self, sampled: int, tick: int) -> Tuple[int, ...]:
+    def pad(self, sampled: int, tick: int, remember: bool = True) -> Tuple[int, ...]:
         lo, hi = self.ranges[Lane.PAD]
         legal = self.legal[Lane.PAD]
         anchor_p = map_to_lane(sampled, legal, lo, hi)
@@ -251,6 +252,8 @@ class VoiceLeader:
         voice_pcs = [apc]
         if apc in pcs_order:
             d = pcs_order.index(apc)
+            if remember:
+                self.pad_degree = d
             for extra in (2, 4)[: self.pad_voices - 1]:
                 pc = pcs_order[(d + extra) % k]
                 if pc in self.pcs and pc not in voice_pcs:
@@ -271,6 +274,29 @@ class VoiceLeader:
             return sum(abs(a - anchor_p) for a in c)
 
         return min(combos, key=lambda c: (low_register_seconds(c, basses), dist(c), sum(c), c))
+
+    def turnaround(self, sampled: int, tick: int) -> Tuple[int, ...]:
+        """Pad chord on a turnaround onset: the neighbouring diatonic chord of the current one.
+
+        Home degree h = the last regular pad chord's degree (else the sampled note's degree,
+        else 0). Gentle (pad ``prefer_root_fifth`` < 0.5): degree h+5, e.g. i -> VI, one note
+        moves. Strong (>= 0.5): degree h+4, e.g. i -> v / I -> V, two notes move. The step is
+        taken mod the scale length (0 -> 1). Voicing as ``pad`` (closest inversion); the home
+        degree is not updated, so the next regular chord resolves from it.
+        """
+        sc = self.settings.scale
+        k = len(sc)
+        h = self.pad_degree
+        if h is None:
+            lo, hi = self.ranges[Lane.PAD]
+            a = map_to_lane(sampled, self.legal[Lane.PAD], lo, hi)
+            pcs_order = [(self.settings.root + s) % 12 for s in sc]
+            h = pcs_order.index(a % 12) if a is not None and a % 12 in pcs_order else 0
+        rule = self.rules.get(Lane.PAD)
+        strong = rule is not None and rule.prefer_root_fifth >= 0.5
+        step = (4 if strong else 5) % k or 1
+        target = (h + step) % k
+        return self.pad(60 + (self.settings.root + sc[target]) % 12, tick, remember=False)
 
     def counter(self, sampled: int, tick: int) -> Tuple[int, ...]:
         lo, hi = self.ranges[Lane.COUNTER]
@@ -297,7 +323,8 @@ class VoiceLeader:
         best = min(cands, key=lambda x: (prev is not None and abs(x - prev[0]) > MAX_LEAP, abs(x - q), x))
         return (best,)
 
-    def assign(self, tick: int, lane: Lane, sampled: int, duration: int) -> Tuple[int, ...]:
+    def assign(self, tick: int, lane: Lane, sampled: int, duration: int,
+               turnaround: bool = False) -> Tuple[int, ...]:
         """Pitches for one lane onset (ascending = voice index); registers them as sounding."""
         self._prune(tick)
         if lane is Lane.MELODY:
@@ -305,7 +332,7 @@ class VoiceLeader:
         elif lane is Lane.BASS:
             ps = self.bass(sampled, tick)
         elif lane is Lane.PAD:
-            ps = self.pad(sampled, tick)
+            ps = self.turnaround(sampled, tick) if turnaround else self.pad(sampled, tick)
         else:
             ps = self.counter(sampled, tick)
         if ps:

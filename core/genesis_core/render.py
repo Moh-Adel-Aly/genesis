@@ -24,6 +24,10 @@ to 10..3840, then clipped to the next onset of the same lane, the phrase end
 and the start of the next forbidden bar (user rest mask AND suggested bar
 mask). All onsets are on the 40-tick lattice, so clipped durations stay >= 10.
 
+Pad turnaround (automatic): beat 4 of every second bar always has a pad onset
+(``gates.pad_turnaround_ticks``) that plays a neighbouring diatonic chord
+(``VoiceLeader.turnaround``) before the next 2-bar block.
+
 Velocity: ``accent_velocity`` on quarter-note ticks, and on master-coincident
 ticks for secondary lanes; ``velocity`` otherwise; clamped 1..127.
 A lane without a gate rule in the snapshot produces no events.
@@ -35,7 +39,7 @@ from typing import Dict, List, Optional, Tuple
 
 from .bank import sample_bank
 from .euclid import master_onset_ticks, master_steps, pulses_from_density
-from .gates import GateContext, Q4, bar_allowed, lane_triggers
+from .gates import GateContext, Q4, bar_allowed, lane_triggers, pad_turnaround_ticks
 from .pitch import VoiceLeader
 from .types import (BANK_RESOLUTION_TICKS, BAR_TICKS, CELLS_PER_BAR, DEFAULT_CHANNELS,
                     DIVISION_TICKS, LANE_PROCESS_ORDER, MAX_DURATION, MAX_EVENTS_PER_PHRASE,
@@ -104,8 +108,20 @@ def master_ticks(snapshot: Snapshot, controls: Optional[EffectiveControls] = Non
                               phrase_ticks(snapshot.settings.phrase_bars))
 
 
+def turnaround_ticks(snapshot: Snapshot, controls: Optional[EffectiveControls] = None) -> Tuple[int, ...]:
+    """Pad turnaround onsets of one phrase (gates.pad_turnaround_ticks)."""
+    r = effective_rhythm(snapshot, controls)
+    B = phrase_ticks(snapshot.settings.phrase_bars)
+    rule = r.lane_gates.get(Lane.PAD)
+    if rule is None:
+        return ()
+    ctx = GateContext(master_ticks(snapshot, controls), r.division_ticks, r.steps, B)
+    return pad_turnaround_ticks(rule, ctx, rule.activity, snapshot.constraints.rest_masks.get(Lane.PAD, ()),
+                                snapshot.constraints.step_mask)
+
+
 def lane_onsets(snapshot: Snapshot, controls: Optional[EffectiveControls] = None) -> Dict[Lane, Tuple[int, ...]]:
-    """Final onset ticks per lane for one phrase (spec §4.3)."""
+    """Final onset ticks per lane for one phrase (spec §4.3), pad turnarounds included."""
     r = effective_rhythm(snapshot, controls)
     _validate(snapshot, r)
     B = phrase_ticks(snapshot.settings.phrase_bars)
@@ -119,6 +135,9 @@ def lane_onsets(snapshot: Snapshot, controls: Optional[EffectiveControls] = None
         out[lane] = lane_triggers(lane, rule, ctx, rule.activity, r.rhythm_seed,
                                   snapshot.constraints.rest_masks.get(lane, ()),
                                   snapshot.constraints.step_mask)
+    turn = turnaround_ticks(snapshot, controls)
+    if turn:
+        out[Lane.PAD] = tuple(sorted(set(out[Lane.PAD]) | set(turn)))
     return out
 
 
@@ -146,6 +165,7 @@ def render(snapshot: Snapshot, controls: Optional[EffectiveControls] = None, sta
     start, end = max(0, start), min(B, end)
     cons = snapshot.constraints
     master = frozenset(master_ticks(snapshot, controls))
+    turn = frozenset(turnaround_ticks(snapshot, controls))
 
     pending = []  # (tick, lane order, lane, duration, velocity)
     for lane in LANE_PROCESS_ORDER:
@@ -172,7 +192,7 @@ def render(snapshot: Snapshot, controls: Optional[EffectiveControls] = None, sta
     events: List[NoteEvent] = []
     for t, _, lane, dur, vel in pending:
         sampled = sample_bank(bank, t + leader.offset(lane))
-        pitches = leader.assign(t, lane, sampled, dur)
+        pitches = leader.assign(t, lane, sampled, dur, turnaround=lane is Lane.PAD and t in turn)
         channel = cons.channels.get(lane, DEFAULT_CHANNELS[lane])
         for v, p in enumerate(pitches):
             events.append(NoteEvent(tick=t, duration=dur, pitch=p, velocity=vel, lane=lane,

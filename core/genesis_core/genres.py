@@ -94,6 +94,12 @@ _BASE = GenreProfile(
 )
 
 
+
+# Genres whose pad turnaround moves two notes toward the dominant (render.py); the rest
+# use the gentle one-note move.
+STRONG_TURNAROUND = frozenset({"Melodic Techno", "Hypnotic Techno", "Progressive House", "Trance",
+                               "Psytrance", "Breakbeat", "Drum & Bass"})
+
 def _p(name: str, **kw: Any) -> GenreProfile:
     return replace(_BASE, name=name, **kw)
 
@@ -268,6 +274,8 @@ def default_field_specs(profile: GenreProfile, kind: RequestKind, scale_len: int
         out["pitch.lane.bass.preferRootFifth"] = {"min": profile.bass_root_fifth[0],
                                                   "max": profile.bass_root_fifth[1]}
         out["pitch.lane.pad.padVoices"] = profile.pad_voices
+        # pad turnaround strength (render: gentle < 0.5 <= strong); the AI may override it
+        out["pitch.lane.pad.preferRootFifth"] = 1.0 if profile.name in STRONG_TURNAROUND else 0.0
         anchor = [d % scale_len for d in profile.harmonic_anchor]
         out["pitch.harmonicAnchor"] = [anchor[i % len(anchor)] for i in range(phrase_bars)]
     return out
