@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Publish packaging\dist\GENESIS.exe as a new GitHub release of this (public) repo.
 
@@ -28,8 +28,12 @@ try {
     if ((Get-Item $Exe).LastWriteTime -lt $commitTime.AddMinutes(-30)) {
         throw 'GENESIS.exe is older than the last commit: rebuild it with packaging\build_exe.ps1.'
     }
-    git push origin main
-    if ($LASTEXITCODE) { throw 'git push failed' }
+    # git writes progress to stderr; under 'Stop' Windows PowerShell 5.1 would abort on it
+    $ErrorActionPreference = 'Continue'
+    git push origin main 2>&1 | ForEach-Object { Write-Host "$_" }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code) { throw 'git push failed' }
 
     $tags = @(git tag --list 'v*' | ForEach-Object {
         if ($_ -match '^v(\d+)\.(\d+)\.(\d+)$') { [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])" } })
