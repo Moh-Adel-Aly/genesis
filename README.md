@@ -47,8 +47,8 @@ The service binds 127.0.0.1 only and keeps its token in `%LOCALAPPDATA%\GENESIS\
 
 ## Getting a new version
 
-Every new build is published as a release of this private GitHub repo. The newest
-`GENESIS.exe` is always at the same link (sign in to GitHub first):
+Every new build is published as a release of this GitHub repo. The newest
+`GENESIS.exe` is always at the same link (no GitHub account needed):
 
 https://github.com/Moh-Adel-Aly/genesis/releases/latest/download/GENESIS.exe
 

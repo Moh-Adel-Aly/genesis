@@ -8,7 +8,7 @@
   default patch) and uploads the exe. Prints the release page and the fixed link that always
   downloads the newest version:
     https://github.com/<owner>/<repo>/releases/latest/download/GENESIS.exe
-  The repo is private: only GitHub accounts invited as collaborators can download.
+  The repo is public: anyone with the link can download.
 
 .EXAMPLE
   .\packaging\release.ps1 -Notes "Bass accents follow the beat; melody ends on the root."
