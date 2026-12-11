@@ -53,4 +53,4 @@ Every new build is published as a release of this private GitHub repo. The newes
 https://github.com/Moh-Adel-Aly/genesis/releases/latest/download/GENESIS.exe
 
 All versions and their notes: https://github.com/Moh-Adel-Aly/genesis/releases
-To publish one: `packaging\\build_exe.ps1`, commit, then `packaging\\release.ps1 -Notes "..."`.
+To publish one: `packaging\build_exe.ps1`, commit, then `packaging\release.ps1 -Notes "..."`.
