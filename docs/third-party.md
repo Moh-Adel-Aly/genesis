@@ -49,20 +49,3 @@ the repository's `LICENSE` file or GitHub's SPDX detection, as noted.
 
 
 **Personal-use decision (2026-12-10):** GENESIS is personal-use only. The polarity builders and their GPL tools are run locally as external tools from pinned out-of-repo clones (see ADR 0001 amendment); still not copied into this repository.
-
-## Song analysis dependencies (optional `analysis` extra, docs/analysis.md)
-
-Installed as Python packages, not copied into this repository. Licences read from each
-installed wheel's metadata / LICENSE on 2026-12-10.
-
-| Package | Version | License | Use |
-|---|---|---|---|
-| librosa | 0.11.0 | ISC | loading, HPSS, onset/tempo/beat tracking, CQT chroma, MFCC |
-| soundfile (libsndfile) | 0.14.0 | BSD-3-Clause | audio decoding incl. MP3 |
-| soxr (python-soxr, pulled by librosa) | 1.2.0 | LGPL-2.1-or-later | resampling (dynamic library, unmodified) |
-| basic-pitch (Spotify) | 0.4.0 | Apache-2.0 (LICENSE + NOTICE in the wheel) | note transcription, ONNX model; installed with `--no-deps` |
-| onnxruntime | 1.32.0 | MIT | runs basic-pitch's ONNX model (no TensorFlow) |
-| resampy, pretty-midi, mir-eval | 0.4.2, 0.2.11.post0, 0.8.2 | ISC, MIT, MIT | basic-pitch runtime dependencies |
-
-Krumhansl–Kessler key profiles (`analysis/scales.py`): published experimental values
-(Krumhansl, *Cognitive Foundations of Musical Pitch*, 1990), typed in, no code copied.

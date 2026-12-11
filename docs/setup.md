@@ -22,7 +22,6 @@ Windows may warn the first time, because the file is not code-signed:
 
 The GENESIS window has three tabs:
 - **Status** shows a checklist. Green = OK, amber = needs attention, red = must fix.
-- **Song** analyzes a reference track and sets GENESIS to match it (step 8).
 - **Models** compares the AI models (see step 10).
 
 Work down the checklist with the steps below. Click **Refresh** after each step.
@@ -204,17 +203,6 @@ Limits (the button path has passed simulated tests but has not been tested in Bi
 * One saved bank per slot is shared across projects. Your first press in another project
   builds on the last bank of that slot.
 
-### Song tab: match a reference track
-
-GENESIS.exe > **Song** > *Choose song...* > **Analyze** reads an audio file on this PC;
-the audio is never uploaded. By default it analyzes a 150-second section (tick
-*Whole song* for all of it). It finds key, scale, phrase length, density, grid and lane
-activity, plus a genre guess. Rows below their confidence threshold, and Genre, start
-unticked: double-click a row to tick or untick it. **Apply ticked to GENESIS** writes the
-ticked values onto the device in the chosen slot (1 = the "Slot 1 track"); the AI service
-must be running. Then press **NEW COMP**. Set the tempo and meter in Bitwig yourself:
-the tab shows what it found.
-
 ## 9. Firewall (part of Install)
 
 The bridge uses Bitwig's remote socket on TCP port **58017**. Bitwig opens that port to
@@ -293,7 +281,7 @@ Choose **Offline (no AI)** in the Model list (or never enter a key). Advanced:
 
 1. Patchbay > **Load** (starts Bitwig with GENESIS).
 3. Open your GENESIS template or project.
-4. GENESIS.exe > **Start AI service** (needed for the device buttons and the Song tab).
+4. GENESIS.exe > **Start AI service** (needed for the device buttons).
 
 ## Uninstall
 

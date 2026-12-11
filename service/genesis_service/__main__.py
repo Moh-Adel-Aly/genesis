@@ -81,9 +81,6 @@ def _free_port(host: str) -> int:
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["analyze"]:                      # local song analysis (docs/analysis.md)
-        from .analysis.cli import main as analyze_main
-        return analyze_main(argv[1:])
     args = parse_args(argv)
     try:
         check_bind_host(args.host, args.unsafe_allow_non_loopback)

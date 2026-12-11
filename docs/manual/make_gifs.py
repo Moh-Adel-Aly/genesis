@@ -115,7 +115,7 @@ def window_chrome(c, x, y, w, h, title, active_tab):
     for i in range(3):
         c.circle(x + w - 20 - i * 18, y + 17, 5, fill=LINE)
     tx = x + 16
-    for t in ("Status", "Song", "Models"):
+    for t in ("Status", "Models"):
         tw = c.tw(t, 13, True) + 28
         on = t == active_tab
         c.rect(tx, y + 44, tw, 28, fill=PANEL2 if on else PANEL, outline=ACCENT if on else LINE,
@@ -239,97 +239,6 @@ def gif_status():
         frames.append(c.frame())
         durs.append(1800 if f == N - 1 else 100)
     return save_gif(frames, durs, "01-genesis-exe-install-order.gif")
-
-
-# ---------------------------------------------------------------- GIF B: Song tab flow
-def gif_song():
-    W, H = 880, 580
-    rows = [("Key", 0.9, True), ("Scale", 0.85, True), ("Phrase length", 0.8, True),
-            ("Density", 0.75, True), ("Grid", 0.7, True), ("Bass activity", 0.65, True),
-            ("Pad activity", 0.35, False), ("Counter activity", 0.6, True), ("Genre", 0.3, False)]
-    N = 100
-    frames, durs = [], []
-    for f in range(N):
-        c = Canvas(W, H)
-        x0, y0, ww, wh = 20, 16, W - 40, H - 66
-        window_chrome(c, x0, y0, ww, wh, "GENESIS", "Song")
-        ry = y0 + 94
-        b1 = 6 <= f < 12
-        bw = button(c, x0 + 20, ry, "Choose song...", 12.5, hl=1.0 if b1 else 0, pressed=8 <= f < 10)
-        picked = f >= 12
-        c.text(x0 + 32 + bw, ry + 14, "reference-track.wav" if picked else "no file chosen", 12.5,
-               fill=TEXT if picked else MUTED, anchor="lm")
-        # options
-        oy = ry + 40
-        for i, lab in enumerate(("Whole song (default: a 150 s section, faster)", "Detect notes (slower, better key)")):
-            ox = x0 + 20 + i * 330
-            c.rect(ox, oy + 4, 14, 14, fill=PANEL2, outline=LINE, r=3)
-            c.text(ox + 22, oy + 11, lab, 12, fill=MUTED, anchor="lm")
-        # row2
-        r2 = oy + 32
-        an_hl = 1.0 if 16 <= f < 22 else 0
-        aw = button(c, x0 + 20, r2, "Analyze", 12.5, hl=an_hl, pressed=18 <= f < 20)
-        cw = button(c, x0 + 26 + aw, r2, "Cancel", 12.5)
-        px = x0 + 36 + aw + cw
-        prog = ease((f - 20) / 26) if f >= 20 else 0
-        c.rect(px, r2 + 9, 220, 10, fill=PANEL2, outline=LINE, r=5)
-        if prog > 0:
-            c.rect(px, r2 + 9, max(10, 220 * prog), 10, fill=ACCENT, r=5)
-        sx = px + 236
-        c.text(sx, r2 + 14, "Device slot:", 12.5, anchor="lm")
-        c.rect(sx + 78, r2, 44, 28, fill=PANEL2, outline=LINE, r=4)
-        c.text(sx + 90, r2 + 14, "1", 12.5, anchor="lm")
-        ap_hl = 1.0 if 70 <= f < 78 else 0
-        apw = c.tw("Apply ticked to GENESIS", 12.5) + 22
-        button(c, x0 + ww - 20 - apw, r2, "Apply ticked to GENESIS", 12.5, hl=ap_hl, pressed=72 <= f < 75, w=apw)
-        # status line
-        st = ""
-        if 20 <= f < 46:
-            st = "Analyzing..."
-        elif f >= 46:
-            st = "Done. Check the ticked rows, then apply them to the device."
-        c.text(x0 + 20, r2 + 44, st, 12.5, fill=MUTED, anchor="lm")
-        # table
-        tyy = r2 + 62
-        c.text(x0 + 20, tyy, "Settings (double-click a row to tick or untick it):", 12, fill=MUTED, anchor="lm")
-        th = tyy + 12
-        c.rect(x0 + 20, th, ww - 40, 26, fill=PANEL2, r=4)
-        cols = [(x0 + 34, "Apply"), (x0 + 110, "Setting"), (x0 + 270, "Found"), (x0 + 470, "Confidence")]
-        for cx, lab in cols:
-            c.text(cx, th + 13, lab, 12, fill=MUTED, bold=True, anchor="lm")
-        for i, (name, conf, ticked) in enumerate(rows):
-            yy = th + 28 + i * 23
-            appear = ease((f - 46 - i * 1.5) / 4)
-            if appear <= 0:
-                continue
-            if name == "Pad activity" and f >= 58:
-                ticked = True
-            if name == "Pad activity" and 56 <= f < 64:
-                c.rect(x0 + 20, yy, ww - 40, 21, fill=mix(PANEL, ACCENT_DIM, appear), r=3)
-            col = mix(PANEL, TEXT, appear)
-            c.rect(x0 + 40, yy + 4, 13, 13, fill=mix(PANEL, ACCENT, appear) if ticked else PANEL2,
-                   outline=mix(PANEL, LINE, appear), r=3)
-            if ticked:
-                c.line([(x0 + 43, yy + 11), (x0 + 46, yy + 14), (x0 + 51, yy + 7)], BG, 2)
-            c.text(x0 + 110, yy + 10, name, 12.5, fill=col, anchor="lm")
-            c.rect(x0 + 270, yy + 6, 120, 9, fill=mix(PANEL, PANEL2, appear), r=4)
-            c.rect(x0 + 470, yy + 6, 120, 9, fill=mix(PANEL, PANEL2, appear), r=4)
-            c.rect(x0 + 470, yy + 6, 120 * conf * appear, 9,
-                   fill=mix(PANEL, ACCENT if conf >= 0.5 else WARN, appear), r=4)
-        steps = [(0, "1  Choose song... and pick a wav, mp3, flac, ogg or aiff file"),
-                 (16, "2  Analyze: the audio is read on this PC, never uploaded"),
-                 (46, "3  Check the table: low-confidence rows and Genre start unticked"),
-                 (56, "    Double-click a row to tick or untick it"),
-                 (68, "4  Apply ticked to GENESIS (the AI service must be running)"),
-                 (80, "5  Press NEW COMP on the device to generate in that style")]
-        cap = ""
-        for s0, t in steps:
-            if f >= s0:
-                cap = t
-        caption_bar(c, cap.strip())
-        frames.append(c.frame())
-        durs.append(2600 if f == N - 1 else 100)
-    return save_gif(frames, durs, "02-song-tab-analyze-apply.gif")
 
 
 # ---------------------------------------------------------------- GIF C: device panel + reveal timeline
@@ -576,11 +485,9 @@ def gif_flow():
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["a", "b", "c", "d"]
+    which = sys.argv[1:] or ["a", "c", "d"]
     if "a" in which:
         gif_status()
-    if "b" in which:
-        gif_song()
     if "c" in which:
         gif_device()
     if "d" in which:

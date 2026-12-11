@@ -96,4 +96,3 @@ Bitwig version (Help > About), Patchbay version. Never send your API key.
 
 - **The step strip on the GENESIS panel is blank after opening a saved project:** projects saved with a GENESIS build from before 2026-12-10 kept an empty panel drawing. Delete GENESIS from the track and insert it again from the browser, then save. Note your knob settings first. Newer builds use a fixed drawing key, so this does not happen again.
 - **Device buttons do nothing:** start the AI service in GENESIS.exe. Check that the GENESIS Bridge controller is active and its "Slot 1 track" names the GENESIS track (setup step 8). The service log shows `press_submitted` for each press. If it shows `press_ignored` with `structural_change`, you changed Genre/Key/Scale/Phrase: press NEW COMP.
-- **Song tab: "Analysis failed":** the file must be a local audio file (wav/mp3/flac/ogg/aiff; not m4a). "service is not running": start it on the Status tab.

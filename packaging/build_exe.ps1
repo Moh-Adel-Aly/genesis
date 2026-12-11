@@ -11,10 +11,8 @@
   A missing device or bridge stops the build (Install would refuse without them). A missing
   Grid module is marked "bundled": false. This script builds no artifact itself.
 
-  Needs a venv with the service + host + analysis + packaging extras and
-  basic-pitch==0.4.0 (--no-deps). Default: the repo .venv; -Python picks another one.
-  Use a venv on a SHORT path (e.g. C:\gv): onnxruntime / llvmlite cannot load their DLLs
-  from very long folder paths, and the exe would then ship without song analysis.
+  Needs a venv with the service + host + packaging extras. Default: the repo .venv;
+  -Python picks another one.
   The exe is unsigned: Windows SmartScreen / antivirus may warn (docs/setup.md).
   Ends with GENESIS.exe --selftest (headless checks; installs nothing, opens no MIDI port,
   never connects to TCP 58017) unless -SkipSelftest.
@@ -67,20 +65,6 @@ Invoke-Native 'Stage bundle (manifest, artifacts, docs)' {
 $Icon = Join-Path $Stage 'GENESIS.ico'
 Invoke-Native 'Icon' { & $Py (Join-Path $Repo 'packaging\launcher\make_icon.py') $Icon }
 
-# Song analysis (Song tab): bundled when its libraries load in this venv (docs/analysis.md).
-$analysisArgs = @()
-$ErrorActionPreference = 'Continue'     # basic_pitch prints harmless warnings on stderr
-& $Py -c "import librosa, soundfile, onnxruntime, basic_pitch" 2>&1 | Out-Null
-$probe = $LASTEXITCODE
-$ErrorActionPreference = 'Stop'
-if ($probe -eq 0) {
-    $analysisArgs = @('--collect-submodules', 'librosa', '--collect-data', 'librosa', '--collect-data', 'basic_pitch',
-        '--collect-submodules', 'basic_pitch', '--collect-all', 'onnxruntime', '--collect-all', '_soundfile_data',
-        '--hidden-import', '_soundfile', '--collect-data', 'resampy')
-    Write-Host '== Song analysis: bundled'
-} else {
-    Write-Warning 'Song analysis libraries do not load in this venv: GENESIS.exe will ship WITHOUT song analysis.'
-}
 $pyiArgs = @(
     '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile', '--windowed', '--name', 'GENESIS',
     '--icon', $Icon,
@@ -92,7 +76,6 @@ $pyiArgs = @(
     '--distpath', $Dist, '--workpath', (Join-Path $Build 'pyi'), '--specpath', $Build,
     (Join-Path $Repo 'packaging\launcher\entry.py')
 )
-$pyiArgs = @($pyiArgs[0..($pyiArgs.Count - 2)]) + $analysisArgs + @($pyiArgs[-1])   # entry script last
 Invoke-Native 'PyInstaller' { & $Py @pyiArgs }
 
 $Exe = Join-Path $Dist 'GENESIS.exe'
