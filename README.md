@@ -44,3 +44,13 @@ Shorter fuzz: set `GENESIS_FUZZ_EXAMPLES=500`. Live AI test: provide a key (see 
 .venv\Scripts\python -m genesis_service --provider anthropic      # uses the key; --set-key / --forget-key manage it
 ```
 The service binds 127.0.0.1 only and keeps its token in `%LOCALAPPDATA%\GENESIS\service.token`. `--provider anthropic` opts into remote inference.
+
+## Getting a new version
+
+Every new build is published as a release of this private GitHub repo. The newest
+`GENESIS.exe` is always at the same link (sign in to GitHub first):
+
+https://github.com/Moh-Adel-Aly/genesis/releases/latest/download/GENESIS.exe
+
+All versions and their notes: https://github.com/Moh-Adel-Aly/genesis/releases
+To publish one: `packaging\\build_exe.ps1`, commit, then `packaging\\release.ps1 -Notes "..."`.
