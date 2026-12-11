@@ -792,6 +792,8 @@ class _Cand:
     report: Optional[ScoreReport] = None
     violations: Tuple[str, ...] = ()
     bonus: float = 0.0
+    bank_override: Optional[Tuple[int, ...]] = None
+    theory: bool = False          # an automatic theory variant (not refined again)
 
     @property
     def valid(self) -> bool:
@@ -855,6 +857,8 @@ class _Run:
         fz = self.fz
         try:
             pitch = _build_pitch(fz, cand.values, cand.seed, cand.regen, cand.base_bank)
+            if cand.bank_override is not None:
+                pitch = replace(pitch, bank=cand.bank_override)
             rhythm = _build_rhythm(fz, cand.values, cand.seed)
         except Exception as e:  # BankRejected or invalid combination
             cand.violations = (f"build:{type(e).__name__}:{e}",)
@@ -880,14 +884,46 @@ class _Run:
             variation=fz.variation, rhythm=rhythm, hard_violations=cand.violations,
             threshold=self.limits.threshold)
         self._add(cand)
+        if not cand.theory and cand.valid:
+            self.refine(cand)
         return cand
+
+    def refine(self, cand: _Cand) -> None:
+        """Automatic theory variants (theory.py): the rotation whose syncopation fits the
+        genre, then a melody revised by harmony/voice-leading rules. Each variant is scored
+        like any candidate, so it is kept only if it ranks higher."""
+        from .theory import best_rotation, revise_melody
+        fz = self.fz
+        best = cand
+        snap = cand.snapshot
+        B = fz.settings.phrase_bars * BAR_TICKS
+        if (not fz.keep_rhythm and not _locked("rhythm.rotation", fz.locks) and self.budget > 0
+                and snap is not None):
+            rot = best_rotation(snap.rhythm, fz.profile, B)
+            if rot != snap.rhythm.rotation:
+                values = dict(cand.values)
+                values["rhythm.rotation"] = rot
+                v = self.evaluate(_Cand(cid=cand.cid + "t", seed=cand.seed, values=values,
+                                        regen=cand.regen, base_bank=cand.base_bank,
+                                        bank_override=cand.bank_override, theory=True))
+                if v.valid and v.report.total > best.report.total:
+                    best = v
+        if (not fz.keep_pitch and not _locked("pitch.bank", fz.locks) and self.budget > 0
+                and best.snapshot is not None):
+            bank = revise_melody(best.snapshot, best.events)
+            if bank is not None:
+                self.evaluate(_Cand(cid=best.cid + "m", seed=best.seed, values=dict(best.values),
+                                    regen=best.regen, base_bank=best.base_bank,
+                                    bank_override=bank, theory=True))
 
     def _add(self, cand: _Cand) -> None:
         self.cands[cand.cid] = cand
         self.order.append(cand.cid)
 
     def batch(self, specs: Mapping[str, Tuple[str, Any]], round_idx: int, n: int) -> None:
-        for i in range(min(n, self.budget)):
+        for i in range(n):
+            if self.budget <= 0:          # theory variants share the candidate budget
+                break
             seed = _mix(self.fz.seed, round_idx, i)
             rng = _Rng(_mix(seed, 0x5EA4C8))
             values = {fid: _sample(specs[fid], rng) for fid in sorted(specs)}
@@ -981,8 +1017,11 @@ class _Run:
                               values=values, regen=regen, base_bank=parent.snapshot.pitch.bank,
                               parent=cid)
             else:
+                # a melody revision survives a patch that leaves the pitch fields alone
+                keep = None if any(k.startswith("pitch.") for k in changes) else parent.bank_override
                 child = _Cand(cid=f"{cid}.p{round_idx}", seed=parent.seed, values=values,
-                              regen=parent.regen, base_bank=parent.base_bank, parent=cid)
+                              regen=parent.regen, base_bank=parent.base_bank, parent=cid,
+                              bank_override=keep)
             child.bonus = parent.bonus      # the reviewer's own repair inherits its rank
             self.evaluate(child)
             made += 1
@@ -1072,6 +1111,8 @@ def generate(request: Mapping[str, Any], active: Snapshot, planner, reviewer, *,
         # 6. select
         run.check()
         diag["candidates"] = [{"id": c.cid, "parent": c.parent,
+                               "theory": ("melody" if c.bank_override is not None and c.theory
+                                          else "rotation" if c.theory else None),
                                "score": round(c.report.total, 4) if c.report else None,
                                "bonus": round(c.bonus, 4), "violations": list(c.violations[:5])}
                               for c in (run.cands[i] for i in run.order)]

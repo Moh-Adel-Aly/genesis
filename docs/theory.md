@@ -1,0 +1,44 @@
+# Automatic music theory
+
+Every AI generation (AI Rhythm, New Melody, New Composition) runs a theory pass on its own.
+There are no knobs for it, and nothing changes on the device panel. Code: `core/genesis_core/theory.py`.
+
+## Rhythm: syncopation and accents
+
+- **Syncopation** is measured as WNBD (weighted note-to-beat distance, Gómez et al. 2005) of the
+  main rhythm. Each rotation of the pattern is ranked from least to most syncopated, so the
+  scorer can tell, for example, the plain 5-in-16 from its bossa-nova rotation. Each genre has
+  a target rank, derived from its existing syncopation range (Psytrance low, Breakbeat high).
+- **Beat 1**: a main rhythm that hits the first beat of each bar scores higher.
+- **Accents** are judged by metric theory. An accented note should sit on a beat, or be a real
+  anticipation: an off-beat accent whose next beat is left empty.
+- For each idea the AI makes, the generator also tries the rotation that best fits the genre.
+  Any rotation close to the target counts, and the one nearest the AI's own choice wins, so
+  ideas keep different grooves.
+
+## Melody revision
+
+For each idea, a revised melody is also tried:
+
+1. Notes on beats move to the nearest chord tone of that bar's harmony (the pad/bass harmonic
+   anchor, or the tonic chord).
+2. After a leap larger than a fifth, the next note steps back (gap fill).
+3. The phrase ends on the tonic or the fifth.
+
+Only notes under melody onsets change, always to in-key, unmasked notes inside the melody's
+range. The rhythm does not change.
+
+## When a theory version is kept
+
+A theory version is scored exactly like every other candidate and kept only if it scores
+higher, so it can improve an idea but never replace a better one. Locks are respected:
+a locked rotation or a locked pitch bank is never changed, AI Rhythm never touches the melody,
+and New Melody never touches the rhythm. Theory versions count toward the 64-candidate limit.
+
+## Measured (offline, local planner, 36 generations)
+
+A theory version was chosen in 31 of 36 generations: a better rotation in 18, a revised melody
+in 13. Over 12 AI Rhythm seeds, results still
+used 5 different main grooves. This measures the scorer's preference only: **nobody has yet
+listened to check that the music sounds better.** The genre targets come from the old
+off-8th ranges and are not tuned on real songs.

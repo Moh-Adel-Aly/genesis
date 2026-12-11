@@ -81,7 +81,7 @@ REVIEWER_BONUS_CAP = 0.05
 
 METRICS_DOC: Mapping[str, str] = {
     "harmony": "0..1 beat/duration-weighted consonance (genre-relative), voice leading, low-register seconds, resolution",
-    "rhythm": "0..1 rhythmic complementarity: secondary-onset coincidence vs genre target, counter avoids melody onsets, no clutter",
+    "rhythm": "0..1 rhythmic complementarity (secondary-onset coincidence vs genre target, counter avoids melody onsets, no clutter) blended 60/40 with groove theory (syncopation rank of the rotation vs genre target, beat-1 anchoring, accents on beats or real anticipations)",
     "genre": "0..1 fit of onset density, syncopation, sparsity and master region to the genre profile ranges",
     "motif": "0..1 melody motif repetition (interval 3-grams), contour, pitch-class occupancy",
     "loop": "0..1 last-to-first wrap and old-to-new transition at the actual reveal phase",
@@ -280,6 +280,16 @@ def _rhythm(lanes, profile, m):
     return 0.4 * coinc_fit + 0.3 * counter_comp + 0.3 * max(0.0, 1.0 - 2.0 * clutter)
 
 
+def _with_groove(base, events, rhythm, profile, B, m):
+    """Blend complementarity with automatic syncopation/accent theory (theory.groove)."""
+    from .theory import groove
+    g = groove(events, rhythm, profile, B, m)
+    if g is None:
+        return base
+    m["groove"] = g
+    return 0.6 * base + 0.4 * g
+
+
 def _genre(lanes, profile, phrase_bars, B, rhythm, m):
     parts = []
     mel_onsets = len({e.tick for e in lanes[Lane.MELODY]})
@@ -465,7 +475,7 @@ def score_events(events: Sequence[NoteEvent], *, profile: GenreProfile, root: in
         m[f"onsets.{lane.value}"] = float(len({e.tick for e in lanes[lane]}))
     f = {
         "harmony": _harmony(lanes, events, profile, root, scale, m),
-        "rhythm": _rhythm(lanes, profile, m),
+        "rhythm": _with_groove(_rhythm(lanes, profile, m), events, rhythm, profile, B, m),
         "genre": _genre(lanes, profile, phrase_bars, B, rhythm, m),
         "motif": _motif(lanes, profile, scale, m),
         "loop": _loop(lanes, old_events, B, reveal_phase, old_B, m),
