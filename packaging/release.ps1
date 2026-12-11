@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Publish packaging\dist\GENESIS.exe as a new GitHub release of this (private) repo.
+  Publish packaging\dist\GENESIS.exe as a new GitHub release of this (public) repo.
 
 .DESCRIPTION
   Run after packaging\build_exe.ps1. Refuses a dirty working tree or an exe older than the
